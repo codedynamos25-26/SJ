@@ -462,17 +462,17 @@ const AdminDashboard = () => {
         >
           <span className="material-symbols-outlined">menu</span>
         </button>
-        <div className="flex-1 text-xs font-mono uppercase tracking-widest text-on-surface-variant">
+        <div className="flex-1 min-w-0 truncate text-[10px] sm:text-xs font-mono uppercase tracking-widest text-on-surface-variant">
           Admin / <span className="text-white capitalize">{tab}</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button 
             onClick={handleBackup} 
             title="Download full JSON database snapshot"
-            className="flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-widest border border-outline-variant/30 text-on-surface-variant hover:text-white hover:border-primary px-3 py-1.5 transition-colors rounded-lg bg-surface-container/50 hover:bg-surface-container"
+            className="flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-widest border border-outline-variant/30 text-on-surface-variant hover:text-white hover:border-primary px-2 sm:px-3 py-1.5 transition-colors rounded-lg bg-surface-container/50 hover:bg-surface-container"
           >
             <span className="material-symbols-outlined text-sm">download</span>
-            Backup DB
+            <span className="hidden sm:inline">Backup DB</span>
           </button>
 
           <input
@@ -487,22 +487,22 @@ const AdminDashboard = () => {
             onClick={() => fileInputRef.current?.click()} 
             disabled={restoring}
             title="Restore database from a downloaded JSON backup file"
-            className="flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-widest border border-outline-variant/40 text-on-surface-variant hover:text-white hover:border-outline px-3 py-1.5 transition-all rounded-lg disabled:opacity-50 bg-surface-container/30"
+            className="flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-widest border border-outline-variant/40 text-on-surface-variant hover:text-white hover:border-outline px-2 sm:px-3 py-1.5 transition-all rounded-lg disabled:opacity-50 bg-surface-container/30"
           >
             <span className="material-symbols-outlined text-sm">
               {restoring ? 'hourglass_top' : 'upload'}
             </span>
-            {restoring ? 'Restoring...' : 'Restore File'}
+            <span className="hidden sm:inline">{restoring ? 'Restoring...' : 'Restore File'}</span>
           </button>
 
           <button 
             onClick={handleAutoRestore} 
             disabled={restoring}
             title="Restore database from the latest automatic background snapshot stored on the server"
-            className="flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-widest border border-primary/40 text-primary hover:text-black hover:bg-primary px-3 py-1.5 transition-all rounded-lg disabled:opacity-50"
+            className="flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-widest border border-primary/40 text-primary hover:text-black hover:bg-primary px-2 sm:px-3 py-1.5 transition-all rounded-lg disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-sm">settings_backup_restore</span>
-            Auto-Restore
+            <span className="hidden md:inline">Auto-Restore</span>
           </button>
         </div>
       </header>
@@ -600,14 +600,14 @@ const AdminDashboard = () => {
         {/* ── EVENTS ── */}
         {tab === 'events' && (
           <div>
-            <div className="mb-8 flex justify-between items-end">
+            <div className="mb-8 flex flex-wrap justify-between items-end gap-4">
               <div>
                 <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-on-surface-variant mb-2">EVENT MANAGEMENT</div>
-                <h2 className="text-4xl font-black tracking-tighter">Events <span className="text-primary">({events.length})</span></h2>
+                <h2 className="text-3xl sm:text-4xl font-black tracking-tighter">Events <span className="text-primary">({events.length})</span></h2>
               </div>
               <button
                 onClick={() => setEventModal({ open: true, data: blankEvent(), editing: false })}
-                className="flex items-center gap-2 bg-primary text-on-primary px-5 py-2.5 font-mono font-black text-xs uppercase tracking-widest hover:bg-white transition-colors"
+                className="flex items-center gap-2 bg-primary text-on-primary px-4 sm:px-5 py-2.5 font-mono font-black text-xs uppercase tracking-widest hover:bg-white transition-colors"
               >
                 <span className="material-symbols-outlined text-sm">add</span>
                 New Event
@@ -616,7 +616,7 @@ const AdminDashboard = () => {
 
             <div className="space-y-3">
               {events.map((ev) => (
-                <div key={ev.id} className="bg-surface-container p-5 border border-outline-variant/10 flex items-center gap-6 group hover:border-primary/30 transition-all">
+                <div key={ev.id} className="bg-surface-container p-4 sm:p-5 border border-outline-variant/10 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 group hover:border-primary/30 transition-all">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-1">
                       <span className="text-[9px] font-mono font-black px-2 py-0.5 bg-primary/10 text-primary uppercase">{ev.type}</span>
@@ -674,14 +674,14 @@ const AdminDashboard = () => {
         {/* ── CHALLENGES ── */}
         {tab === 'challenges' && (
           <div>
-            <div className="mb-8 flex justify-between items-end">
+            <div className="mb-8 flex flex-wrap justify-between items-end gap-4">
               <div>
                 <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-on-surface-variant mb-2">CHALLENGE MANAGEMENT</div>
-                <h2 className="text-4xl font-black tracking-tighter">Challenges <span className="text-primary">({challenges.length})</span></h2>
+                <h2 className="text-3xl sm:text-4xl font-black tracking-tighter">Challenges <span className="text-primary">({challenges.length})</span></h2>
               </div>
               <button
                 onClick={() => setChallengeModal({ open: true, data: blankChallenge(), editing: false })}
-                className="flex items-center gap-2 bg-primary text-on-primary px-5 py-2.5 font-mono font-black text-xs uppercase tracking-widest hover:bg-white transition-colors"
+                className="flex items-center gap-2 bg-primary text-on-primary px-4 sm:px-5 py-2.5 font-mono font-black text-xs uppercase tracking-widest hover:bg-white transition-colors"
               >
                 <span className="material-symbols-outlined text-sm">add</span>
                 New Challenge
@@ -690,7 +690,7 @@ const AdminDashboard = () => {
 
             <div className="space-y-3">
               {challenges.map((ch) => (
-                <div key={ch.id} className="bg-surface-container p-5 border border-outline-variant/10 flex items-center gap-6 group hover:border-primary/30 transition-all">
+                <div key={ch.id} className="bg-surface-container p-4 sm:p-5 border border-outline-variant/10 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 group hover:border-primary/30 transition-all">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-1">
                       <span className={`text-[9px] font-mono font-black px-2 py-0.5 border uppercase ${DIFF_COLORS[ch.difficulty] ?? 'text-on-surface-variant'} border-current`}>{ch.difficulty}</span>
@@ -748,20 +748,20 @@ const AdminDashboard = () => {
         {/* ── GALLERY ── */}
         {tab === 'gallery' && (
           <div>
-            <div className="mb-8 flex justify-between items-end">
+            <div className="mb-8 flex flex-wrap justify-between items-end gap-4">
               <div>
                 <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-on-surface-variant mb-2">GALLERY MANAGEMENT</div>
-                <h2 className="text-4xl font-black tracking-tighter">Gallery <span className="text-primary">({photos.length})</span></h2>
+                <h2 className="text-3xl sm:text-4xl font-black tracking-tighter">Gallery <span className="text-primary">({photos.length})</span></h2>
               </div>
               <button
                 onClick={() => setPhotoModal({ open: true, data: blankPhoto(), editing: false })}
-                className="flex items-center gap-2 bg-primary text-on-primary px-5 py-2.5 font-mono font-black text-xs uppercase tracking-widest hover:bg-white transition-colors"
+                className="flex items-center gap-2 bg-primary text-on-primary px-4 sm:px-5 py-2.5 font-mono font-black text-xs uppercase tracking-widest hover:bg-white transition-colors"
               >
                 <span className="material-symbols-outlined text-sm">add</span>
                 Add Photo
               </button>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {photos.map((ph) => {
                 const catColor = getCategoryColor(ph.tag)
                 return (
@@ -1347,7 +1347,7 @@ const AdminDashboard = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant block mb-1">Tag</label>
                   <select value={photoModal.data.tag ?? 'Workshops'} onChange={(e) => setPhotoModal(s => ({ ...s, data: { ...s.data, tag: e.target.value } }))} className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none appearance-none">
@@ -1812,9 +1812,9 @@ function ParticipantsModal({ type, id, title, onClose, onSubmit, isPending }: { 
           </button>
         </div>
 
-        <div className="flex-1 overflow-hidden flex divide-x divide-white/5">
+        <div className="flex-1 overflow-y-auto md:overflow-hidden flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-white/5">
           {/* List of all participants */}
-          <div className="w-1/2 flex flex-col">
+          <div className="w-full md:w-1/2 flex flex-col min-h-[220px]">
             <div className="p-4 bg-white/5 border-b border-white/5">
               <div className="text-[10px] font-mono uppercase font-black text-on-surface-variant tracking-widest">Enrolled Operators ({participants.length})</div>
             </div>
@@ -1856,7 +1856,7 @@ function ParticipantsModal({ type, id, title, onClose, onSubmit, isPending }: { 
 
           {/* Winner assignment */}
           <div
-            className={`w-1/2 flex flex-col transition-all ${draggedUser ? 'bg-primary/5 border-2 border-dashed border-primary/40 shadow-inner shadow-primary/10' : 'bg-black/20 border-l border-white/5'}`}
+            className={`w-full md:w-1/2 flex flex-col min-h-[220px] transition-all ${draggedUser ? 'bg-primary/5 border-2 border-dashed border-primary/40 shadow-inner shadow-primary/10' : 'bg-black/20 md:border-l border-white/5'}`}
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
           >

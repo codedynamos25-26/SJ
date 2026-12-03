@@ -587,8 +587,8 @@ const GalleryPage = () => {
         }}
         className={`overflow-hidden border-b border-white/10 select-none bg-[#050408] ${
           enteredSpace
-            ? 'fixed inset-0 z-[85] h-screen'
-            : 'relative isolate z-10 h-screen min-h-[100dvh]'
+            ? 'fixed inset-0 z-[85] h-screen touch-none'
+            : 'relative isolate z-10 h-screen min-h-[100dvh] touch-pan-y'
         }`}
         onPointerDown={(e) => {
           dragRef.current = { active: true, moved: false, lastX: e.clientX, lastY: e.clientY }
@@ -653,7 +653,7 @@ const GalleryPage = () => {
                   }
                 }}
                 style={{ willChange: 'transform, opacity', opacity: 0 }}
-                className="absolute w-48 sm:w-56 p-[1.5px] bg-gradient-to-br from-[#ef4444]/85 via-white/30 to-[#fbbf24]/85 shadow-[0_24px_60px_rgba(0,0,0,0.9)] cursor-pointer group"
+                className="absolute w-36 sm:w-48 md:w-56 p-[1.5px] bg-gradient-to-br from-[#ef4444]/85 via-white/30 to-[#fbbf24]/85 shadow-[0_24px_60px_rgba(0,0,0,0.9)] cursor-pointer group"
               >
                 <div className="bg-[#0a0c12] p-1.5">
                   <div className="aspect-[16/10] overflow-hidden relative">
@@ -686,7 +686,7 @@ const GalleryPage = () => {
             className="text-center origin-top"
           >
             <span
-              className="uppercase tracking-[0.26em] text-2xl sm:text-4xl md:text-5xl text-white drop-shadow-[0_4px_30px_rgba(251,191,36,0.55)] whitespace-nowrap"
+              className="uppercase tracking-[0.16em] sm:tracking-[0.26em] text-lg sm:text-3xl md:text-5xl text-white drop-shadow-[0_4px_30px_rgba(251,191,36,0.55)] whitespace-nowrap"
               style={{ fontFamily: "'Cinzel', 'Outfit', sans-serif", fontWeight: 900 }}
             >
               GALLERY
@@ -699,7 +699,7 @@ const GalleryPage = () => {
           onPointerDown={(e) => e.stopPropagation()}
           className="absolute bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2.5 w-full max-w-2xl px-4"
         >
-          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 px-4 py-1.5 rounded-full bg-black/80 backdrop-blur-xl border border-white/15 font-mono text-[10px] text-white/85 shadow-2xl">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-3 sm:px-4 py-1.5 rounded-full bg-black/80 backdrop-blur-xl border border-white/15 font-mono text-[9px] sm:text-[10px] text-white/85 shadow-2xl">
             <span className="flex items-center gap-1.5 text-[#fbbf24]">
               <Compass className="w-3.5 h-3.5" />
               {enteredSpace ? 'ZONE LOCKED' : 'INFINITE DRIFT'}
@@ -829,7 +829,7 @@ const GalleryPage = () => {
             animate={{ opacity: 1, scale: 1, rotate: 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 22 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-3xl w-full bg-[#EFE3C8] text-[#111318] p-6 sm:p-8 shadow-[0_32px_90px_rgba(0,0,0,0.85)]"
+            className="relative max-w-3xl w-full max-h-[92dvh] overflow-y-auto bg-[#EFE3C8] text-[#111318] p-4 sm:p-8 shadow-[0_32px_90px_rgba(0,0,0,0.85)]"
             style={{
               clipPath:
                 'polygon(0% 8px, 3% 0%, 6% 8px, 9% 0%, 12% 8px, 15% 0%, 18% 8px, 21% 0%, 24% 8px, 27% 0%, 30% 8px, 33% 0%, 36% 8px, 39% 0%, 42% 8px, 45% 0%, 48% 8px, 51% 0%, 54% 8px, 57% 0%, 60% 8px, 63% 0%, 66% 8px, 69% 0%, 72% 8px, 75% 0%, 78% 8px, 81% 0%, 84% 8px, 87% 0%, 90% 8px, 93% 0%, 96% 8px, 100% 0%, 100% 96%, 97% 100%, 94% 96%, 91% 100%, 88% 96%, 85% 100%, 82% 96%, 79% 100%, 76% 96%, 73% 100%, 70% 96%, 67% 100%, 64% 96%, 61% 100%, 58% 96%, 55% 100%, 52% 96%, 49% 100%, 46% 96%, 43% 100%, 40% 96%, 37% 100%, 34% 96%, 31% 100%, 28% 96%, 25% 100%, 22% 96%, 19% 100%, 16% 96%, 13% 100%, 10% 96%, 7% 100%, 4% 96%, 0% 100%)',

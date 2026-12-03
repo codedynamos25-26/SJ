@@ -102,7 +102,7 @@ const RadialNavMenu = ({ isAuthenticated, isAdmin }: RadialNavMenuProps) => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22 }}
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-[95] bg-black/75 backdrop-blur-md flex items-end justify-center pb-24 px-4"
+            className="fixed inset-0 z-[95] bg-black/75 backdrop-blur-md flex items-end justify-center pb-22 sm:pb-24 px-3 sm:px-4"
           >
             {/* True Semi-Circle Radial Dome (responsive aspect-[2/1]) */}
             <motion.div
@@ -247,9 +247,9 @@ const RadialNavMenu = ({ isAuthenticated, isAdmin }: RadialNavMenuProps) => {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 80, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="md:hidden w-full max-w-md rounded-t-[130px] rounded-b-3xl bg-[#F4F1EA] text-[#111318] border-2 border-[#171a22] p-5 pt-8 shadow-2xl"
+              className="md:hidden w-full max-w-md max-h-[76dvh] overflow-y-auto rounded-t-[90px] sm:rounded-t-[130px] rounded-b-3xl bg-[#F4F1EA] text-[#111318] border-2 border-[#171a22] p-4 sm:p-5 pt-7 sm:pt-8 shadow-2xl"
             >
-              <div className="text-center mb-4">
+              <div className="text-center mb-3.5 sm:mb-4">
                 <div className="font-['Montserrat'] font-black text-xs uppercase tracking-widest">
                   CODE DYNAMOS MAP
                 </div>
@@ -257,7 +257,7 @@ const RadialNavMenu = ({ isAuthenticated, isAdmin }: RadialNavMenuProps) => {
                   Select Destination
                 </div>
               </div>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                 {[...items, accountItem].map((it) => {
                   const Icon = it.icon
                   const active = isRouteActive(it.to)
@@ -265,7 +265,7 @@ const RadialNavMenu = ({ isAuthenticated, isAdmin }: RadialNavMenuProps) => {
                     <Link
                       key={it.to}
                       to={it.to}
-                      className={`relative flex flex-col items-center text-center p-2 rounded-xl border transition-all ${
+                      className={`relative flex flex-col items-center text-center p-1.5 sm:p-2 rounded-xl border transition-all min-w-0 ${
                         active
                           ? 'bg-[#dc2626]/12 border-[#dc2626] text-[#dc2626]'
                           : 'bg-white border-black/15 text-[#111318] hover:border-[#dc2626]'
@@ -274,8 +274,8 @@ const RadialNavMenu = ({ isAuthenticated, isAdmin }: RadialNavMenuProps) => {
                       {active && (
                         <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#dc2626]" />
                       )}
-                      <Icon className="w-4 h-4 mb-1" />
-                      <span className="font-['Montserrat'] font-black text-[9px] uppercase tracking-wider leading-tight">
+                      <Icon className="w-4 h-4 mb-1 shrink-0" />
+                      <span className="font-['Montserrat'] font-black text-[8px] sm:text-[9px] uppercase tracking-wider leading-tight truncate max-w-full">
                         {it.label}
                       </span>
                     </Link>

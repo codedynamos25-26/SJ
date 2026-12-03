@@ -128,7 +128,7 @@ const ChallengeDetailPage = () => {
   return (
     <PublicLayout>
       {/* Breadcrumb */}
-      <div className="px-8 py-4 bg-[#0A0A0A] border-b border-white/5">
+      <div className="px-4 sm:px-8 py-4 bg-[#0A0A0A] border-b border-white/5">
         <div className="max-w-[1440px] mx-auto">
           <Link to="/challenges" className="text-[10px] font-mono text-on-surface-variant hover:text-primary transition-colors uppercase tracking-widest">
             ← Active Sprints
@@ -139,7 +139,7 @@ const ChallengeDetailPage = () => {
 
 
       {/* Hero */}
-      <section className={`py-16 px-8 bg-[#0A0A0A] border-b border-white/5 border-t-4 ${style.border}`}>
+      <section className={`py-10 sm:py-16 px-4 sm:px-8 bg-[#0A0A0A] border-b border-white/5 border-t-4 ${style.border}`}>
         <div className="max-w-[1440px] mx-auto">
           <div className="flex flex-wrap items-center gap-3 mb-6">
             <span className={`text-[10px] font-mono font-black px-3 py-1 border uppercase ${style.text} ${style.border}`}>
@@ -158,9 +158,9 @@ const ChallengeDetailPage = () => {
             )}
           </div>
 
-          <div className="flex items-start gap-4 mb-4">
-            <span className={`material-symbols-outlined text-4xl ${style.text}`}>{style.icon}</span>
-            <h1 className="text-5xl font-black italic uppercase tracking-tighter max-w-3xl">{challenge.title}</h1>
+          <div className="flex items-start gap-3 sm:gap-4 mb-4">
+            <span className={`material-symbols-outlined text-3xl sm:text-4xl shrink-0 ${style.text}`}>{style.icon}</span>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black italic uppercase tracking-tighter max-w-3xl break-words">{challenge.title}</h1>
           </div>
 
           <div className="flex flex-wrap gap-2 mt-6">
@@ -174,7 +174,7 @@ const ChallengeDetailPage = () => {
       </section>
 
       {/* Content */}
-      <section className="py-16 px-8">
+      <section className="py-10 sm:py-16 px-4 sm:px-8">
         <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-12">
 
           {/* Left — main content */}

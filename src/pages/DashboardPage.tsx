@@ -93,23 +93,23 @@ const DashboardPage = () => {
   return (
     <div className="min-h-screen bg-[#0d141c] font-headline text-on-surface">
       {/* Top bar */}
-      <header className="fixed top-0 w-full z-50 bg-[#0d141c]/80 backdrop-blur-xl border-b border-outline-variant/10 h-16 flex items-center justify-between px-8">
-        <div className="flex items-center gap-4">
-          <Link to="/" className="text-primary font-black text-lg tracking-tighter uppercase flex items-center gap-2">
-            <span className="w-2 h-2 bg-primary inline-block" />
-            CODE DYNAMOS
+      <header className="fixed top-0 w-full z-50 bg-[#0d141c]/80 backdrop-blur-xl border-b border-outline-variant/10 h-16 flex items-center justify-between px-4 sm:px-8 gap-2">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+          <Link to="/" className="text-primary font-black text-sm sm:text-lg tracking-tighter uppercase flex items-center gap-2 truncate">
+            <span className="w-2 h-2 bg-primary inline-block shrink-0" />
+            <span className="truncate">CODE DYNAMOS</span>
           </Link>
         </div>
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-3 sm:gap-6 shrink-0">
           <Link to="/" className="text-white/60 hover:text-primary transition-colors flex items-center gap-1" title="Back to Home">
             <span className="material-symbols-outlined text-lg">home</span>
           </Link>
-          <Link to="/challenges" className="text-xs font-mono uppercase tracking-widest text-on-surface-variant hover:text-white transition-colors">Challenges</Link>
-          <Link to="/events" className="text-xs font-mono uppercase tracking-widest text-on-surface-variant hover:text-white transition-colors">Events</Link>
+          <Link to="/challenges" className="hidden sm:inline text-xs font-mono uppercase tracking-widest text-on-surface-variant hover:text-white transition-colors">Challenges</Link>
+          <Link to="/events" className="hidden sm:inline text-xs font-mono uppercase tracking-widest text-on-surface-variant hover:text-white transition-colors">Events</Link>
           {authUser?.role === 'admin' && (
-            <Link to="/admin" className="text-xs font-mono uppercase tracking-widest text-primary hover:text-white transition-colors">Admin</Link>
+            <Link to="/admin" className="text-[10px] sm:text-xs font-mono uppercase tracking-widest text-primary hover:text-white transition-colors">Admin</Link>
           )}
-          <button onClick={handleLogout} className="text-xs font-mono uppercase tracking-widest text-on-surface-variant hover:text-error transition-colors">
+          <button onClick={handleLogout} className="text-[10px] sm:text-xs font-mono uppercase tracking-widest text-on-surface-variant hover:text-error transition-colors">
             Logout
           </button>
           <AnimatedProfileBadge
@@ -120,7 +120,7 @@ const DashboardPage = () => {
         </div>
       </header>
 
-      <main className="pt-20 p-8 max-w-[1400px] mx-auto">
+      <main className="pt-20 p-4 sm:p-6 md:p-8 max-w-[1400px] mx-auto">
         {/* Welcome */}
         <section className="mb-10">
           <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-on-surface-variant mb-2">OPERATOR HUB</div>
@@ -140,7 +140,7 @@ const DashboardPage = () => {
               </button>
             </div>
           ) : (
-            <h1 className="text-4xl font-black tracking-tighter flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tighter flex flex-wrap items-center gap-2">
               Welcome back, <span className="text-primary">{user.name}</span>
               <button onClick={() => startEdit('name', user.name)} className="p-1 rounded-full text-primary hover:text-white transition-colors" title="Edit Full Name">
                 <span className="material-symbols-outlined text-lg">edit</span>
@@ -153,7 +153,7 @@ const DashboardPage = () => {
         </section>
 
         {/* Stats row */}
-        <section className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+        <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-10">
           {[
             { label: 'Total XP', value: user.xp.toLocaleString(), icon: 'bolt', accent: '#d3ef57' },
             { label: 'Global Rank', value: `#${user.rank}`, icon: 'emoji_events', accent: '#dbb8ff' },
@@ -179,7 +179,7 @@ const DashboardPage = () => {
                   style={{ color: s.accent }}
                 />
               ) : (
-                <div className="text-3xl font-black truncate" style={{ color: s.accent }}>{s.value}</div>
+                <div className="text-xl sm:text-2xl md:text-3xl font-black truncate" style={{ color: s.accent }}>{s.value}</div>
               )}
               <div className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant">{s.label}</div>
               {s.label === 'Track' && (
@@ -220,7 +220,7 @@ const DashboardPage = () => {
 
         {/* Missing rankProgress replacement — using student track info */}
         <section className="bg-surface-container rounded-xl p-6 mb-8">
-          <div className="flex justify-between items-start mb-4">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-4">
             <div>
               <div className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant mb-1">Student Profile Validation</div>
               {editingField === 'usn' ? (
@@ -247,7 +247,7 @@ const DashboardPage = () => {
                 </div>
               )}
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               {editingField === 'year' ? (
                 <div className="font-mono text-sm text-on-surface-variant flex items-center gap-2">
                   <span>Year:</span>
@@ -298,7 +298,7 @@ const DashboardPage = () => {
               )}
             </div>
           </div>
-          <div className="flex justify-between items-center text-[10px] font-mono text-on-surface-variant mt-4 pt-3 border-t border-outline-variant/10">
+          <div className="flex flex-wrap justify-between items-center gap-2 text-[10px] font-mono text-on-surface-variant mt-4 pt-3 border-t border-outline-variant/10">
              <div className="flex flex-wrap items-center gap-3">
                <span>EMAIL: <span className="text-white font-bold">{user.email}</span></span>
                <span className="hidden md:inline w-px h-3 bg-white/15" />
@@ -354,7 +354,7 @@ const DashboardPage = () => {
               ) : (
                 enrolledEvents.map((ev) => (
                   <Link key={ev.id} to={`/events/${ev.id}`} className="px-6 py-5 border-b border-outline-variant/10 last:border-none hover:bg-surface-bright/20 transition-colors group block">
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                       <div className="w-14 h-14 bg-surface-container-high flex flex-col items-center justify-center border transition-colors group-hover:border-primary/50" style={{ borderColor: `${ev.accent}30` }}>
                         <span className="font-pixel text-[8px] uppercase" style={{ color: ev.accent }}>{ev.date.split(' ')[0]}</span>
                         <span className="font-pixel text-lg font-bold" style={{ color: ev.accent }}>{ev.date.split(' ')[1]}</span>

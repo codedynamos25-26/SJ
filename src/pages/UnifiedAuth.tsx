@@ -52,8 +52,8 @@ export default function UnifiedAuth() {
         <div className="absolute bottom-1/4 -left-1/4 w-[50%] h-[50%] bg-blue-500/5 rounded-full blur-[150px]" />
       </div>
 
-      <main className="relative z-10 w-full max-w-lg px-6">
-        <div className="bg-[#0D0D0D]/80 backdrop-blur-2xl border border-white/10 rounded-3xl p-8 md:p-12 shadow-2xl relative overflow-hidden">
+      <main className="relative z-10 w-full max-w-lg px-4 sm:px-6">
+        <div className="bg-[#0D0D0D]/80 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 sm:p-8 md:p-12 shadow-2xl relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-[#d3ef57]/40 to-transparent" />
           
           {/* Brand header */}
@@ -66,7 +66,7 @@ export default function UnifiedAuth() {
                 className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500" 
               />
             </div>
-            <h1 className="font-headline font-black text-4xl tracking-tighter text-white uppercase italic">
+            <h1 className="font-headline font-black text-3xl sm:text-4xl tracking-tighter text-white uppercase italic">
               Welcome Dynamite
             </h1>
             <p className="font-mono text-primary text-[10px] mt-2 tracking-[0.3em] uppercase">

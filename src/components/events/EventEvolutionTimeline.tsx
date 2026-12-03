@@ -163,7 +163,7 @@ const EventEvolutionTimeline = ({
       className="relative h-[250vh] bg-[#07090d] border-b border-white/10 select-none"
       aria-label="Event Computing Evolution Timeline"
     >
-      <div className="sticky top-0 h-screen overflow-hidden flex flex-col justify-between py-12 md:py-16">
+      <div className="sticky top-0 h-[100dvh] overflow-hidden flex flex-col justify-between pt-20 sm:pt-24 pb-20 sm:pb-16">
         {/* Subtle Era Warm Grid Background */}
         <div
           className="absolute inset-0 pointer-events-none opacity-25"
@@ -175,7 +175,7 @@ const EventEvolutionTimeline = ({
         />
 
         {/* Header Row */}
-        <div className="relative z-10 max-w-[1440px] w-full mx-auto px-6 md:px-10">
+        <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-6 md:px-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <div className="font-mono text-[10px] uppercase tracking-[0.38em] text-[#fbbf24] mb-2">
@@ -203,7 +203,7 @@ const EventEvolutionTimeline = ({
 
           <motion.div
             style={{ x: trackShift }}
-            className="flex items-center gap-8 sm:gap-12 px-8 md:px-16 will-change-transform"
+            className="flex items-center gap-6 sm:gap-12 px-4 sm:px-8 md:px-16 will-change-transform"
           >
             {items.map((ev, i) => {
               const eraMeta = COMPUTE_ERAS[i % COMPUTE_ERAS.length]
@@ -216,7 +216,7 @@ const EventEvolutionTimeline = ({
                   onClick={() =>
                     isFallback ? onSelectFallback() : navigate(`/events/${ev.id}`)
                   }
-                  className={`shrink-0 w-[300px] sm:w-[360px] cursor-pointer transition-all duration-500 ${
+                  className={`shrink-0 w-[260px] sm:w-[340px] md:w-[360px] cursor-pointer transition-all duration-500 ${
                     isActive ? 'scale-105 opacity-100' : 'scale-95 opacity-60 hover:opacity-90'
                   }`}
                 >

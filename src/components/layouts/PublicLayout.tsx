@@ -58,17 +58,17 @@ const PublicLayout = ({
           headerVisible ? 'translate-y-0' : '-translate-y-full'
         }`}
       >
-        <div className="max-w-[1440px] mx-auto px-5 md:px-10 pt-5 flex justify-between items-center gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 pt-4 sm:pt-5 flex justify-between items-center gap-2 sm:gap-4">
           {/* Top-Left Club Logo (same position, no menubar wrapper) */}
-          <div className="flex items-center gap-3 shrink-0 pointer-events-auto">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 pointer-events-auto">
             <Link
               to="/"
-              className="flex items-center gap-2.5 hover:opacity-85 transition-opacity"
+              className="flex items-center gap-2 hover:opacity-85 transition-opacity"
             >
               <img
                 src={logoImg}
                 alt="Code Dynamos"
-                className="h-11 w-auto object-contain rounded-lg logo-color drop-shadow-[0_6px_18px_rgba(0,0,0,0.85)]"
+                className="h-9 sm:h-11 w-auto object-contain rounded-lg logo-color drop-shadow-[0_6px_18px_rgba(0,0,0,0.85)]"
               />
             </Link>
             <div className="hidden md:flex items-center gap-2 pl-3 border-l border-white/15">
@@ -114,7 +114,7 @@ const PublicLayout = ({
                 }}
               >
                 <span
-                  className="relative flex items-center gap-2.5 px-5 sm:px-6 py-2.5 text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-[0.2em] text-white transition-all group-hover:brightness-115"
+                  className="relative flex items-center gap-2 px-3.5 sm:px-6 py-2 sm:py-2.5 text-[10px] sm:text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-white transition-all group-hover:brightness-115"
                   style={{
                     clipPath:
                       'polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%)',
@@ -141,13 +141,13 @@ const PublicLayout = ({
           isAdmin={user?.role === 'admin'}
         />
       ) : (
-        <footer className="relative bg-[#07090d] border-t border-white/15 overflow-hidden pt-10 pb-0 select-none">
+        <footer className="relative bg-[#07090d] border-t border-white/15 overflow-hidden pt-10 pb-20 sm:pb-14 md:pb-6 select-none">
           <Link
             to="/"
             aria-label="Code Dynamos Home"
             className="block w-full text-center group"
           >
-            <div className="w-full font-['Montserrat'] font-black tracking-[-0.045em] leading-[0.76] text-[clamp(2.9rem,12.2vw,12.6rem)] text-[#F4F1EA]/45 group-hover:text-[#F4F1EA]/75 transition-colors duration-500 whitespace-nowrap overflow-hidden px-2 drop-shadow-[0_0_24px_rgba(244,241,234,0.12)]">
+            <div className="w-full font-['Montserrat'] font-black tracking-[-0.045em] leading-[0.76] text-[clamp(2.4rem,12.2vw,12.6rem)] text-[#F4F1EA]/45 group-hover:text-[#F4F1EA]/75 transition-colors duration-500 whitespace-nowrap overflow-hidden px-2 drop-shadow-[0_0_24px_rgba(244,241,234,0.12)]">
               Code Dynamos
             </div>
           </Link>

@@ -111,7 +111,7 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
         />
         <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 w-[540px] h-[280px] rounded-full bg-[#dc2626]/12 blur-[120px] pointer-events-none" />
 
-        <div className="relative z-10 max-w-[1440px] mx-auto px-6 sm:px-10 md:px-14 pt-10 md:pt-12 pb-14">
+        <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-10 md:px-14 pt-10 md:pt-12 pb-24 sm:pb-20">
           {/* Top Notch Tag */}
           <div className="flex justify-center mb-6 md:mb-4">
             <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-white/[0.04] border border-white/10 font-mono text-[9.5px] uppercase tracking-[0.28em] text-[#F4F1EA]/80">

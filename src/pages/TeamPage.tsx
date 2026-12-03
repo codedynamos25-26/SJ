@@ -199,7 +199,7 @@ function MinimalHudProfileCard({
       />
 
       {/* Big Centered Portrait Photo */}
-      <div className="relative z-10 w-40 h-40 sm:w-44 sm:h-44 rounded-full p-[3px] bg-gradient-to-b from-white/30 via-[#ef4444]/70 to-transparent group-hover:from-[#fbbf24] group-hover:via-[#ef4444] transition-all duration-500 shadow-[0_14px_38px_rgba(0,0,0,0.85)]">
+      <div className="relative z-10 w-32 h-32 sm:w-44 sm:h-44 rounded-full p-[3px] bg-gradient-to-b from-white/30 via-[#ef4444]/70 to-transparent group-hover:from-[#fbbf24] group-hover:via-[#ef4444] transition-all duration-500 shadow-[0_14px_38px_rgba(0,0,0,0.85)]">
         <div className="w-full h-full rounded-full overflow-hidden bg-[#07090d] relative">
           {m.image ? (
             <img
@@ -389,15 +389,15 @@ const TeamPage = () => {
         </div>
 
         {/* Exact Matching Typography Overlay + "Our Lead Dynamites" CTA */}
-        <div className="relative z-20 max-w-4xl mx-auto px-6 text-center pointer-events-none pt-14 sm:pt-16">
+        <div className="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 text-center pointer-events-none pt-20 pb-20 sm:pt-16 sm:pb-12">
           <div
-            className="text-5xl sm:text-7xl md:text-[5.2rem] text-white -mb-3 sm:-mb-5 drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] relative z-10 italic"
+            className="text-4xl sm:text-7xl md:text-[5.2rem] text-white -mb-2 sm:-mb-5 drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] relative z-10 italic"
             style={{ fontFamily: "'Great Vibes', 'Dancing Script', cursive" }}
           >
             Code Dynamos
           </div>
           <h1
-            className="uppercase text-5xl sm:text-8xl md:text-[6.8rem] tracking-[0.14em] text-white leading-[0.95] drop-shadow-[0_12px_38px_rgba(0,0,0,0.92)]"
+            className="uppercase text-4xl sm:text-8xl md:text-[6.8rem] tracking-[0.12em] sm:tracking-[0.14em] text-white leading-[0.95] drop-shadow-[0_12px_38px_rgba(0,0,0,0.92)]"
             style={{ fontFamily: "'Cinzel', 'Outfit', sans-serif", fontWeight: 900 }}
           >
             LEADER
@@ -427,7 +427,7 @@ const TeamPage = () => {
       {/* ══════════════════════════════════════════════════════════════════
           2. VERTICAL CENTERED HIERARCHY: FACULTY -> MENTORS -> CORE
       ══════════════════════════════════════════════════════════════════ */}
-      <section ref={profilesRef} className="py-16 md:py-20 px-6 md:px-10 bg-[#07090d]">
+      <section ref={profilesRef} className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 md:px-10 bg-[#07090d]">
         <div className="max-w-[1440px] mx-auto">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
             <div>
@@ -532,7 +532,7 @@ const TeamPage = () => {
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="relative max-w-3xl w-full rounded-3xl bg-[#0b090d] border border-[#ef4444]/60 overflow-hidden flex flex-col md:flex-row shadow-[0_0_60px_rgba(239,68,68,0.3)]"
+            className="relative max-w-3xl w-full max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#0b090d] border border-[#ef4444]/60 flex flex-col md:flex-row shadow-[0_0_60px_rgba(239,68,68,0.3)]"
             onClick={(e) => e.stopPropagation()}
           >
             <button

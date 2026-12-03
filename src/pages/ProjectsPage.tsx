@@ -96,7 +96,7 @@ const ProjectsPage = () => {
   return (
     <PublicLayout>
       {/* Header */}
-      <section className="py-10 md:py-14 px-6 md:px-10 bg-[#07090d] border-b border-white/10 relative overflow-hidden">
+      <section className="py-10 md:py-14 px-4 sm:px-6 md:px-10 bg-[#07090d] border-b border-white/10 relative overflow-hidden">
         <div
           className="absolute inset-0 pointer-events-none opacity-40"
           style={{
@@ -119,7 +119,7 @@ const ProjectsPage = () => {
       </section>
 
       {/* Floating Filters */}
-      <section className="sticky top-3 z-30 mx-4 md:mx-10 mt-4 rounded-2xl bg-[#0b0f17]/92 backdrop-blur-xl border border-white/10 px-4 md:px-6 py-3 shadow-2xl">
+      <section className="sticky top-3 z-30 mx-3 sm:mx-4 md:mx-10 mt-4 rounded-2xl bg-[#0b0f17]/92 backdrop-blur-xl border border-white/10 px-4 md:px-6 py-3 shadow-2xl">
         <div className="max-w-[1440px] mx-auto flex gap-2 overflow-x-auto no-scrollbar">
           {STATUSES.map((s) => (
             <button
@@ -138,7 +138,7 @@ const ProjectsPage = () => {
       </section>
 
       {/* Projects Grid */}
-      <section className="py-16 px-8">
+      <section className="py-10 md:py-16 px-4 sm:px-6 md:px-8">
         <div className="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {isLoading && (
             <div className="col-span-full flex items-center justify-center h-48">

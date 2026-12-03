@@ -105,7 +105,7 @@ const LeaderboardPage = () => {
           - radial-gradient aligned at very top (noTopPadding).
           - Fits completely inside initial screen; fills only when loaded!
       ══════════════════════════════════════════════════════════════════ */}
-      <section className="relative min-h-[calc(100vh-1rem)] flex flex-col justify-between pt-20 md:pt-24 pb-6 px-6 md:px-10 bg-[#050508] border-b border-white/10 overflow-hidden">
+      <section className="relative min-h-[100dvh] flex flex-col justify-between pt-20 md:pt-24 pb-6 px-4 sm:px-6 md:px-10 bg-[#050508] border-b border-white/10 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_-20%,_rgba(220,38,38,0.14)_0%,_transparent_55%)] pointer-events-none" />
 
         {/* Header Bar */}
@@ -202,7 +202,7 @@ const LeaderboardPage = () => {
       {/* ══════════════════════════════════════════════════════════════════
           SEARCH & FLOATING FILTER BAR (Below Winners Podium)
       ══════════════════════════════════════════════════════════════════ */}
-      <section className="sticky top-3 z-30 mx-4 md:mx-10 mt-6 rounded-2xl bg-[#0b0f17]/95 backdrop-blur-xl border border-white/10 py-3.5 px-5 shadow-2xl">
+      <section className="sticky top-3 z-30 mx-3 sm:mx-4 md:mx-10 mt-6 rounded-2xl bg-[#0b0f17]/95 backdrop-blur-xl border border-white/10 py-3.5 px-4 sm:px-5 shadow-2xl">
         <div className="max-w-[1440px] mx-auto flex flex-col gap-3">
           <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center">
             <div className="relative flex-1 group">
@@ -408,7 +408,7 @@ const LeaderboardPage = () => {
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-[#0b0f17] border border-[#fbbf24]/35 rounded-3xl p-8 max-w-md w-full relative shadow-[0_30px_90px_rgba(0,0,0,0.9)]"
+            className="bg-[#0b0f17] border border-[#fbbf24]/35 rounded-3xl p-6 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto relative shadow-[0_30px_90px_rgba(0,0,0,0.9)]"
             onClick={(e) => e.stopPropagation()}
           >
             <button

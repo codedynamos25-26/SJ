@@ -541,7 +541,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
           isHoveredRef.current = false
           pointerPosRef.current = { x: -999, y: -999 }
         }}
-        className="sticky top-0 h-screen w-full overflow-hidden bg-[#07090d]"
+        className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-[#07090d]"
       >
         {/* Crisp Full-30fps Native 1080p Canvas */}
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block" />
@@ -576,7 +576,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
             opacity: heroOpacity,
             y: heroY,
           }}
-          className="absolute inset-0 z-10 flex flex-col justify-between px-6 md:px-12 pt-24 md:pt-28 pb-20 md:pb-24 max-w-[1520px] mx-auto pointer-events-none"
+          className="absolute inset-0 z-10 flex flex-col justify-between px-4 sm:px-6 md:px-12 pt-20 sm:pt-24 md:pt-28 pb-24 max-w-[1520px] mx-auto pointer-events-none"
         >
           <div className="flex items-center justify-start">
             <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-black/55 border border-white/15 backdrop-blur-md">
@@ -714,7 +714,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
             opacity: card1Opacity,
             x: card1X,
           }}
-          className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-end px-6 md:px-12 pt-24 md:pt-28 pb-20 md:pb-24 max-w-[1520px] mx-auto"
+          className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-end px-4 sm:px-6 md:px-12 pt-20 sm:pt-24 md:pt-28 pb-24 max-w-[1520px] mx-auto"
         >
           <div
             style={{ pointerEvents: activeBeat === 1 ? 'auto' : 'none' }}
@@ -751,7 +751,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
           style={{
             opacity: card2Opacity,
           }}
-          className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-end md:justify-center items-end px-6 md:px-12 pt-24 md:pt-28 pb-20 md:pb-24 max-w-[1520px] mx-auto"
+          className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-end md:justify-center items-end px-4 sm:px-6 md:px-12 pt-20 sm:pt-24 md:pt-28 pb-24 max-w-[1520px] mx-auto"
         >
           <motion.div
             style={{ x: card2X, pointerEvents: activeBeat === 2 ? 'auto' : 'none' }}
@@ -801,7 +801,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
             opacity: duelOpacity,
             scale: duelScale,
           }}
-          className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-6 md:px-12 pt-24 md:pt-28 pb-20 md:pb-24 max-w-[1520px] mx-auto"
+          className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-4 sm:px-6 md:px-12 pt-20 sm:pt-24 md:pt-28 pb-24 max-w-[1520px] mx-auto"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex items-center gap-2.5 bg-black/55 backdrop-blur-md border border-white/15 rounded-full px-4 py-1.5">
@@ -839,7 +839,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
           style={{
             opacity: clashOpacity,
           }}
-          className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-6 md:px-12 pt-24 md:pt-28 pb-20 md:pb-24 max-w-[1520px] mx-auto"
+          className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-4 sm:px-6 md:px-12 pt-20 sm:pt-24 md:pt-28 pb-24 max-w-[1520px] mx-auto"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex items-center gap-2.5 bg-black/55 backdrop-blur-md border border-amber-400/30 rounded-full px-4 py-1.5">

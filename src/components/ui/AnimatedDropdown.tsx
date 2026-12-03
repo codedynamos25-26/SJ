@@ -29,14 +29,14 @@ const AnimatedDropdown = <T extends string>({
   }, [])
 
   return (
-    <div ref={rootRef} className="flex items-center gap-3">
+    <div ref={rootRef} className="flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
       {label && (
-        <label className="text-[10px] font-mono text-white/40 uppercase tracking-widest whitespace-nowrap">
+        <label className="text-[10px] font-mono text-white/40 uppercase tracking-widest whitespace-nowrap shrink-0">
           {label}
         </label>
       )}
 
-      <div className="relative min-w-[200px]">
+      <div className="relative flex-1 sm:flex-initial min-w-0 sm:min-w-[180px]">
         <motion.button
           type="button"
           onClick={() => setOpen((prev) => !prev)}

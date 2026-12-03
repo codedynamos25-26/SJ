@@ -27,7 +27,7 @@ function GoldWinnerRobot() {
   return (
     <svg
       viewBox="0 0 210 185"
-      className="w-40 h-36 sm:w-52 sm:h-44 drop-shadow-[0_18px_32px_rgba(0,0,0,0.85)] overflow-visible"
+      className="w-28 h-24 sm:w-44 sm:h-40 md:w-52 md:h-44 drop-shadow-[0_18px_32px_rgba(0,0,0,0.85)] overflow-visible"
       aria-hidden="true"
     >
       <defs>
@@ -124,7 +124,7 @@ function SilverOrangeSphereRobot() {
   return (
     <svg
       viewBox="0 0 150 150"
-      className="w-28 h-28 sm:w-36 sm:h-36 drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)] overflow-visible"
+      className="w-20 h-20 sm:w-32 sm:h-32 md:w-36 md:h-36 drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)] overflow-visible"
       aria-hidden="true"
     >
       <defs>
@@ -178,7 +178,7 @@ function TealBinocularRobot() {
   return (
     <svg
       viewBox="0 0 155 160"
-      className="w-28 h-28 sm:w-36 sm:h-36 drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)] overflow-visible"
+      className="w-20 h-20 sm:w-32 sm:h-32 md:w-36 md:h-36 drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)] overflow-visible"
       aria-hidden="true"
     >
       <defs>
@@ -258,9 +258,9 @@ export default function WinnerPodiumScene({
   const third = winners.find((w) => w.dynamicPos === 3) ?? winners[2]
 
   const slots = [
-    { item: second, rank: 2 as const, suffix: 'nd', blockH: 'h-[124px] sm:h-[144px]', delay: 0.08 },
-    { item: first, rank: 1 as const, suffix: 'st', blockH: 'h-[162px] sm:h-[188px]', delay: 0 },
-    { item: third, rank: 3 as const, suffix: 'rd', blockH: 'h-[96px] sm:h-[112px]', delay: 0.14 },
+    { item: second, rank: 2 as const, suffix: 'nd', blockH: 'h-[106px] sm:h-[144px]', delay: 0.08 },
+    { item: first, rank: 1 as const, suffix: 'st', blockH: 'h-[138px] sm:h-[188px]', delay: 0 },
+    { item: third, rank: 3 as const, suffix: 'rd', blockH: 'h-[86px] sm:h-[112px]', delay: 0.14 },
   ].filter((s): s is typeof s & { item: PodiumWinner } => Boolean(s.item))
 
   return (
@@ -303,7 +303,7 @@ export default function WinnerPodiumScene({
       </div>
 
       {/* 3-Step Connected Metallic Podium + Animated Robots */}
-      <div className="relative z-10 flex items-end justify-center gap-0 px-2 sm:px-6">
+      <div className="relative z-10 flex items-end justify-center gap-0 px-1 sm:px-6">
         {slots.map(({ item, rank, suffix, blockH, delay }) => {
           const scoreText =
             view === 'club'
@@ -319,7 +319,7 @@ export default function WinnerPodiumScene({
               animate={{ opacity: 1, y: 0 }}
               transition={{ type: 'spring', stiffness: 240, damping: 22, delay }}
               onClick={() => onSelectWinner(item)}
-              className="group relative flex flex-col items-center flex-1 max-w-[260px] focus:outline-none cursor-pointer"
+              className="group relative flex flex-col items-center flex-1 min-w-0 max-w-[260px] focus:outline-none cursor-pointer"
               title={`Click to view ${item.name}'s profile`}
             >
               {/* Animated Dancing Robot Character */}
@@ -330,7 +330,7 @@ export default function WinnerPodiumScene({
                   duration: rank === 1 ? 2.4 : rank === 2 ? 2.8 : 2.6,
                   ease: 'easeInOut',
                 }}
-                className="relative z-20 -mb-3 group-hover:scale-105 transition-transform duration-300"
+                className="relative z-20 -mb-2 sm:-mb-3 group-hover:scale-105 transition-transform duration-300"
               >
                 {rank === 1 ? (
                   <GoldWinnerRobot />
@@ -343,7 +343,7 @@ export default function WinnerPodiumScene({
 
               {/* Dark Brushed-Gunmetal 3D Pedestal Block (1st / 2nd / 3rd + Name + XP) */}
               <div
-                className={`relative w-full ${blockH} flex flex-col items-center justify-between px-3 py-3 sm:py-4 border transition-all duration-300 ${
+                className={`relative w-full ${blockH} flex flex-col items-center justify-between px-1.5 sm:px-3 py-2 sm:py-4 border transition-all duration-300 ${
                   rank === 1
                     ? 'z-20 rounded-t-xl border-amber-300/45 shadow-[0_-12px_40px_rgba(251,191,36,0.22)] group-hover:border-[#fbbf24]'
                     : 'z-10 rounded-t-lg border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.9)] group-hover:border-white/45'
@@ -364,20 +364,20 @@ export default function WinnerPodiumScene({
 
                 {/* Glowing 1st / 2nd / 3rd Rank Numeral */}
                 <div className="mt-0.5 flex items-baseline justify-center font-['Montserrat'] font-black leading-none text-[#fef3c7] drop-shadow-[0_0_16px_rgba(253,224,71,0.45)]">
-                  <span className={rank === 1 ? 'text-4xl sm:text-5xl' : 'text-3xl sm:text-4xl'}>
+                  <span className={rank === 1 ? 'text-2xl sm:text-4xl md:text-5xl' : 'text-xl sm:text-3xl md:text-4xl'}>
                     {rank}
                   </span>
-                  <span className="text-sm sm:text-base ml-0.5 text-[#fde68a]">
+                  <span className="text-[10px] sm:text-base ml-0.5 text-[#fde68a]">
                     {suffix}
                   </span>
                 </div>
 
                 {/* Winner Name & XP */}
-                <div className="w-full text-center mt-auto pt-1">
-                  <div className="font-['Montserrat'] font-black text-xs sm:text-sm text-white group-hover:text-[#fbbf24] transition-colors truncate px-1">
+                <div className="w-full text-center mt-auto pt-1 min-w-0">
+                  <div className="font-['Montserrat'] font-black text-[10px] sm:text-sm text-white group-hover:text-[#fbbf24] transition-colors truncate px-0.5 sm:px-1">
                     {item.name}
                   </div>
-                  <div className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-black/55 border border-white/15 font-mono text-[10px] font-bold text-[#fbbf24] group-hover:border-[#fbbf24]/60 transition-colors">
+                  <div className="inline-block max-w-full truncate mt-0.5 sm:mt-1 px-1.5 sm:px-2.5 py-0.5 rounded-full bg-black/55 border border-white/15 font-mono text-[8px] sm:text-[10px] font-bold text-[#fbbf24] group-hover:border-[#fbbf24]/60 transition-colors">
                     {scoreText}
                   </div>
                 </div>

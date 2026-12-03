@@ -131,7 +131,7 @@ const EventDetailPage = () => {
   return (
     <PublicLayout>
       {/* Breadcrumb */}
-      <div className="px-8 py-4 bg-[#0A0A0A] border-b border-white/5">
+      <div className="px-4 sm:px-8 py-4 bg-[#0A0A0A] border-b border-white/5">
         <div className="max-w-[1440px] mx-auto">
           <Link to="/events" className="text-[10px] font-mono text-on-surface-variant hover:text-primary transition-colors uppercase tracking-widest">
             ← Event Queue
@@ -180,7 +180,7 @@ const EventDetailPage = () => {
       )}
 
       {/* Hero */}
-      <section className="py-16 px-8 bg-[#0A0A0A] border-b border-white/5">
+      <section className="py-10 sm:py-16 px-4 sm:px-8 bg-[#0A0A0A] border-b border-white/5">
         <div className="max-w-[1440px] mx-auto">
           <div className="flex flex-wrap items-center gap-3 mb-6">
             <span className={`text-[10px] font-mono font-bold px-3 py-1 uppercase tracking-widest ${typeColor[event.type] ?? 'bg-primary text-on-primary'}`}>
@@ -196,7 +196,7 @@ const EventDetailPage = () => {
             )}
           </div>
 
-          <h1 className="text-5xl font-black italic uppercase tracking-tighter mb-4 max-w-3xl">{event.title}</h1>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black italic uppercase tracking-tighter mb-4 max-w-3xl break-words">{event.title}</h1>
           <div className="h-1 w-24 mb-6" style={{ background: event.accent }} />
 
           <div className="flex flex-wrap gap-6 text-sm font-mono">
@@ -217,7 +217,7 @@ const EventDetailPage = () => {
       </section>
 
       {/* Content */}
-      <section className="py-16 px-8">
+      <section className="py-10 sm:py-16 px-4 sm:px-8">
         <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-12">
 
           {/* Left — main content */}

@@ -206,7 +206,7 @@ const HomePage = () => {
           <section
             ref={sprintsRef}
             id="sprints"
-            className="relative py-24 px-6 md:px-10 bg-[#0b0e14] border-t border-white/10"
+            className="relative py-16 md:py-24 px-4 sm:px-6 md:px-10 bg-[#0b0e14] border-t border-white/10"
           >
             <div className="max-w-[1440px] mx-auto">
               <motion.div
