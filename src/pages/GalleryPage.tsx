@@ -114,165 +114,55 @@ const modSigned = (v: number, span: number) =>
 const modPos = (v: number, span: number) => ((v % span) + span) % span
 
 /**
- * Four distinct editorial archival photo frame silhouettes around each gallery image
- * while maintaining Grayscale default -> Full Color on hover.
+ * Exact Chamfered Octagonal Cutout Frame matching reference media_1796308416214_9a9944ff.jpg
+ * Preserves grayscale -> full color reveal on hover.
  */
-function VariedPhotoFrame({
+function OctagonalGalleryCard({
   photo,
-  index,
   onClick,
 }: {
   photo: GalleryPhoto
-  index: number
   onClick: () => void
 }) {
-  const variant = index % 4
-
-  // Variant 0: Torn Deckle-Edge Parchment Stamp Frame
-  if (variant === 0) {
-    return (
-      <motion.div
-        layout
-        initial={{ opacity: 0, y: 18, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        whileHover={{ y: -6, rotate: -0.7 }}
-        transition={{ duration: 0.35 }}
-        onClick={onClick}
-        className="group cursor-pointer relative bg-[#EFE3C8] text-[#111318] p-3.5 shadow-[0_18px_45px_rgba(0,0,0,0.72)]"
-        style={{
-          clipPath:
-            'polygon(0% 5px, 4% 0%, 8% 5px, 12% 0%, 16% 5px, 20% 0%, 24% 5px, 28% 0%, 32% 5px, 36% 0%, 40% 5px, 44% 0%, 48% 5px, 52% 0%, 56% 5px, 60% 0%, 64% 5px, 68% 0%, 72% 5px, 76% 0%, 80% 5px, 84% 0%, 88% 5px, 92% 0%, 96% 5px, 100% 0%, 100% 95%, 96% 100%, 92% 95%, 88% 100%, 84% 95%, 80% 100%, 76% 95%, 72% 100%, 68% 95%, 64% 100%, 60% 95%, 56% 100%, 52% 95%, 48% 100%, 44% 95%, 40% 100%, 36% 95%, 32% 100%, 28% 95%, 24% 100%, 20% 95%, 16% 100%, 12% 95%, 8% 100%, 4% 95%, 0% 100%)',
-        }}
-      >
-        <div className="flex items-baseline justify-between mb-2 px-1">
-          <span className="font-['Outfit'] font-black uppercase text-sm text-[#b91c1c] truncate">
-            {photo.tag}
-          </span>
-          <span className="font-mono text-[8.5px] font-bold text-[#111318]/65">{photo.year}</span>
-        </div>
-        <div className="aspect-[4/3] overflow-hidden bg-[#07090d] border border-[#111318]/20">
-          <img
-            src={photo.img}
-            alt={photo.label}
-            className="logo-color w-full h-full object-cover grayscale contrast-115 group-hover:grayscale-0 group-hover:contrast-100 group-hover:scale-105 transition-all duration-700"
-          />
-        </div>
-        <div className="pt-2.5 flex items-center justify-between gap-2 px-1">
-          <span className="font-['Montserrat'] font-bold text-xs text-[#111318] truncate">
-            {photo.label}
-          </span>
-          <span className="px-2 py-0.5 rounded bg-[#facc15] text-[#111318] font-mono font-bold text-[8px] uppercase">
-            OPEN
-          </span>
-        </div>
-      </motion.div>
-    )
-  }
-
-  // Variant 1: Dome Arch Museum Frame
-  if (variant === 1) {
-    return (
-      <motion.div
-        layout
-        initial={{ opacity: 0, y: 18, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        whileHover={{ y: -6 }}
-        transition={{ duration: 0.35 }}
-        onClick={onClick}
-        className="group cursor-pointer relative rounded-t-[70px] rounded-b-2xl border-2 border-[#fbbf24]/55 bg-[#0e1018] p-3 shadow-[0_18px_45px_rgba(0,0,0,0.75)] hover:border-[#fbbf24] transition-colors"
-      >
-        <div className="aspect-[4/3] rounded-t-[58px] rounded-b-lg overflow-hidden bg-[#07090d] border border-white/10">
-          <img
-            src={photo.img}
-            alt={photo.label}
-            className="logo-color w-full h-full object-cover grayscale contrast-115 group-hover:grayscale-0 group-hover:contrast-100 group-hover:scale-105 transition-all duration-700"
-          />
-        </div>
-        <div className="pt-3 px-1 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="font-mono text-[8.5px] uppercase text-[#fbbf24]">{photo.tag} • {photo.year}</div>
-            <h3 className="font-['Montserrat'] font-bold text-xs sm:text-sm text-[#F4F1EA] truncate mt-0.5">
-              {photo.label}
-            </h3>
-          </div>
-          <ExternalLink className="w-3.5 h-3.5 text-white/50 group-hover:text-[#fbbf24] shrink-0" />
-        </div>
-      </motion.div>
-    )
-  }
-
-  // Variant 2: Octagonal Cyber Steel Cutout Frame
-  if (variant === 2) {
-    return (
-      <motion.div
-        layout
-        initial={{ opacity: 0, y: 18, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        whileHover={{ y: -6 }}
-        transition={{ duration: 0.35 }}
-        onClick={onClick}
-        className="group cursor-pointer relative p-[1.5px] bg-gradient-to-br from-[#ef4444] via-white/25 to-[#fbbf24]"
-        style={{
-          clipPath: 'polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px)',
-        }}
-      >
-        <div
-          className="bg-[#0a0c12] p-3 h-full flex flex-col"
-          style={{
-            clipPath: 'polygon(17px 0, 100% 0, 100% calc(100% - 17px), calc(100% - 17px) 100%, 0 100%, 0 17px)',
-          }}
-        >
-          <div className="aspect-[4/3] overflow-hidden bg-[#07090d]">
-            <img
-              src={photo.img}
-              alt={photo.label}
-              className="logo-color w-full h-full object-cover grayscale contrast-115 group-hover:grayscale-0 group-hover:contrast-100 group-hover:scale-105 transition-all duration-700"
-            />
-          </div>
-          <div className="pt-3 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="font-mono text-[8.5px] uppercase text-[#ef4444]">{photo.tag} // {photo.year}</div>
-              <h3 className="font-['Montserrat'] font-bold text-xs sm:text-sm text-[#F4F1EA] truncate mt-0.5">
-                {photo.label}
-              </h3>
-            </div>
-            <span className="w-2 h-2 rounded-full bg-[#ef4444] shrink-0" />
-          </div>
-        </div>
-      </motion.div>
-    )
-  }
-
-  // Variant 3: Gallery Polaroid Slate Frame with Top Strip
   return (
     <motion.div
       layout
       initial={{ opacity: 0, y: 18, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      whileHover={{ y: -6, rotate: 0.7 }}
-      transition={{ duration: 0.35 }}
+      whileHover={{ y: -6 }}
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       onClick={onClick}
-      className="group cursor-pointer relative rounded-xl bg-[#F4F1EA] text-[#111318] p-3 pb-4 shadow-[0_18px_45px_rgba(0,0,0,0.75)]"
+      className="group cursor-pointer relative p-[1.5px] bg-gradient-to-br from-[#ef4444] via-white/30 to-[#fbbf24] shadow-[0_18px_48px_rgba(0,0,0,0.78)]"
+      style={{
+        clipPath:
+          'polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px)',
+      }}
     >
-      <div className="aspect-[4/3] overflow-hidden bg-[#07090d] border border-black/15">
-        <img
-          src={photo.img}
-          alt={photo.label}
-          className="logo-color w-full h-full object-cover grayscale contrast-115 group-hover:grayscale-0 group-hover:contrast-100 group-hover:scale-105 transition-all duration-700"
-        />
-      </div>
-      <div className="pt-3 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="font-mono text-[8.5px] font-bold uppercase text-[#dc2626]">
-            {photo.tag} • {photo.year}
-          </div>
-          <h3 className="font-['Montserrat'] font-black text-xs sm:text-sm text-[#111318] truncate mt-0.5">
-            {photo.label}
-          </h3>
+      <div
+        className="bg-[#0a0c12] p-3 h-full flex flex-col"
+        style={{
+          clipPath:
+            'polygon(17px 0, 100% 0, 100% calc(100% - 17px), calc(100% - 17px) 100%, 0 100%, 0 17px)',
+        }}
+      >
+        <div className="aspect-[4/3] overflow-hidden bg-[#07090d]">
+          <img
+            src={photo.img}
+            alt={photo.label}
+            className="logo-color w-full h-full object-cover grayscale contrast-115 group-hover:grayscale-0 group-hover:contrast-100 group-hover:scale-105 transition-all duration-700 ease-out"
+          />
         </div>
-        <span className="px-2 py-0.5 rounded bg-[#111318] text-[#F4F1EA] font-mono text-[8px] uppercase">
-          VIEW
-        </span>
+        <div className="pt-3 flex items-center justify-between gap-2 px-0.5">
+          <div className="min-w-0">
+            <div className="font-mono text-[9px] uppercase tracking-widest text-[#ef4444] font-bold">
+              {photo.tag} // {photo.year}
+            </div>
+            <h3 className="font-['Montserrat'] font-bold text-xs sm:text-sm text-[#F4F1EA] group-hover:text-[#fbbf24] transition-colors truncate mt-0.5">
+              {photo.label}
+            </h3>
+          </div>
+          <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444] shrink-0 shadow-[0_0_8px_#ef4444]" />
+        </div>
       </div>
     </motion.div>
   )
@@ -284,6 +174,7 @@ const GalleryPage = () => {
 
   const spatialSectionRef = useRef<HTMLElement | null>(null)
   const [enteredSpace, setEnteredSpace] = useState(false)
+  const [isZoneHovered, setIsZoneHovered] = useState(false)
   const [cam, setCam] = useState({ x: 0, y: 0, z: 0 })
   const camRef = useRef({ x: 0, y: 0, z: 0 })
   const keysHeldRef = useRef<Set<string>>(new Set())
@@ -293,7 +184,7 @@ const GalleryPage = () => {
     lastY: 0,
   })
   const bgCanvasRef = useRef<HTMLCanvasElement | null>(null)
-  const driftVecRef = useRef({ vx: 42, vy: 24, vz: 140, clock: 0 })
+  const driftVecRef = useRef({ vx: 52, vy: 28, vz: 145 })
 
   const { data: livePhotos = [], isLoading } = useQuery<GalleryPhoto[]>({
     queryKey: ['gallery'],
@@ -329,7 +220,7 @@ const GalleryPage = () => {
     })
   }, [photos])
 
-  // Render bright moving central portal nebula + 3D parallax starfield synced with camera
+  // Continuous constant-speed cosmic nebula + starfield warp tunnel + keyboard navigation loop
   useEffect(() => {
     const canvas = bgCanvasRef.current
     if (!canvas) return
@@ -353,12 +244,12 @@ const GalleryPage = () => {
     resize()
     window.addEventListener('resize', resize)
 
-    const stars = Array.from({ length: 160 }, (_, i) => ({
+    const stars = Array.from({ length: 180 }, (_, i) => ({
       x: (((i * 7919) % 2200) - 1100),
       y: (((i * 6271) % 1400) - 700),
       z: (i * 193) % 2000,
-      size: 0.9 + (i % 3) * 0.8,
-      warm: i % 3 !== 0,
+      size: 1.0 + (i % 3) * 0.85,
+      tint: i % 3 === 0 ? 'crimson' : i % 2 === 0 ? 'amber' : 'cream',
     }))
 
     let prev = startMs
@@ -367,30 +258,28 @@ const GalleryPage = () => {
       const tSec = (now - startMs) * 0.001
       prev = now
 
-      const d = driftVecRef.current
-      if (!enteredSpace) {
-        d.clock += dt
-        if (d.clock > 5.0) {
-          d.clock = 0
-          const theta = Math.random() * Math.PI * 2
-          const FIXED_PAN_SPEED = 48
-          d.vx = Math.cos(theta) * FIXED_PAN_SPEED
-          d.vy = Math.sin(theta) * FIXED_PAN_SPEED * 0.65
-          d.vz = d.vz > 0 ? -135 : 135
-        }
+      const held = keysHeldRef.current
+      const isControlling = held.size > 0 || dragRef.current.active
+
+      if (!enteredSpace && !isControlling) {
+        // Constant smooth steady velocity even before pressing Enter!
+        const d = driftVecRef.current
         camRef.current.x += d.vx * dt
         camRef.current.y += d.vy * dt
         camRef.current.z += d.vz * dt
       } else {
-        const held = keysHeldRef.current
-        const panSpeed = 480 * dt
-        const depthSpeed = 520 * dt
+        const panSpeed = 520 * dt
+        const depthSpeed = 560 * dt
         if (held.has('KeyA') || held.has('ArrowLeft')) camRef.current.x -= panSpeed
         if (held.has('KeyD') || held.has('ArrowRight')) camRef.current.x += panSpeed
         if (held.has('KeyW') || held.has('ArrowUp')) camRef.current.y -= panSpeed
         if (held.has('KeyS') || held.has('ArrowDown')) camRef.current.y += panSpeed
-        if (held.has('KeyE')) camRef.current.z += depthSpeed
-        if (held.has('KeyQ')) camRef.current.z -= depthSpeed
+        if (held.has('KeyE') || held.has('Equal') || held.has('NumpadAdd')) {
+          camRef.current.z += depthSpeed
+        }
+        if (held.has('KeyQ') || held.has('Minus') || held.has('NumpadSubtract')) {
+          camRef.current.z -= depthSpeed
+        }
       }
 
       const cx = camRef.current.x
@@ -398,57 +287,78 @@ const GalleryPage = () => {
       const cz = camRef.current.z
       setCam({ x: cx, y: cy, z: cz })
 
-      ctx.fillStyle = '#05060a'
+      // Rich Cosmic Obsidian-Crimson & Molten-Gold Animated Background
+      ctx.fillStyle = '#050408'
       ctx.fillRect(0, 0, w, h)
 
-      // Bright moving central luminous core (golden-amber + crimson radiance pulsing softly)
-      const coreX = w * 0.5 + Math.sin(tSec * 0.65) * 42
-      const coreY = h * 0.48 + Math.cos(tSec * 0.52) * 28
-      const pulse = 1 + 0.14 * Math.sin(tSec * 1.8)
+      const coreX = w * 0.5 + Math.sin(tSec * 0.55) * 38
+      const coreY = h * 0.48 + Math.cos(tSec * 0.45) * 24
+      const pulse = 1 + 0.16 * Math.sin(tSec * 2.1)
 
-      const coreGlow = ctx.createRadialGradient(
+      // Outer crimson nebula sweep
+      const crimsonWash = ctx.createRadialGradient(
         coreX,
         coreY,
-        8,
+        20,
         coreX,
         coreY,
-        w * 0.36 * pulse,
+        Math.max(w, h) * 0.65,
       )
-      coreGlow.addColorStop(0, 'rgba(254, 240, 138, 0.38)')
-      coreGlow.addColorStop(0.24, 'rgba(245, 158, 11, 0.25)')
-      coreGlow.addColorStop(0.55, 'rgba(220, 38, 38, 0.16)')
-      coreGlow.addColorStop(1, 'rgba(5, 6, 10, 0)')
-      ctx.fillStyle = coreGlow
+      crimsonWash.addColorStop(0, 'rgba(251, 191, 36, 0.32)')
+      crimsonWash.addColorStop(0.28, 'rgba(220, 38, 38, 0.24)')
+      crimsonWash.addColorStop(0.62, 'rgba(105, 16, 28, 0.14)')
+      crimsonWash.addColorStop(1, 'rgba(5, 4, 8, 0)')
+      ctx.fillStyle = crimsonWash
       ctx.fillRect(0, 0, w, h)
 
-      // Concentric expanding depth portal rings radiating out from the bright center
-      for (let rIdx = 0; rIdx < 3; rIdx++) {
-        const ringPhase = ((tSec * 0.28 + rIdx / 3) % 1)
-        const radius = ringPhase * Math.max(w, h) * 0.48
-        const ringAlpha = (1 - ringPhase) * 0.22
-        ctx.strokeStyle = `rgba(251, 191, 36, ${ringAlpha})`
-        ctx.lineWidth = 1.2
+      // Bright pulsing heart singularity
+      const brightCore = ctx.createRadialGradient(
+        coreX,
+        coreY,
+        4,
+        coreX,
+        coreY,
+        w * 0.22 * pulse,
+      )
+      brightCore.addColorStop(0, 'rgba(255, 251, 235, 0.42)')
+      brightCore.addColorStop(0.35, 'rgba(251, 191, 36, 0.25)')
+      brightCore.addColorStop(1, 'rgba(251, 191, 36, 0)')
+      ctx.fillStyle = brightCore
+      ctx.fillRect(0, 0, w, h)
+
+      // Animated radial energy rings flowing outward
+      for (let rIdx = 0; rIdx < 4; rIdx++) {
+        const phase = (tSec * 0.3 + rIdx / 4) % 1
+        const radius = phase * Math.max(w, h) * 0.54
+        ctx.strokeStyle =
+          rIdx % 2 === 0
+            ? `rgba(251, 191, 36, ${(1 - phase) * 0.26})`
+            : `rgba(239, 68, 68, ${(1 - phase) * 0.22})`
+        ctx.lineWidth = 1.4
         ctx.beginPath()
         ctx.arc(coreX, coreY, radius, 0, Math.PI * 2)
         ctx.stroke()
       }
 
-      // Perspective endless star & warm dust field
+      // 3D Star & Ember Streaks synced with movement
       for (let i = 0; i < stars.length; i++) {
         const st = stars[i]
         const sx = modSigned(st.x - cx * 0.45, 2200)
         const sy = modSigned(st.y - cy * 0.45, 1400)
-        const sz = modPos(st.z - cz * 0.65, 2000)
+        const sz = modPos(st.z - cz * 0.72, 2000)
         const p = 680 / Math.max(80, sz)
         const px = w / 2 + sx * p
         const py = h / 2 + sy * p
         if (px < -10 || px > w + 10 || py < -10 || py > h + 10) continue
-        const alpha = Math.min(0.92, Math.max(0.12, (1 - sz / 2000) * 0.95))
-        ctx.fillStyle = st.warm
-          ? `rgba(251, 191, 36, ${alpha})`
-          : `rgba(244, 241, 234, ${alpha * 0.85})`
+        const alpha = Math.min(0.95, Math.max(0.15, (1 - sz / 2000) * 0.95))
+        ctx.fillStyle =
+          st.tint === 'crimson'
+            ? `rgba(239, 68, 68, ${alpha})`
+            : st.tint === 'amber'
+              ? `rgba(251, 191, 36, ${alpha})`
+              : `rgba(244, 241, 234, ${alpha * 0.88})`
         ctx.beginPath()
-        ctx.arc(px, py, st.size * Math.min(2.4, p), 0, Math.PI * 2)
+        ctx.arc(px, py, st.size * Math.min(2.5, p), 0, Math.PI * 2)
         ctx.fill()
       }
 
@@ -462,7 +372,7 @@ const GalleryPage = () => {
     }
   }, [enteredSpace])
 
-  // Non-passive native wheel listener: zooms ONLY inside Infinity zone without scrolling page down!
+  // Non-passive wheel lock when Entered OR hovering active spatial stage
   useEffect(() => {
     const el = spatialSectionRef.current
     if (!el || !enteredSpace) return
@@ -478,27 +388,46 @@ const GalleryPage = () => {
     return () => el.removeEventListener('wheel', onWheel)
   }, [enteredSpace])
 
+  // Arrow keys & WASD / QE work BOTH when Entered AND whenever mouse hovers inside the Gallery zone!
   useEffect(() => {
-    if (!enteredSpace) return
+    const canCaptureArrows = enteredSpace || isZoneHovered
     const heldKeys = keysHeldRef.current
+
     const down = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && enteredSpace) {
         setEnteredSpace(false)
         return
       }
-      heldKeys.add(e.code)
+      if (!canCaptureArrows) return
+      if (
+        e.code === 'ArrowUp' ||
+        e.code === 'ArrowDown' ||
+        e.code === 'ArrowLeft' ||
+        e.code === 'ArrowRight' ||
+        e.code === 'KeyW' ||
+        e.code === 'KeyA' ||
+        e.code === 'KeyS' ||
+        e.code === 'KeyD' ||
+        e.code === 'KeyQ' ||
+        e.code === 'KeyE'
+      ) {
+        e.preventDefault()
+        heldKeys.add(e.code)
+      }
     }
+
     const up = (e: KeyboardEvent) => {
       heldKeys.delete(e.code)
     }
+
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     return () => {
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
-      heldKeys.clear()
+      if (!enteredSpace && !isZoneHovered) heldKeys.clear()
     }
-  }, [enteredSpace])
+  }, [enteredSpace, isZoneHovered])
 
   const resetSpatialCam = useCallback(() => {
     camRef.current = { x: 0, y: 0, z: 0 }
@@ -518,22 +447,27 @@ const GalleryPage = () => {
     <PublicLayout>
       {/* ══════════════════════════════════════════════════════════════════
           1. ISOLATED INFINITE 3D SPATIAL GALLERY
-             - isolated z-index so Explore Menu always stays cleanly on top
-             - non-passive wheel lock when Entered so page never scrolls during zoom
+             - Floating tiles live inside isolated z-[5] so GALLERY title & buttons stay cleanly in front!
+             - Works with Arrow Keys, WASD, Q/E, Scroll Zoom, and Drag.
       ══════════════════════════════════════════════════════════════════ */}
       <section
         ref={spatialSectionRef}
+        onMouseEnter={() => setIsZoneHovered(true)}
+        onMouseLeave={() => {
+          setIsZoneHovered(false)
+          dragRef.current.active = false
+        }}
         className={`overflow-hidden border-b border-white/10 select-none ${
           enteredSpace
-            ? 'fixed inset-0 z-[85] h-screen bg-[#05060a]'
-            : 'relative isolate z-10 h-[82vh] min-h-[580px] max-h-[840px] bg-[#05060a]'
+            ? 'fixed inset-0 z-[85] h-screen bg-[#050408]'
+            : 'relative isolate z-10 h-[82vh] min-h-[580px] max-h-[840px] bg-[#050408]'
         }`}
         onPointerDown={(e) => {
-          if (!enteredSpace) return
+          if (!enteredSpace) setEnteredSpace(true)
           dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY }
         }}
         onPointerMove={(e) => {
-          if (!enteredSpace || !dragRef.current.active) return
+          if (!dragRef.current.active) return
           const dx = e.clientX - dragRef.current.lastX
           const dy = e.clientY - dragRef.current.lastY
           dragRef.current.lastX = e.clientX
@@ -545,39 +479,24 @@ const GalleryPage = () => {
         onPointerUp={() => {
           dragRef.current.active = false
         }}
-        onPointerLeave={() => {
-          dragRef.current.active = false
-        }}
       >
-        {/* Bright Center Moving Portal Canvas */}
+        {/* Cosmic Nebula Canvas Background (layer 0) */}
         <canvas
           ref={bgCanvasRef}
-          className="absolute inset-0 w-full h-full block pointer-events-none"
+          className="absolute inset-0 w-full h-full block pointer-events-none z-0"
         />
-
-        {/* Intro Animated GALLERY Font: starts centered in the bright zoom -> glides smoothly up */}
-        <motion.div
-          initial={{ top: '44%', scale: 1.55, opacity: 1 }}
-          animate={{ top: '1.15rem', scale: 0.78, opacity: 0.92 }}
-          transition={{ duration: 1.35, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 text-center"
-        >
-          <span className="font-['Montserrat'] font-black uppercase tracking-[0.28em] text-3xl sm:text-5xl text-[#F4F1EA] drop-shadow-[0_0_32px_rgba(251,191,36,0.65)]">
-            GALLERY
-          </span>
-        </motion.div>
 
         {/* Subtle Perimeter Vignette */}
         <div
-          className="absolute inset-0 pointer-events-none"
+          className="absolute inset-0 pointer-events-none z-[1]"
           style={{
             background:
-              'radial-gradient(circle at center, transparent 42%, rgba(4,5,8,0.88) 100%)',
+              'radial-gradient(circle at center, transparent 42%, rgba(4,4,8,0.88) 100%)',
           }}
         />
 
-        {/* Endless Modulo-Wrapped 3D Spatial Photo Tiles (confined inside isolate z-10) */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden">
+        {/* Isolated Spatial Tiles Layer (confined inside isolate z-[5], ALWAYS BEHIND z-20 title & z-30 buttons!) */}
+        <div className="absolute inset-0 isolate z-[5] flex items-center justify-center pointer-events-none overflow-hidden">
           {spatialNodes.map((node) => {
             const dx = modSigned(node.bx - cam.x, CELL_X)
             const dy = modSigned(node.by - cam.y, CELL_Y)
@@ -605,41 +524,56 @@ const GalleryPage = () => {
                   opacity: alpha,
                   zIndex: Math.round(CELL_Z - dz),
                 }}
-                className="pointer-events-auto absolute w-48 sm:w-56 rounded-xl overflow-hidden border border-white/20 bg-[#0c0f17]/95 shadow-[0_24px_60px_rgba(0,0,0,0.88)] cursor-pointer group hover:border-[#fbbf24] transition-colors"
+                className="pointer-events-auto absolute w-48 sm:w-56 p-[1.5px] bg-gradient-to-br from-[#ef4444]/85 via-white/30 to-[#fbbf24]/85 shadow-[0_24px_60px_rgba(0,0,0,0.9)] cursor-pointer group"
               >
-                <div className="aspect-[16/10] overflow-hidden relative">
-                  <img
-                    src={node.photo.img}
-                    alt={node.photo.label}
-                    className="logo-color w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                  <span className="absolute bottom-1.5 left-2.5 right-2.5 font-mono text-[8.5px] uppercase tracking-wider text-[#F4F1EA]/90 truncate">
-                    {node.photo.label}
-                  </span>
+                <div className="bg-[#0a0c12] p-1.5">
+                  <div className="aspect-[16/10] overflow-hidden relative">
+                    <img
+                      src={node.photo.img}
+                      alt={node.photo.label}
+                      className="logo-color w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                    <span className="absolute bottom-1 left-2 right-2 font-mono text-[8px] uppercase tracking-wider text-[#F4F1EA]/90 truncate">
+                      {node.photo.label}
+                    </span>
+                  </div>
                 </div>
               </div>
             )
           })}
         </div>
 
-        {/* Bottom-Center Docked Controls + Enter / Exit Button (clears bottom Explore trigger) */}
+        {/* GALLERY Display Font: starts centered inside zoom, glides cleanly to Top-Center above all tiles */}
+        <motion.div
+          initial={{ top: '42%', scale: 1.5, opacity: 1 }}
+          animate={{ top: '1.1rem', scale: 0.9, opacity: 1 }}
+          transition={{ duration: 1.35, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 text-center"
+        >
+          <span
+            className="uppercase tracking-[0.26em] text-4xl sm:text-6xl text-white drop-shadow-[0_4px_30px_rgba(251,191,36,0.55)]"
+            style={{ fontFamily: "'Cinzel', 'Outfit', sans-serif", fontWeight: 900 }}
+          >
+            GALLERY
+          </span>
+        </motion.div>
+
+        {/* Bottom-Center Controls + Enter / Exit Button (ALWAYS on top of floating imgs, clears Explore button) */}
         <div className="absolute bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2.5 w-full max-w-2xl px-4">
-          {/* Compact Interactive HUD Pill */}
-          <div className="flex flex-wrap items-center justify-center gap-3 px-4 py-1.5 rounded-full bg-black/75 backdrop-blur-xl border border-white/15 font-mono text-[10px] text-white/80 shadow-2xl">
+          <div className="flex flex-wrap items-center justify-center gap-3 px-4 py-1.5 rounded-full bg-black/80 backdrop-blur-xl border border-white/15 font-mono text-[10px] text-white/85 shadow-2xl">
             <span className="flex items-center gap-1.5 text-[#fbbf24]">
               <Compass className="w-3.5 h-3.5" />
               {enteredSpace ? 'ZONE LOCKED' : 'INFINITE DRIFT'}
             </span>
             <span className="text-white/20">|</span>
-            <span>DRAG pan</span>
-            <span className="hidden sm:inline">· W A S D</span>
+            <span>ARROWS / WASD</span>
+            <span className="hidden sm:inline">· DRAG pan</span>
             <span className="hidden sm:inline">· SCROLL zoom</span>
             <div className="flex items-center gap-1 ml-1">
               <button
                 type="button"
                 onClick={() => {
-                  if (!enteredSpace) setEnteredSpace(true)
                   camRef.current.z -= 280
                   setCam({ ...camRef.current })
                 }}
@@ -651,7 +585,6 @@ const GalleryPage = () => {
               <button
                 type="button"
                 onClick={() => {
-                  if (!enteredSpace) setEnteredSpace(true)
                   camRef.current.z += 280
                   setCam({ ...camRef.current })
                 }}
@@ -671,7 +604,6 @@ const GalleryPage = () => {
             </div>
           </div>
 
-          {/* Dedicated Bottom-Center Enter / Exit Button */}
           {!enteredSpace ? (
             <button
               type="button"
@@ -696,14 +628,14 @@ const GalleryPage = () => {
       </section>
 
       {/* ══════════════════════════════════════════════════════════════════
-          2. VARIED ARTISTIC PICTURE FRAMES GRID (Grayscale -> Full Color)
+          2. OCTAGONAL PHOTO ARCHIVE GRID (Matches media_1796308416214_9a9944ff.jpg)
       ══════════════════════════════════════════════════════════════════ */}
       <section className="py-14 md:py-20 px-6 md:px-10 bg-[#07090d]">
         <div className="max-w-[1440px] mx-auto">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
             <div>
               <div className="font-mono text-[10px] uppercase tracking-[0.34em] text-[#fbbf24] mb-1.5">
-                CURATED SNAPSHOTS • HOVER TO COLORIZE
+                VISUAL RECORD • HOVER TO COLORIZE
               </div>
               <h2 className="font-['Montserrat'] font-black uppercase text-2xl sm:text-4xl text-[#F4F1EA]">
                 Event &amp; Club Frames
@@ -734,12 +666,11 @@ const GalleryPage = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-7 items-center">
-            {filtered.map((p, idx) => (
-              <VariedPhotoFrame
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-7">
+            {filtered.map((p) => (
+              <OctagonalGalleryCard
                 key={p.id}
                 photo={p}
-                index={idx}
                 onClick={() => setLightbox(p)}
               />
             ))}
@@ -748,7 +679,7 @@ const GalleryPage = () => {
       </section>
 
       {/* ══════════════════════════════════════════════════════════════════
-          3. TORN POSTAGE STAMP POPUP CARD + YELLOW ACTION BUTTON (Reference Img 1)
+          3. OCTAGONAL CYBER LIGHTBOX POPUP (Matches exact Gallery Card Frame + Close/Drive CTA)
       ══════════════════════════════════════════════════════════════════ */}
       {lightbox && (
         <div
@@ -756,67 +687,77 @@ const GalleryPage = () => {
           onClick={() => setLightbox(null)}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, rotate: -1 }}
-            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 22 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-3xl w-full bg-[#EFE3C8] text-[#111318] p-6 sm:p-8 shadow-[0_32px_90px_rgba(0,0,0,0.85)]"
+            className="relative max-w-4xl w-full p-[2px] bg-gradient-to-br from-[#ef4444] via-white/35 to-[#fbbf24] shadow-[0_32px_90px_rgba(0,0,0,0.9)]"
             style={{
               clipPath:
-                'polygon(0% 8px, 3% 0%, 6% 8px, 9% 0%, 12% 8px, 15% 0%, 18% 8px, 21% 0%, 24% 8px, 27% 0%, 30% 8px, 33% 0%, 36% 8px, 39% 0%, 42% 8px, 45% 0%, 48% 8px, 51% 0%, 54% 8px, 57% 0%, 60% 8px, 63% 0%, 66% 8px, 69% 0%, 72% 8px, 75% 0%, 78% 8px, 81% 0%, 84% 8px, 87% 0%, 90% 8px, 93% 0%, 96% 8px, 100% 0%, 100% 96%, 97% 100%, 94% 96%, 91% 100%, 88% 96%, 85% 100%, 82% 96%, 79% 100%, 76% 96%, 73% 100%, 70% 96%, 67% 100%, 64% 96%, 61% 100%, 58% 96%, 55% 100%, 52% 96%, 49% 100%, 46% 96%, 43% 100%, 40% 96%, 37% 100%, 34% 96%, 31% 100%, 28% 96%, 25% 100%, 22% 96%, 19% 100%, 16% 96%, 13% 100%, 10% 96%, 7% 100%, 4% 96%, 0% 100%)',
+                'polygon(26px 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%, 0 26px)',
             }}
           >
-            {/* Header matching Torn Stamp Reference ("CODE DYNAMOS // CMRU INDIA") */}
-            <div className="flex items-start justify-between gap-4 mb-3 px-1">
-              <div className="font-['Outfit'] font-black uppercase text-3xl sm:text-5xl tracking-tight leading-none text-[#b91c1c]">
-                {lightbox.tag}
+            <div
+              className="bg-[#0a0c12] p-5 sm:p-7 text-[#F4F1EA]"
+              style={{
+                clipPath:
+                  'polygon(25px 0, 100% 0, 100% calc(100% - 25px), calc(100% - 25px) 100%, 0 100%, 0 25px)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-4 mb-4">
+                <div>
+                  <div className="font-mono text-xs uppercase tracking-widest text-[#ef4444] font-bold">
+                    {lightbox.tag} // {lightbox.year}
+                  </div>
+                  <h3 className="font-['Montserrat'] font-black text-xl sm:text-2xl text-[#F4F1EA] mt-0.5">
+                    {lightbox.label}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLightbox(null)}
+                  className="w-10 h-10 rounded-full border border-white/20 bg-white/5 flex items-center justify-center text-white hover:border-[#ef4444] hover:text-[#ef4444] transition-colors shrink-0"
+                  aria-label="Close popup"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <div className="text-right font-serif text-xs sm:text-sm font-bold leading-tight text-[#111318]">
-                <div>CODE</div>
-                <div>DYNAMOS</div>
-              </div>
-            </div>
 
-            {/* Inset Vivid Full-Color Photo + Bottom-Right Yellow Capsule Action Button */}
-            <div className="relative bg-[#07090d] overflow-hidden border border-[#111318]/20">
-              <img
-                src={lightbox.img}
-                alt={lightbox.label}
-                className="logo-color w-full max-h-[62vh] object-contain mx-auto"
-              />
-              <div className="absolute top-3 left-3 px-3 py-1 rounded bg-black/70 backdrop-blur-sm text-white font-['Montserrat'] font-bold text-xs">
-                {lightbox.eventTitle || lightbox.label}
+              <div className="bg-[#06070b] overflow-hidden border border-white/10">
+                <img
+                  src={lightbox.img}
+                  alt={lightbox.label}
+                  className="logo-color w-full max-h-[65vh] object-contain mx-auto"
+                />
               </div>
 
-              {/* Warm Yellow Pill Action Button matching Reference REGISTER button */}
-              <div className="absolute bottom-4 right-4 flex items-center gap-2">
-                {lightbox.driveUrl ? (
-                  <a
-                    href={lightbox.driveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 bg-[#facc15] hover:bg-[#eab308] text-[#111318] font-['Outfit'] font-black text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg shadow-lg transition-all"
-                  >
-                    <span>OPEN DRIVE</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                ) : (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <span className="font-mono text-xs uppercase tracking-wider text-white/55">
+                  {lightbox.eventTitle || 'Code Dynamos'}
+                </span>
+
+                <div className="flex items-center gap-3">
+                  {lightbox.driveUrl && (
+                    <a
+                      href={lightbox.driveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 bg-[#facc15] hover:bg-[#eab308] text-[#111318] font-['Outfit'] font-black text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg shadow-lg transition-all"
+                    >
+                      <span>Open Drive</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
                   <button
                     type="button"
                     onClick={() => setLightbox(null)}
-                    className="inline-flex items-center gap-1.5 bg-[#facc15] hover:bg-[#eab308] text-[#111318] font-['Outfit'] font-black text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg shadow-lg transition-all"
+                    className="inline-flex items-center gap-1.5 border border-[#ef4444]/65 bg-[#ef4444]/15 hover:bg-[#ef4444] text-white font-mono font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg transition-all"
                   >
                     <X className="w-3.5 h-3.5" />
-                    <span>CLOSE STAMP</span>
+                    <span>Close</span>
                   </button>
-                )}
+                </div>
               </div>
-            </div>
-
-            {/* Bottom Caption + Sideways Year Stamp */}
-            <div className="mt-3 flex items-center justify-between px-1 font-mono text-xs uppercase tracking-wider text-[#111318]/80">
-              <span className="font-bold">{lightbox.label}</span>
-              <span className="font-black text-[#b91c1c]">{lightbox.year}</span>
             </div>
           </motion.div>
         </div>

@@ -28,6 +28,16 @@ const FALLBACK_TEAM: TeamMember[] = [
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
   },
   {
+    id: 'm1',
+    name: 'Dr. Rubini P & Sai Niranjanaa D',
+    role: 'Club Mentors & Coordinator',
+    dept: 'CSE • Guidance & Operations',
+    tier: 'Mentor',
+    image: '/demo/member_4.webp',
+    linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
+    instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
+  },
+  {
     id: 'c1',
     name: 'Sujal Jondhale',
     role: 'Co-Founder & Lead',
@@ -48,48 +58,38 @@ const FALLBACK_TEAM: TeamMember[] = [
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
   },
   {
-    id: 's1',
-    name: 'Sai Niranjanaa D',
-    role: 'Student Coordinator',
-    dept: 'CSE • Club Operations',
-    tier: 'Student Coordinators',
-    image: '/demo/member_4.webp',
-    linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
-    instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
-  },
-  {
-    id: 't1',
+    id: 'c3',
     name: 'Abhishek C K',
-    role: 'Technical Lead',
+    role: 'Technical Core Lead',
     dept: 'CSE • Algorithms',
-    tier: 'Technical',
+    tier: 'Core',
     image: '/demo/member_5.webp',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
   },
   {
-    id: 't2',
+    id: 'c4',
     name: 'Sidhant Saswat',
-    role: 'Full-Stack Lead',
-    dept: 'CSE • Engineering',
-    tier: 'Technical',
+    role: 'Engineering Core Lead',
+    dept: 'CSE • Full-Stack',
+    tier: 'Core',
     image: '/demo/member_6.webp',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
   },
   {
-    id: 'm1',
+    id: 'c5',
     name: 'Kavin',
-    role: 'Community Lead',
-    dept: 'Marketing & Outreach',
-    tier: 'Marketing',
+    role: 'Community Core Lead',
+    dept: 'Marketing & Growth',
+    tier: 'Core',
     image: '/demo/member_7.webp',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
   },
   {
-    id: 'cr1',
+    id: 'c6',
     name: 'Dikshith',
-    role: 'Creative Lead',
+    role: 'Creative Core Lead',
     dept: 'Design Studio',
-    tier: 'Creative',
+    tier: 'Core',
     image: '/demo/member_8.webp',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
   },
@@ -102,13 +102,22 @@ const ensureAbsoluteUrl = (url?: string) => {
 }
 
 /**
- * Super Clean Minimalist Profile Card:
- * - Big Centered Portrait Photo (grayscale -> color on hover)
- * - Expanding Animated Black Circle Portal on hover
- * - Name + Role only
- * - Circular Icon Button tucked cleanly on the side to view Links & Info Modal
+ * Normalize raw tier values (from DB or fallback) strictly into the 3 clean vertical tiers:
+ * Faculty | Mentor | Core
  */
-function MinimalCircleProfileCard({
+function normalizeTier(raw: string): 'Faculty' | 'Mentor' | 'Core' {
+  const lower = (raw || '').toLowerCase()
+  if (lower.includes('faculty')) return 'Faculty'
+  if (lower.includes('mentor') || lower.includes('coordinator')) return 'Mentor'
+  return 'Core'
+}
+
+/**
+ * Profile Card with HUD Tech Border matching reference media_1796308416155_15df54c5.png
+ * Color-corrected cleanly to crimson (#ef4444) + gold (#fbbf24), keeping ONLY photo, Name, Role,
+ * expanding black circle portal on hover, and circular side icon button for full info/links modal!
+ */
+function MinimalHudProfileCard({
   m,
   idx,
   onProfileClick,
@@ -132,26 +141,64 @@ function MinimalCircleProfileCard({
       transition={{ duration: 0.4, delay: Math.min(idx * 0.05, 0.25) }}
       whileHover={{ y: -8 }}
       onClick={() => onProfileClick(m)}
-      className="group relative cursor-pointer rounded-3xl bg-[#0e0b10] border border-white/10 hover:border-[#ef4444]/65 px-6 pt-8 pb-7 flex flex-col items-center text-center overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.65)] transition-colors duration-300"
+      className="group relative cursor-pointer bg-[#0b080d] px-6 pt-9 pb-7 flex flex-col items-center text-center overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.75)] rounded-xl"
     >
-      {/* Expanding Black Circle Animation Behind/Over Card Center on Hover */}
+      {/* Color-Corrected Sci-Fi HUD Border SVG (Exact geometry from Reference Img 1: beveled corners + top recessed vent slot) */}
+      <svg
+        viewBox="0 0 300 340"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 w-full h-full z-20"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`hudGrad-${m.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ef4444" />
+            <stop offset="50%" stopColor="#fbbf24" />
+            <stop offset="100%" stopColor="#dc2626" />
+          </linearGradient>
+        </defs>
+        {/* Main Beveled Perimeter Frame */}
+        <path
+          d="M 16 4 H 82 L 96 18 H 204 L 218 4 H 284 L 296 16 V 324 L 284 336 H 16 L 4 324 V 16 Z"
+          fill="none"
+          stroke={`url(#hudGrad-${m.id})`}
+          strokeWidth="2.4"
+          className="opacity-75 group-hover:opacity-100 transition-opacity duration-300"
+        />
+        {/* Recessed Center Top Trapezoid Plate */}
+        <path
+          d="M 102 6 H 198 L 190 15 H 110 Z"
+          fill="rgba(239,68,68,0.14)"
+          stroke="#ef4444"
+          strokeWidth="1.2"
+        />
+        {/* 3 Slanted Vent Notches Left & Right of Top Slot */}
+        <path
+          d="M 74 6 L 80 14 M 82 6 L 88 14 M 90 6 L 96 14 M 226 6 L 220 14 M 218 6 L 212 14 M 210 6 L 204 14"
+          stroke="#fbbf24"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </svg>
+
+      {/* Expanding Black Circle Portal Animation on Hover */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-28 left-1/2 -translate-x-1/2 -translate-y-1/2 w-36 h-36 rounded-full bg-[#040406] border border-[#ef4444]/40 scale-0 opacity-0 group-hover:scale-[3.4] group-hover:opacity-100 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] z-0"
+        className="pointer-events-none absolute top-32 left-1/2 -translate-x-1/2 -translate-y-1/2 w-36 h-36 rounded-full bg-[#040406] border border-[#ef4444]/40 scale-0 opacity-0 group-hover:scale-[3.6] group-hover:opacity-100 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] z-0"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-28 left-1/2 -translate-x-1/2 -translate-y-1/2 w-44 h-44 rounded-full border border-white/15 scale-75 opacity-0 group-hover:scale-[1.35] group-hover:opacity-100 transition-all duration-500 delay-75 z-0"
+        className="pointer-events-none absolute top-32 left-1/2 -translate-x-1/2 -translate-y-1/2 w-44 h-44 rounded-full border border-white/15 scale-75 opacity-0 group-hover:scale-[1.38] group-hover:opacity-100 transition-all duration-500 delay-75 z-0"
       />
 
       {/* Big Centered Portrait Photo */}
-      <div className="relative z-10 w-40 h-40 sm:w-44 sm:h-44 rounded-full p-[3px] bg-gradient-to-b from-white/30 via-[#ef4444]/65 to-transparent group-hover:from-[#fbbf24] group-hover:via-[#ef4444] transition-all duration-500 shadow-[0_14px_38px_rgba(0,0,0,0.85)]">
+      <div className="relative z-10 w-40 h-40 sm:w-44 sm:h-44 rounded-full p-[3px] bg-gradient-to-b from-white/30 via-[#ef4444]/70 to-transparent group-hover:from-[#fbbf24] group-hover:via-[#ef4444] transition-all duration-500 shadow-[0_14px_38px_rgba(0,0,0,0.85)]">
         <div className="w-full h-full rounded-full overflow-hidden bg-[#07090d] relative">
           {m.image ? (
             <img
               src={m.image}
               alt={m.name}
-              className="logo-color w-full h-full object-cover object-top grayscale contrast-115 group-hover:grayscale-0 group-hover:contrast-100 group-hover:scale-108 transition-all duration-700 ease-out"
+              className="logo-color w-full h-full object-cover object-top grayscale contrast-115 group-hover:grayscale-0 group-hover:contrast-100 group-hover:scale-105 transition-all duration-700 ease-out"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#dc2626]/25 to-black">
@@ -182,7 +229,7 @@ function MinimalCircleProfileCard({
         }}
         aria-label={`View profile for ${m.name}`}
         title="View Profile & Links"
-        className="absolute right-4 bottom-5 z-20 w-10 h-10 rounded-full border border-white/20 bg-[#141016] text-white/80 flex items-center justify-center group-hover:bg-[#ef4444] group-hover:border-[#ef4444] group-hover:text-white group-hover:scale-110 transition-all duration-300 shadow-lg"
+        className="absolute right-4 bottom-5 z-30 w-10 h-10 rounded-full border border-[#ef4444]/60 bg-[#141016] text-white/85 flex items-center justify-center group-hover:bg-[#ef4444] group-hover:border-[#ef4444] group-hover:text-white group-hover:scale-110 transition-all duration-300 shadow-lg"
       >
         <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </button>
@@ -213,42 +260,29 @@ const TeamPage = () => {
         .catch(() => []),
   })
 
-  const team = liveTeam.length > 0 ? liveTeam : FALLBACK_TEAM
+  const team = (liveTeam.length > 0 ? liveTeam : FALLBACK_TEAM).map((m) => ({
+    ...m,
+    normalizedTier: normalizeTier(m.tier),
+  }))
 
-  const CATEGORY_ORDER = [
-    'Faculty',
-    'Student Coordinators',
-    'Core',
-    'Technical',
-    'Marketing',
-    'Creative',
-    'Operator',
-  ]
-  const categories = [
-    'All',
-    ...CATEGORY_ORDER.filter((c) => team.some((m) => m.tier === c)),
-  ]
-
-  const CATEGORY_TITLES: Record<string, string> = {
-    Faculty: 'Faculty Mentor',
-    'Student Coordinators': 'Student Coordinators & Mentors',
-    Core: 'Core Leadership',
-    Technical: 'Technical Guild',
-    Marketing: 'Community & Growth',
-    Creative: 'Creative Studio',
-    Operator: 'Club Members',
+  // Strictly Faculty, Mentor, and Core hierarchical vertical tiers
+  const TIER_ORDER: Array<'Faculty' | 'Mentor' | 'Core'> = ['Faculty', 'Mentor', 'Core']
+  const TIER_TITLES: Record<'Faculty' | 'Mentor' | 'Core', string> = {
+    Faculty: 'Faculty',
+    Mentor: 'Mentors',
+    Core: 'Core Team',
   }
 
   const orderedVisibleTiers =
     activeCategory === 'All'
-      ? CATEGORY_ORDER.filter((t) => team.some((m) => m.tier === t))
-      : [activeCategory]
+      ? TIER_ORDER.filter((t) => team.some((m) => m.normalizedTier === t))
+      : TIER_ORDER.filter((t) => t === activeCategory)
 
   return (
     <PublicLayout noTopPadding>
       {/* ══════════════════════════════════════════════════════════════════
           1. EXACT REFERENCE FULL-SCREEN LEADERSHIP BANNER
-             Uses exact cleaned artwork + pulsing glow on original drawn crowns + cursor light
+             Darkened base so hover circular spotlight dramatically lights up faces + bright glowing crowns!
       ══════════════════════════════════════════════════════════════════ */}
       <section
         ref={bannerRef}
@@ -260,73 +294,73 @@ const TeamPage = () => {
           setLightPos({ x, y, active: true })
         }}
         onMouseLeave={() => setLightPos((p) => ({ ...p, active: false }))}
-        className="relative w-full h-screen min-h-[100dvh] overflow-hidden bg-[#1a0407] border-b border-white/10 select-none flex items-center justify-center"
+        className="relative w-full h-screen min-h-[100dvh] overflow-hidden bg-[#0c0204] border-b border-white/10 select-none flex items-center justify-center"
       >
-        {/* Base Dimmed Shadowed Layer (highlights light up smoothly in cursor circle on hover) */}
+        {/* Dimmed Base Artwork (brightness-[0.38] so circular hover light pops brightly!) */}
         <img
           src={teamBanner}
           alt="Code Dynamos Leaders"
-          className="logo-color absolute inset-0 w-full h-full object-cover object-center brightness-[0.68] contrast-110"
+          className="logo-color absolute inset-0 w-full h-full object-cover object-center brightness-[0.38] contrast-125"
         />
 
-        {/* Continuous Bright Pulse Glow Strictly Over the Two Native Crowns in the Illustration */}
+        {/* Continuous Bright Glow Pulse Over the Two Native Crowns */}
         <motion.div
           aria-hidden="true"
-          animate={{ opacity: [0.45, 1, 0.45] }}
-          transition={{ repeat: Infinity, duration: 2.3, ease: 'easeInOut' }}
+          animate={{ opacity: [0.55, 1, 0.55] }}
+          transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
           className="logo-color absolute inset-0 pointer-events-none"
           style={{
             WebkitMaskImage:
-              'radial-gradient(24% 13% at 50% 9%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 55%, transparent 100%)',
+              'radial-gradient(24% 13% at 50% 9%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.68) 55%, transparent 100%)',
             maskImage:
-              'radial-gradient(24% 13% at 50% 9%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 55%, transparent 100%)',
+              'radial-gradient(24% 13% at 50% 9%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.68) 55%, transparent 100%)',
           }}
         >
           <img
             src={teamBanner}
             alt=""
             className="logo-color w-full h-full object-cover object-center brightness-150 saturate-150 contrast-125"
-            style={{ filter: 'drop-shadow(0 0 22px #fde047)' }}
+            style={{ filter: 'drop-shadow(0 0 24px #fde047)' }}
           />
           <div
             className="absolute inset-0 mix-blend-screen"
             style={{
               background:
-                'radial-gradient(20% 11% at 50% 9%, rgba(254,240,138,0.55) 0%, rgba(245,158,11,0.2) 60%, transparent 100%)',
+                'radial-gradient(20% 11% at 50% 9%, rgba(254,240,138,0.6) 0%, rgba(245,158,11,0.25) 60%, transparent 100%)',
             }}
           />
         </motion.div>
 
-        {/* Circular Cursor Light Spotlight Revealing Bright Warm Details Under Cursor */}
+        {/* Bright Circular Cursor Spotlight Revealing Crisp Warm Highlighted Artwork */}
         <div
           className="logo-color absolute inset-0 pointer-events-none transition-opacity duration-300"
           style={{
-            opacity: lightPos.active ? 1 : 0.25,
+            opacity: lightPos.active ? 1 : 0.15,
             WebkitMaskImage: lightPos.active
-              ? `radial-gradient(230px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 55%, transparent 100%)`
-              : 'radial-gradient(320px circle at 50% 50%, rgba(0,0,0,0.65) 0%, transparent 100%)',
+              ? `radial-gradient(240px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 55%, transparent 100%)`
+              : 'radial-gradient(300px circle at 50% 50%, rgba(0,0,0,0.6) 0%, transparent 100%)',
             maskImage: lightPos.active
-              ? `radial-gradient(230px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 55%, transparent 100%)`
-              : 'radial-gradient(320px circle at 50% 50%, rgba(0,0,0,0.65) 0%, transparent 100%)',
+              ? `radial-gradient(240px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 55%, transparent 100%)`
+              : 'radial-gradient(300px circle at 50% 50%, rgba(0,0,0,0.6) 0%, transparent 100%)',
           }}
         >
           <img
             src={teamBanner}
             alt=""
             aria-hidden="true"
-            className="logo-color w-full h-full object-cover object-center brightness-125 saturate-125"
+            className="logo-color w-full h-full object-cover object-center brightness-135 saturate-135 contrast-110"
           />
           <div
             className="absolute inset-0 mix-blend-screen"
             style={{
               background: lightPos.active
-                ? `radial-gradient(210px circle at ${lightPos.x}px ${lightPos.y}px, rgba(251,191,36,0.38) 0%, rgba(220,38,38,0.16) 55%, transparent 100%)`
+                ? `radial-gradient(215px circle at ${lightPos.x}px ${lightPos.y}px, rgba(251,191,36,0.45) 0%, rgba(220,38,38,0.2) 55%, transparent 100%)`
                 : 'radial-gradient(250px circle at 50% 50%, rgba(251,191,36,0.16) 0%, transparent 100%)',
             }}
           />
         </div>
 
-        {/* Exact Matching Center Overlay Fonts (Great Vibes Script + Stylized Display LEADER + Gold Pill) */}
+        {/* Exact Matching Typography Overlay + "Our Lead Dynamites" CTA */}
         <div className="relative z-20 max-w-4xl mx-auto px-6 text-center pointer-events-none pt-14 sm:pt-16">
           <div
             className="text-5xl sm:text-7xl md:text-[5.2rem] text-white -mb-3 sm:-mb-5 drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] relative z-10 italic"
@@ -355,7 +389,7 @@ const TeamPage = () => {
               }
               className="inline-flex items-center gap-2.5 bg-gradient-to-b from-[#facc15] via-[#eab308] to-[#ca8a04] text-[#1c1306] font-['Outfit'] font-bold text-xs sm:text-sm px-8 py-3 rounded-full shadow-[0_8px_28px_rgba(234,179,8,0.5)] hover:brightness-110 active:scale-95 transition-all"
             >
-              <span>Become a Code Dynamo</span>
+              <span>Our Lead Dynamites</span>
               <ArrowDown className="w-4 h-4" />
             </button>
           </div>
@@ -363,22 +397,22 @@ const TeamPage = () => {
       </section>
 
       {/* ══════════════════════════════════════════════════════════════════
-          2. MINIMALIST BLACK-CIRCLE PORTAL PROFILE CARDS
+          2. VERTICAL CENTERED HIERARCHY: FACULTY -> MENTORS -> CORE
       ══════════════════════════════════════════════════════════════════ */}
       <section ref={profilesRef} className="py-16 md:py-20 px-6 md:px-10 bg-[#07090d]">
         <div className="max-w-[1440px] mx-auto">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
             <div>
               <div className="font-mono text-[10px] uppercase tracking-[0.34em] text-[#ef4444] mb-2">
                 CMR UNIVERSITY • CODE DYNAMOS
               </div>
               <h2 className="font-['Outfit'] font-black uppercase text-3xl sm:text-4xl text-[#F4F1EA]">
-                Core Team &amp; Faculty
+                Our Lead Dynamites
               </h2>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {categories.map((cat) => (
+              {['All', ...TIER_ORDER].map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -389,7 +423,7 @@ const TeamPage = () => {
                       : 'border border-white/15 bg-white/[0.03] text-white/65 hover:border-[#ef4444]/60 hover:text-white'
                   }`}
                 >
-                  {cat === 'Operator' ? 'Members' : cat}
+                  {cat === 'Mentor' ? 'Mentors' : cat === 'Core' ? 'Core' : cat}
                 </button>
               ))}
             </div>
@@ -411,7 +445,7 @@ const TeamPage = () => {
               className="space-y-16"
             >
               {orderedVisibleTiers.map((tier) => {
-                const members = team.filter((m) => m.tier === tier)
+                const members = team.filter((m) => m.normalizedTier === tier)
                 return (
                   <div key={tier} className="text-center">
                     <div className="inline-flex flex-col items-center mb-8">
@@ -419,15 +453,15 @@ const TeamPage = () => {
                         {members.length} {members.length === 1 ? 'Member' : 'Members'}
                       </span>
                       <h3 className="font-['Outfit'] font-black uppercase text-2xl sm:text-3xl text-[#F4F1EA]">
-                        {CATEGORY_TITLES[tier] || tier}
+                        {TIER_TITLES[tier]}
                       </h3>
                       <div className="h-[2px] w-16 bg-gradient-to-r from-transparent via-[#fbbf24] to-transparent mt-2.5" />
                     </div>
 
-                    <div className="flex flex-wrap justify-center gap-7">
+                    <div className="flex flex-wrap justify-center gap-8">
                       {members.map((m, idx) => (
-                        <div key={m.id} className="w-full max-w-[290px]">
-                          <MinimalCircleProfileCard
+                        <div key={m.id} className="w-full max-w-[300px]">
+                          <MinimalHudProfileCard
                             m={m}
                             idx={idx}
                             onProfileClick={setSelectedMember}
@@ -502,7 +536,7 @@ const TeamPage = () => {
 
             <div className="w-full md:w-1/2 p-8 flex flex-col justify-center">
               <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#fbbf24] mb-2">
-                {selectedMember.tier === 'Operator' ? 'Member' : selectedMember.tier}
+                {selectedMember.tier}
               </div>
               <h2 className="font-['Outfit'] text-3xl font-black uppercase text-white">
                 {selectedMember.name}
