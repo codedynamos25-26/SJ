@@ -28,8 +28,11 @@ const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 30, // 30 seconds fresh
+      staleTime: 1000 * 60, // 60 seconds fresh for minimal redundant calls at scale
+      gcTime: 1000 * 60 * 10,
+      retry: 1,
       refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
     },
   },
 })

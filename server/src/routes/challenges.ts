@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { eq, and, sql } from 'drizzle-orm'
 import { db, challenges, userActiveChallenges, users } from '../db'
 import { authenticate, optionalAuth } from '../middleware/auth'
-import { cacheDel } from '../lib/cache'
+import { cacheDel, getOrSetCache } from '../lib/cache'
 import { sortNewestFirst } from '../lib/sortByDate'
 
 const router = Router()
@@ -22,62 +22,73 @@ const checkExpiration = (c: any) => {
 // GET /api/challenges
 router.get('/', optionalAuth, async (req, res) => {
   try {
-    const all = await db.select({
-      id: challenges.id,
-      title: challenges.title,
-      difficulty: challenges.difficulty,
-      xp: challenges.xp,
-      pool: challenges.pool,
-      completions: challenges.completions,
-      tags: challenges.tags,
-      description: challenges.description,
-      requirements: challenges.requirements,
-      timeline: challenges.timeline,
-      prizes: challenges.prizes,
-      status: challenges.status,
-      endsAt: challenges.endsAt,
-      externalUrl: challenges.externalUrl,
-      image: challenges.image,
-      participants: sql<number>`cast(count(${userActiveChallenges.userId}) as integer)`,
-      enrolledByMe: req.user
-        ? sql<boolean>`EXISTS(SELECT 1 FROM ${userActiveChallenges} WHERE ${userActiveChallenges.challengeId} = ${challenges.id} AND ${userActiveChallenges.userId} = ${req.user.userId})`
-        : sql<boolean>`false`
+    const { data: baseList } = await getOrSetCache('challenges:public', 30, async () => {
+      try {
+        const all = await db.select({
+          id: challenges.id,
+          title: challenges.title,
+          difficulty: challenges.difficulty,
+          xp: challenges.xp,
+          pool: challenges.pool,
+          completions: challenges.completions,
+          tags: challenges.tags,
+          description: challenges.description,
+          requirements: challenges.requirements,
+          timeline: challenges.timeline,
+          prizes: challenges.prizes,
+          status: challenges.status,
+          endsAt: challenges.endsAt,
+          externalUrl: challenges.externalUrl,
+          image: challenges.image,
+          participants: sql<number>`cast(count(${userActiveChallenges.userId}) as integer)`,
+        })
+        .from(challenges)
+        .leftJoin(userActiveChallenges, eq(challenges.id, userActiveChallenges.challengeId))
+        .groupBy(challenges.id)
+
+        return sortNewestFirst(all.map(checkExpiration))
+      } catch (error) {
+        if (!isLegacyChallengeSchemaError(error)) throw error
+        const all = await db.select({
+          id: challenges.id,
+          title: challenges.title,
+          difficulty: challenges.difficulty,
+          xp: challenges.xp,
+          pool: challenges.pool,
+          completions: challenges.completions,
+          tags: challenges.tags,
+          description: challenges.description,
+          status: challenges.status,
+          endsAt: challenges.endsAt,
+          externalUrl: challenges.externalUrl,
+          image: challenges.image,
+          participants: sql<number>`cast(count(${userActiveChallenges.userId}) as integer)`,
+        })
+        .from(challenges)
+        .leftJoin(userActiveChallenges, eq(challenges.id, userActiveChallenges.challengeId))
+        .groupBy(challenges.id)
+
+        return sortNewestFirst(
+          all.map((item) => checkExpiration({ ...item, requirements: [], timeline: [], prizes: [] }))
+        )
+      }
     })
-    .from(challenges)
-    .leftJoin(userActiveChallenges, eq(challenges.id, userActiveChallenges.challengeId))
-    .groupBy(challenges.id)
 
-    const processed = sortNewestFirst(all.map(checkExpiration))
-    res.json(processed)
-  } catch (error) {
-    if (!isLegacyChallengeSchemaError(error)) throw error
+    if (req.user) {
+      const enrolledRows = await db
+        .select({ challengeId: userActiveChallenges.challengeId })
+        .from(userActiveChallenges)
+        .where(eq(userActiveChallenges.userId, req.user.userId))
+      const enrolledSet = new Set(enrolledRows.map((r) => r.challengeId))
+      res.json(baseList.map((c: any) => ({ ...c, enrolledByMe: enrolledSet.has(c.id) })))
+      return
+    }
 
-    const all = await db.select({
-      id: challenges.id,
-      title: challenges.title,
-      difficulty: challenges.difficulty,
-      xp: challenges.xp,
-      pool: challenges.pool,
-      completions: challenges.completions,
-      tags: challenges.tags,
-      description: challenges.description,
-      status: challenges.status,
-      endsAt: challenges.endsAt,
-      externalUrl: challenges.externalUrl,
-      image: challenges.image,
-      participants: sql<number>`cast(count(${userActiveChallenges.userId}) as integer)`,
-      enrolledByMe: req.user
-        ? sql<boolean>`EXISTS(SELECT 1 FROM ${userActiveChallenges} WHERE ${userActiveChallenges.challengeId} = ${challenges.id} AND ${userActiveChallenges.userId} = ${req.user.userId})`
-        : sql<boolean>`false`
-    })
-    .from(challenges)
-    .leftJoin(userActiveChallenges, eq(challenges.id, userActiveChallenges.challengeId))
-    .groupBy(challenges.id)
-
-    const processed = sortNewestFirst(
-      all.map((item) => checkExpiration({ ...item, requirements: [], timeline: [], prizes: [] }))
-    )
-    res.json(processed)
+    res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=45')
+    res.json(baseList.map((c: any) => ({ ...c, enrolledByMe: false })))
+  } catch (err) {
+    console.error('Challenges fetch error:', err)
+    res.status(500).json({ error: 'Failed to retrieve challenges' })
   }
 })
 

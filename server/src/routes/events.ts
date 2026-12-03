@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { eq, and, sql } from 'drizzle-orm'
 import { db, events, userEnrolledEvents, users } from '../db'
 import { authenticate, optionalAuth } from '../middleware/auth'
-import { cacheDel } from '../lib/cache'
+import { cacheDel, getOrSetCache } from '../lib/cache'
 import { sortNewestFirst } from '../lib/sortByDate'
 
 const router = Router()
@@ -20,9 +20,11 @@ const checkExpiration = (e: any) => {
 // GET /api/events
 router.get('/', optionalAuth, async (req, res) => {
   try {
-    const allEvents = await db.select().from(events)
-    const processed = sortNewestFirst(allEvents.map(checkExpiration), (e) => e.date)
-    
+    const { data: processed } = await getOrSetCache('events:public', 30, async () => {
+      const allEvents = await db.select().from(events)
+      return sortNewestFirst(allEvents.map(checkExpiration), (e) => e.date)
+    })
+
     if (req.user) {
       const enrolledIds = await db
         .select({ eventId: userEnrolledEvents.eventId })
@@ -35,6 +37,7 @@ router.get('/', optionalAuth, async (req, res) => {
       return
     }
 
+    res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=45')
     res.json(processed.map(e => ({ ...e, enrolledByMe: false })))
   } catch (err) {
     console.error('Events fetch error:', err)

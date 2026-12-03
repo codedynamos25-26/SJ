@@ -52,7 +52,8 @@ const CustomCursor = () => {
     }
 
     const onOver = (e: MouseEvent) => {
-      setMode(resolveMode(e.target as HTMLElement | null))
+      const next = resolveMode(e.target as HTMLElement | null)
+      setMode((prev) => (prev === next ? prev : next))
     }
 
     const onDown = () => setIsPressed(true)

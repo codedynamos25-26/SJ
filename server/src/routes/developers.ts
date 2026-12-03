@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { asc, desc, sql } from 'drizzle-orm'
 import { db, developers } from '../db'
-import { cacheGet, cacheSet } from '../lib/cache'
+import { getOrSetCache } from '../lib/cache'
 
 const router = Router()
 
@@ -31,28 +31,23 @@ export function parseYearStart(year?: string | null): number {
 // GET /api/developers
 router.get('/', async (_req, res) => {
   try {
-    const cacheKey = 'developers:all'
-    const cached = await cacheGet<any[]>(cacheKey)
-    if (cached) {
-      res.json(cached)
-      return
-    }
+    const { data, hit } = await getOrSetCache('developers:all', 60, async () => {
+      await ensureDevelopersTable()
+      const list = await db
+        .select()
+        .from(developers)
+        .orderBy(desc(developers.isFounder), asc(developers.id))
 
-    await ensureDevelopersTable()
-    const list = await db
-      .select()
-      .from(developers)
-      .orderBy(desc(developers.isFounder), asc(developers.id))
-
-    const sorted = [...list].sort((a, b) => {
-      if (a.isFounder !== b.isFounder) return a.isFounder ? -1 : 1
-      const yDiff = parseYearStart(b.year) - parseYearStart(a.year)
-      if (yDiff !== 0) return yDiff
-      return a.id - b.id
+      return [...list].sort((a, b) => {
+        if (a.isFounder !== b.isFounder) return a.isFounder ? -1 : 1
+        const yDiff = parseYearStart(b.year) - parseYearStart(a.year)
+        if (yDiff !== 0) return yDiff
+        return a.id - b.id
+      })
     })
-
-    await cacheSet(cacheKey, sorted, 60)
-    res.json(sorted)
+    res.setHeader('X-Cache', hit ? 'HIT' : 'MISS')
+    res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60')
+    res.json(data)
   } catch (err) {
     console.warn('Developers query unavailable, returning empty list:', (err as Error)?.message)
     res.json([])

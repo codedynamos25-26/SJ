@@ -379,9 +379,8 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
             </div>
 
             {/* Bottom Copyright Bar */}
-            <div className="mt-8 flex flex-col sm:flex-row justify-between items-center gap-3 text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
+            <div className="mt-8 flex flex-col sm:flex-row justify-center sm:justify-between items-center gap-3 text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
               <span>© 2026 Code Dynamos — CMR University. All rights reserved.</span>
-              <span className="text-[#ef4444]/85">Active SJ // Code Dynamos Edition</span>
             </div>
           </div>
         </div>

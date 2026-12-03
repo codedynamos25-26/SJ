@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { asc } from 'drizzle-orm'
 import { db, teamMembers } from '../db'
+import { getOrSetCache } from '../lib/cache'
 
 const router = Router()
 
@@ -12,31 +13,34 @@ function parseYearStart(year?: string | null): number {
 // GET /api/team
 router.get('/', async (_req, res) => {
   try {
-    const all = await db.select().from(teamMembers).orderBy(asc(teamMembers.id))
-    const sorted = [...all].sort((a, b) => {
-      const yDiff = parseYearStart(b.year) - parseYearStart(a.year)
-      if (yDiff !== 0) return yDiff
-      return a.id.localeCompare(b.id)
+    const { data, hit } = await getOrSetCache('team:all', 60, async () => {
+      try {
+        const all = await db.select().from(teamMembers).orderBy(asc(teamMembers.id))
+        return [...all].sort((a, b) => {
+          const yDiff = parseYearStart(b.year) - parseYearStart(a.year)
+          if (yDiff !== 0) return yDiff
+          return a.id.localeCompare(b.id)
+        })
+      } catch {
+        const fallback = await db.select({
+          id: teamMembers.id,
+          name: teamMembers.name,
+          role: teamMembers.role,
+          dept: teamMembers.dept,
+          instagramUrl: teamMembers.instagramUrl,
+          linkedinUrl: teamMembers.linkedinUrl,
+          tier: teamMembers.tier,
+          image: teamMembers.image,
+        }).from(teamMembers).orderBy(asc(teamMembers.id))
+        return fallback.map((m) => ({ ...m, year: '2025-26' }))
+      }
     })
-    res.json(sorted)
+    res.setHeader('X-Cache', hit ? 'HIT' : 'MISS')
+    res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60')
+    res.json(data)
   } catch (err) {
-    // Graceful fallback if 'year' column hasn't been added yet during rolling deploy
-    try {
-      const fallback = await db.select({
-        id: teamMembers.id,
-        name: teamMembers.name,
-        role: teamMembers.role,
-        dept: teamMembers.dept,
-        instagramUrl: teamMembers.instagramUrl,
-        linkedinUrl: teamMembers.linkedinUrl,
-        tier: teamMembers.tier,
-        image: teamMembers.image,
-      }).from(teamMembers).orderBy(asc(teamMembers.id))
-      res.json(fallback.map((m) => ({ ...m, year: '2025-26' })))
-    } catch (innerErr) {
-      console.error('Team fetch error:', innerErr)
-      res.json([])
-    }
+    console.error('Team fetch error:', err)
+    res.json([])
   }
 })
 

@@ -166,6 +166,43 @@ export const cacheDelPattern = async (pattern: string): Promise<void> => {
 }
 
 /**
+ * Single-flight in-process request coalescing map to prevent DB thundering herds
+ * when thousands of concurrent users request an uncached key simultaneously.
+ */
+const inFlightRequests = new Map<string, Promise<any>>()
+
+export const getOrSetCache = async <T>(
+  key: string,
+  ttlSeconds: number,
+  loader: () => Promise<T>
+): Promise<{ data: T; hit: boolean }> => {
+  const cached = await cacheGet<T>(key)
+  if (cached !== null) {
+    return { data: cached, hit: true }
+  }
+
+  const existing = inFlightRequests.get(key)
+  if (existing) {
+    const data = await existing
+    return { data, hit: true }
+  }
+
+  const promise = (async () => {
+    try {
+      const fresh = await loader()
+      await cacheSet(key, fresh, ttlSeconds)
+      return fresh
+    } finally {
+      inFlightRequests.delete(key)
+    }
+  })()
+
+  inFlightRequests.set(key, promise)
+  const data = await promise
+  return { data, hit: false }
+}
+
+/**
  * Check if Redis is actively connected.
  */
 export const isRedisActive = (): boolean => redisAvailable

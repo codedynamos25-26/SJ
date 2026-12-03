@@ -14,8 +14,8 @@ const isCloudDb = process.env.DATABASE_URL.includes('render.com') ||
 
 const client = postgres(process.env.DATABASE_URL, {
   ssl: (process.env.NODE_ENV === 'production' || isCloudDb) ? 'require' : false,
-  max: 5,
-  idle_timeout: 15,
+  max: Number(process.env.DB_POOL_MAX || 15),
+  idle_timeout: 20,
   connect_timeout: 15,
   max_lifetime: 60 * 5, // Recycle connections every 5 minutes
   prepare: false,

@@ -5,6 +5,7 @@ interface RateLimitRecord {
   resetTime: number
 }
 
+const MAX_RATE_LIMIT_KEYS = 25_000
 const store = new Map<string, RateLimitRecord>()
 
 // Automatically prune stale IP records every 5 minutes to prevent memory leaks
@@ -15,7 +16,7 @@ setInterval(() => {
       store.delete(key)
     }
   }
-}, 5 * 60 * 1000)
+}, 5 * 60 * 1000).unref()
 
 export interface RateLimiterOptions {
   windowMs: number
@@ -27,8 +28,9 @@ export const createRateLimiter = (options: RateLimiterOptions) => {
   const { windowMs, max, message = 'Too many requests from this IP, please try again later.' } = options
 
   return (req: Request, res: Response, next: NextFunction): void => {
-    // Get client IP address
+    // Prefer Express req.ip (respecting app.set('trust proxy', 1))
     const ip =
+      req.ip ||
       (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
       req.socket.remoteAddress ||
       'unknown-ip'
@@ -38,6 +40,10 @@ export const createRateLimiter = (options: RateLimiterOptions) => {
     const record = store.get(key)
 
     if (!record || record.resetTime <= now) {
+      if (store.size >= MAX_RATE_LIMIT_KEYS) {
+        const oldestKey = store.keys().next().value
+        if (oldestKey) store.delete(oldestKey)
+      }
       store.set(key, {
         count: 1,
         resetTime: now + windowMs,
@@ -69,16 +75,16 @@ export const createRateLimiter = (options: RateLimiterOptions) => {
   }
 }
 
-// Strict limiter for authentication endpoints: max 20 requests per 15 minutes
+// Strict limiter for authentication endpoints: max 25 requests per 15 minutes
 export const authRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: 25,
   message: 'Too many authentication attempts. Please try again after 15 minutes for security protection.',
 })
 
-// General API limiter: max 400 requests per 10 minutes
+// General API limiter: generous burst window for campus NATs / 5K concurrent users
 export const generalApiLimiter = createRateLimiter({
   windowMs: 10 * 60 * 1000,
-  max: 400,
+  max: 6000,
   message: 'Too many requests. Please slow down and try again shortly.',
 })

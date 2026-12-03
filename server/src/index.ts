@@ -29,6 +29,10 @@ import { eq, isNotNull, sql } from 'drizzle-orm'
 const app = express()
 const PORT = process.env.PORT ?? 4000
 
+// Trust single proxy hop (Render / Vercel load balancers) so req.ip resolves client IPs accurately
+app.set('trust proxy', 1)
+app.disable('x-powered-by')
+
 // HTTP Compression (Gzip / Brotli) for 70-80% payload size reduction
 app.use(compression())
 

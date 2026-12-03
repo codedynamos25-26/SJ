@@ -16,6 +16,12 @@ const invalidateAppCaches = async () => {
         cacheDel('leaderboard:all'),
         cacheDel('stats:home'),
         cacheDel('developers:all'),
+        cacheDel('team:all'),
+        cacheDel('events:public'),
+        cacheDel('challenges:public'),
+        cacheDel('gallery:all'),
+        cacheDel('projects:all'),
+        cacheDel('announcements:active'),
       ]),
       new Promise<void>((resolve) => setTimeout(resolve, 150)),
     ])
@@ -886,21 +892,28 @@ router.get('/announcements', async (_req, res) => {
 
 router.post('/announcements', async (req, res): Promise<void> => {
   const { text } = req.body as { text: string }
-  if (!text) { res.status(400).json({ error: 'text is required' }); return }
-  const [ann] = await db.insert(announcements).values({ id: `ann${Date.now()}`, text }).returning()
+  if (!text || typeof text !== 'string' || !text.trim()) { res.status(400).json({ error: 'text is required' }); return }
+  const [ann] = await db.insert(announcements).values({ id: `ann${Date.now()}`, text: text.trim().slice(0, 500) }).returning()
+  await invalidateAppCaches()
   res.status(201).json(ann)
 })
 
 router.patch('/announcements/:id', async (req, res): Promise<void> => {
-  const fields = req.body as Partial<Announcement>
+  const input = req.body as Partial<Announcement>
+  const fields: Partial<typeof announcements.$inferInsert> = {}
+  if (typeof input.text === 'string') fields.text = input.text.trim().slice(0, 500)
+  if (typeof input.active === 'boolean') fields.active = input.active
+  if (Object.keys(fields).length === 0) { res.status(400).json({ error: 'No valid fields provided' }); return }
   const [updated] = await db.update(announcements).set(fields).where(eq(announcements.id, req.params.id)).returning()
   if (!updated) { res.status(404).json({ error: 'Announcement not found' }); return }
+  await invalidateAppCaches()
   res.json(updated)
 })
 
 router.delete('/announcements/:id', async (req, res): Promise<void> => {
   const [deleted] = await db.delete(announcements).where(eq(announcements.id, req.params.id)).returning()
   if (!deleted) { res.status(404).json({ error: 'Announcement not found' }); return }
+  await invalidateAppCaches()
   res.json({ message: 'Deleted' })
 })
 
@@ -951,10 +964,17 @@ router.post('/team', async (req, res): Promise<void> => {
 router.patch('/team/:id', async (req, res): Promise<void> => {
   try {
     await db.execute(sql`ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "year" text NOT NULL DEFAULT '2025-26';`).catch(() => {})
-    const fields = { ...req.body }
-    if (typeof fields.year === 'string') {
-      fields.year = fields.year.trim() || '2025-26'
-    }
+    const input = req.body as Record<string, unknown>
+    const fields: Partial<typeof teamMembers.$inferInsert> = {}
+    if (typeof input.name === 'string') fields.name = input.name.trim()
+    if (typeof input.role === 'string') fields.role = input.role.trim()
+    if (typeof input.dept === 'string') fields.dept = input.dept.trim()
+    if (typeof input.tier === 'string') fields.tier = input.tier.trim() || 'Core'
+    if (typeof input.year === 'string') fields.year = input.year.trim() || '2025-26'
+    if (input.instagramUrl !== undefined) fields.instagramUrl = typeof input.instagramUrl === 'string' && input.instagramUrl.trim() ? input.instagramUrl.trim() : null
+    if (input.linkedinUrl !== undefined) fields.linkedinUrl = typeof input.linkedinUrl === 'string' && input.linkedinUrl.trim() ? input.linkedinUrl.trim() : null
+    if (input.image !== undefined) fields.image = typeof input.image === 'string' && input.image.trim() ? input.image.trim() : null
+
     const [updated] = await db.update(teamMembers).set(fields).where(eq(teamMembers.id, req.params.id)).returning()
     if (!updated) { res.status(404).json({ error: 'Team member not found' }); return }
     await invalidateAppCaches()

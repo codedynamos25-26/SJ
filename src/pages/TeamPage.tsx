@@ -227,13 +227,16 @@ function MinimalHudProfileCard({
         </div>
       </div>
 
-      {/* ONLY Name + Role */}
+      {/* Name + Role + Batch */}
       <div className="relative z-10 mt-5 pr-8 w-full text-center">
         <h3 className="font-['Outfit'] font-black text-lg sm:text-xl text-white uppercase tracking-wide group-hover:text-[#F4F1EA] transition-colors truncate">
           {m.name}
         </h3>
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ef4444] font-bold mt-1 truncate">
           {m.role}
+        </p>
+        <p className="font-mono text-[9.5px] uppercase tracking-[0.22em] text-white/45 mt-1">
+          Batch {m.year || '2025-26'}
         </p>
       </div>
 
@@ -649,7 +652,7 @@ const TeamPage = () => {
 
             <div className="w-full md:w-1/2 p-8 flex flex-col justify-center">
               <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#fbbf24] mb-2">
-                {selectedMember.tier}
+                {selectedMember.tier} · Batch {selectedMember.year || '2025-26'}
               </div>
               <h2 className="font-['Outfit'] text-3xl font-black uppercase text-white">
                 {selectedMember.name}
@@ -659,49 +662,56 @@ const TeamPage = () => {
               </p>
 
               <div className="mt-6 pt-5 border-t border-white/10 space-y-5">
-                <div>
-                  <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/45">
-                    Department &amp; Unit
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/45">
+                      Department &amp; Unit
+                    </div>
+                    <div className="text-sm font-body text-white/90 mt-1">
+                      {selectedMember.dept}
+                    </div>
                   </div>
-                  <div className="text-sm font-body text-white/90 mt-1">
-                    {selectedMember.dept}
+                  <div>
+                    <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/45">
+                      Batch
+                    </div>
+                    <div className="text-sm font-mono text-[#fbbf24] mt-1">
+                      {selectedMember.year || '2025-26'}
+                    </div>
                   </div>
                 </div>
 
-                <div>
-                  <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/45 mb-2.5">
-                    Connect &amp; Socials
+                {(selectedMember.linkedinUrl || selectedMember.instagramUrl) && (
+                  <div>
+                    <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/45 mb-2.5">
+                      Connect &amp; Socials
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      {selectedMember.linkedinUrl && (
+                        <a
+                          href={ensureAbsoluteUrl(selectedMember.linkedinUrl)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#ef4444]/60 bg-[#ef4444]/10 text-xs font-mono uppercase text-white hover:bg-[#ef4444] transition-colors"
+                        >
+                          <span>LinkedIn</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                      {selectedMember.instagramUrl && (
+                        <a
+                          href={ensureAbsoluteUrl(selectedMember.instagramUrl)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/25 bg-white/5 text-xs font-mono uppercase text-white hover:border-[#fbbf24] hover:text-[#fbbf24] transition-colors"
+                        >
+                          <span>Instagram</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-3">
-                    {selectedMember.linkedinUrl && (
-                      <a
-                        href={ensureAbsoluteUrl(selectedMember.linkedinUrl)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#ef4444]/60 bg-[#ef4444]/10 text-xs font-mono uppercase text-white hover:bg-[#ef4444] transition-colors"
-                      >
-                        <span>LinkedIn</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                    {selectedMember.instagramUrl && (
-                      <a
-                        href={ensureAbsoluteUrl(selectedMember.instagramUrl)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/25 bg-white/5 text-xs font-mono uppercase text-white hover:border-[#fbbf24] hover:text-[#fbbf24] transition-colors"
-                      >
-                        <span>Instagram</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                    {!selectedMember.linkedinUrl && !selectedMember.instagramUrl && (
-                      <span className="font-mono text-xs text-white/40">
-                        CMR University • Bengaluru
-                      </span>
-                    )}
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           </motion.div>

@@ -1,8 +1,7 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Bell, X } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import AnimatedProfileBadge from '../ui/AnimatedProfileBadge'
@@ -14,6 +13,12 @@ interface PublicAnnouncement {
   id: string
   text: string
   active: boolean
+}
+
+const DEFAULT_ANNOUNCEMENT: PublicAnnouncement = {
+  id: 'default-ticker',
+  text: 'CODE DYNAMOS • CMR UNIVERSITY • WEEKLY CHALLENGES, WORKSHOPS & LIVE LEADERBOARD ACTIVE',
+  active: true,
 }
 
 const PublicLayout = ({
@@ -29,39 +34,31 @@ const PublicLayout = ({
   const { user, logout } = useAuth()
 
   const [headerVisible, setHeaderVisible] = useState(true)
-  const [notifOpen, setNotifOpen] = useState(false)
-  const [seenKey, setSeenKey] = useState(() => localStorage.getItem('cd_seen_ann_key') || '')
-  const notifRef = useRef<HTMLDivElement>(null)
 
   const { data: announcements = [] } = useQuery<PublicAnnouncement[]>({
     queryKey: ['announcements'],
     queryFn: () => api.get('/announcements').then((r) => r.data).catch(() => []),
-    staleTime: 30_000,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
   })
 
-  const latestAnnKey = announcements.map((a) => `${a.id}:${a.text}`).join('|')
-  const hasUnread = announcements.length > 0 && latestAnnKey !== seenKey
-
-  const toggleNotif = () => {
-    setNotifOpen((prev) => {
-      const next = !prev
-      if (next && latestAnnKey) {
-        setSeenKey(latestAnnKey)
-        localStorage.setItem('cd_seen_ann_key', latestAnnKey)
-      }
-      return next
-    })
-  }
-
-  useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setNotifOpen(false)
+  // Build seamless track based on actual announcement count & character length
+  const { repeatedTickerItems, tickerDurationSec } = useMemo(() => {
+    const source = announcements.length > 0 ? announcements : [DEFAULT_ANNOUNCEMENT]
+    // Repeat items inside one half-track so even a single short announcement fills wide screens smoothly
+    const minItemsPerTrack = source.length === 1 ? 4 : source.length === 2 ? 3 : 2
+    const repeated: PublicAnnouncement[] = []
+    for (let rep = 0; rep < minItemsPerTrack; rep++) {
+      for (const item of source) {
+        repeated.push(item)
       }
     }
-    if (notifOpen) document.addEventListener('mousedown', handleOutside)
-    return () => document.removeEventListener('mousedown', handleOutside)
-  }, [notifOpen])
+    const baseChars = source.reduce((acc, a) => acc + (a.text?.length || 0), 0)
+    const repeatChars = repeated.reduce((acc, a) => acc + (a.text?.length || 0), 0)
+    // Smooth, readable speed scaled to count + text length (e.g. ~16s for 1 notice, longer for many)
+    const duration = Math.max(16, Math.min(72, Math.round(source.length * 4 + baseChars * 0.08 + repeatChars * 0.045)))
+    return { repeatedTickerItems: repeated, tickerDurationSec: duration }
+  }, [announcements])
 
   useEffect(() => {
     let lastY = window.scrollY
@@ -100,38 +97,52 @@ const PublicLayout = ({
           headerVisible ? 'translate-y-0' : '-translate-y-full'
         }`}
       >
-        {/* Continuous Scrolling Top Announcement / Notification Bar */}
-        <div className="w-full bg-[#050505]/95 backdrop-blur-md border-b border-white/10 py-1.5 overflow-hidden relative pointer-events-auto shadow-[0_4px_24px_rgba(0,0,0,0.65)]">
-          <div className="ticker-scroll flex items-center">
-            {[0, 1].map((i) => {
-              const tickerItems =
-                announcements.length > 0
-                  ? announcements
-                  : [
-                      {
-                        id: 'default-ticker',
-                        text: '📢 CODE DYNAMOS • CMR UNIVERSITY • WEEKLY CHALLENGES, WORKSHOPS & LIVE LEADERBOARD ACTIVE',
-                        active: true,
-                      },
-                    ]
-              return (
-                <span
-                  key={i}
-                  className="font-['Space_Grotesk'] text-[10.5px] sm:text-[11px] font-black uppercase tracking-[0.16em] text-primary whitespace-nowrap px-10 sm:px-16 flex items-center gap-4"
+        {/* Continuous Top Announcement Ticker (dynamically paced to announcement count) */}
+        <div className="w-full bg-[#06070b]/95 backdrop-blur-md border-b border-[#ef4444]/25 h-8 sm:h-9 flex items-center overflow-hidden relative pointer-events-auto shadow-[0_6px_24px_rgba(0,0,0,0.75)]">
+          {/* Pinned Live Signal Pill */}
+          <div className="relative z-20 shrink-0 h-full px-3 sm:px-4 bg-gradient-to-r from-[#090a0f] via-[#090a0f] to-[#090a0f]/95 border-r border-white/10 flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444] animate-pulse shadow-[0_0_8px_#ef4444]" />
+            <span className="font-mono text-[9px] sm:text-[10px] font-black uppercase tracking-[0.22em] text-[#F4F1EA]">
+              UPDATES
+            </span>
+          </div>
+
+          {/* Seamless GPU-Accelerated Marquee Track (pauses cleanly on hover) */}
+          <div
+            className="flex-1 overflow-hidden relative h-full flex items-center"
+            style={{
+              WebkitMaskImage:
+                'linear-gradient(to right, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%)',
+              maskImage:
+                'linear-gradient(to right, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%)',
+            }}
+          >
+            <div
+              className="flex items-center w-max whitespace-nowrap hover:[animation-play-state:paused]"
+              style={{
+                animation: `ticker ${tickerDurationSec}s linear infinite`,
+                willChange: 'transform',
+              }}
+            >
+              {[0, 1].map((dupIdx) => (
+                <div
+                  key={dupIdx}
+                  className="flex items-center shrink-0 pr-10 gap-8 sm:gap-10"
                 >
-                  {tickerItems.map((a, idx) => (
-                    <span key={`${i}-${a.id}`} className="flex items-center gap-4">
-                      <span className="text-[#fbbf24] drop-shadow-[0_0_8px_rgba(251,191,36,0.4)]">
+                  {repeatedTickerItems.map((a, idx) => (
+                    <div
+                      key={`${dupIdx}-${a.id}-${idx}`}
+                      className="flex items-center gap-6 sm:gap-8 font-['Space_Grotesk'] text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.16em]"
+                    >
+                      <span className="text-[#fbbf24] drop-shadow-[0_0_8px_rgba(251,191,36,0.3)]">
                         {a.text}
                       </span>
-                      {idx < tickerItems.length - 1 && (
-                        <span className="text-white/30 select-none font-sans">//</span>
-                      )}
-                    </span>
+                      <span className="w-1.5 h-1.5 rotate-45 bg-[#ef4444]/80 shrink-0" />
+                    </div>
                   ))}
-                </span>
-              )
-            })}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -155,81 +166,8 @@ const PublicLayout = ({
             </div>
           </div>
 
-          {/* Top-Right Chamfered Cyber Crimson JOIN US Button / Profile Controls + Notifications */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0 pointer-events-auto" ref={notifRef}>
-            {/* Notification Bell */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={toggleNotif}
-                aria-label="Club Notifications"
-                className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/15 bg-black/55 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-[#fbbf24] hover:border-[#fbbf24]/50 transition-all shadow-lg"
-              >
-                <Bell className={`w-4 h-4 ${hasUnread ? 'text-[#fbbf24]' : ''}`} />
-                {announcements.length > 0 && (
-                  <span
-                    className={`absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full text-[9px] font-mono font-black flex items-center justify-center shadow ${
-                      hasUnread
-                        ? 'bg-[#ef4444] text-white animate-pulse'
-                        : 'bg-[#1f2937] text-white/85 border border-white/20'
-                    }`}
-                  >
-                    {announcements.length}
-                  </span>
-                )}
-              </button>
-
-              {notifOpen && (
-                <div className="fixed sm:absolute top-16 sm:top-12 right-3 sm:right-0 left-3 sm:left-auto sm:w-96 max-h-[70vh] overflow-y-auto rounded-2xl border border-[#ef4444]/35 bg-[#0c0e14]/95 backdrop-blur-xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] z-[95] p-4">
-                  <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-pulse" />
-                      <span className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-[#fbbf24]">
-                        Notifications
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[9px] text-white/70">
-                        {announcements.length}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setNotifOpen(false)}
-                      className="text-white/50 hover:text-white transition-colors"
-                      aria-label="Close notifications"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {announcements.length > 0 ? (
-                    <div className="space-y-2.5">
-                      {announcements.map((ann, idx) => (
-                        <div
-                          key={ann.id}
-                          className="p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-[#fbbf24]/35 transition-colors flex items-start gap-2.5"
-                        >
-                          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#ef4444] shrink-0" />
-                          <div className="min-w-0 flex-1">
-                            <div className="font-mono text-[9px] uppercase tracking-widest text-white/40 mb-0.5">
-                              Dispatch #{String(idx + 1).padStart(2, '0')}
-                            </div>
-                            <p className="text-xs sm:text-sm text-[#F4F1EA]/90 leading-relaxed break-words">
-                              {ann.text}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="py-8 text-center">
-                      <p className="font-mono text-[10px] uppercase tracking-widest text-white/45">
-                        No active notifications right now.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+          {/* Top-Right Chamfered Cyber Crimson JOIN US Button / Profile Controls */}
+          <div className="flex items-center gap-3 shrink-0 pointer-events-auto">
             {user ? (
               <>
                 {user.role === 'admin' && (

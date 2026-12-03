@@ -2,7 +2,8 @@ import { Router } from 'express'
 import { eq } from 'drizzle-orm'
 import { db, users } from '../db'
 import { authenticate } from '../middleware/auth'
-import { cacheGet, cacheSet, cacheDel } from '../lib/cache'
+import { cacheGet, cacheSet, cacheDel, getOrSetCache } from '../lib/cache'
+import { sanitizeHttpUrl, sanitizeImageInput } from '../lib/sanitize'
 
 const router = Router()
 router.use(authenticate)
@@ -148,18 +149,23 @@ router.put('/profile', async (req, res): Promise<void> => {
 
   const updates: Partial<typeof users.$inferInsert> = {}
 
-  if (typeof githubUrl === 'string') updates.githubUrl = githubUrl.trim() || null
-  if (typeof linkedinUrl === 'string') updates.linkedinUrl = linkedinUrl.trim() || null
-  if (typeof avatar === 'string') updates.avatar = avatar.trim() || null
+  try {
+    if (typeof githubUrl === 'string') updates.githubUrl = sanitizeHttpUrl(githubUrl) ?? null
+    if (typeof linkedinUrl === 'string') updates.linkedinUrl = sanitizeHttpUrl(linkedinUrl) ?? null
+    if (typeof avatar === 'string') updates.avatar = sanitizeImageInput(avatar) ?? null
+  } catch (validationErr: any) {
+    res.status(400).json({ error: validationErr?.message || 'Invalid profile media or URL format' })
+    return
+  }
   if (typeof leetcodeProfile === 'string') updates.leetcodeProfile = parseLeetCodeUsername(leetcodeProfile)
   if (typeof leetcodeSolved === 'number') updates.leetcodeSolved = Math.max(0, Math.floor(leetcodeSolved))
   if (typeof leetcodeRating === 'number') updates.leetcodeRating = Math.max(0, Math.floor(leetcodeRating))
-  if (typeof year === 'string') updates.year = year.trim()
-  if (typeof semester === 'string') updates.semester = semester.trim()
-  if (typeof track === 'string') updates.track = track.trim()
-  if (typeof usn === 'string') updates.usn = usn.trim()
-  if (typeof name === 'string') updates.name = name.trim()
-  if (typeof department === 'string') updates.department = department.trim()
+  if (typeof year === 'string') updates.year = year.trim().slice(0, 30)
+  if (typeof semester === 'string') updates.semester = semester.trim().slice(0, 20)
+  if (typeof track === 'string') updates.track = track.trim().slice(0, 50)
+  if (typeof usn === 'string') updates.usn = usn.trim().slice(0, 30)
+  if (typeof name === 'string') updates.name = name.trim().slice(0, 80)
+  if (typeof department === 'string') updates.department = department.trim().slice(0, 60)
 
   if (Object.keys(updates).length === 0) {
     res.status(400).json({ error: 'No valid profile fields provided' })
@@ -173,8 +179,11 @@ router.put('/profile', async (req, res): Promise<void> => {
       return
     }
 
-    // Invalidate leaderboard cache so next fetch gets updated stats immediately
-    await cacheDel('leaderboard:all')
+    // Non-blocking leaderboard cache invalidation so Redis issues never stall user profile updates
+    Promise.race([
+      cacheDel('leaderboard:all'),
+      new Promise<void>((resolve) => setTimeout(resolve, 150)),
+    ]).catch(() => {})
 
     const lSolved = updated.leetcodeSolved ?? 0
     const lRating = updated.leetcodeRating ?? 0
