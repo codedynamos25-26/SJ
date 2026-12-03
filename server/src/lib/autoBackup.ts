@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { db, users, events, challenges, projects, gallery, announcements, teamMembers, userActiveChallenges, userEnrolledEvents } from '../db'
+import { db, users, events, challenges, projects, gallery, announcements, teamMembers, developers, userActiveChallenges, userEnrolledEvents } from '../db'
 
 const BACKUP_DIR = path.resolve(__dirname, '../../backups')
 const MAX_BACKUPS = 10
@@ -45,6 +45,7 @@ export const createAutoBackup = async (force = false): Promise<BackupPayload | n
       allEvents,
       allChallenges,
       allTeam,
+      allDevelopers,
       allGallery,
       allProjects,
       allAnnouncements,
@@ -55,6 +56,7 @@ export const createAutoBackup = async (force = false): Promise<BackupPayload | n
       db.select().from(events),
       db.select().from(challenges),
       db.select().from(teamMembers),
+      db.select().from(developers).catch(() => []),
       db.select().from(gallery),
       db.select().from(projects),
       db.select().from(announcements),
@@ -73,6 +75,7 @@ export const createAutoBackup = async (force = false): Promise<BackupPayload | n
         events: allEvents.length,
         challenges: allChallenges.length,
         teamMembers: allTeam.length,
+        developers: allDevelopers.length,
         gallery: allGallery.length,
         projects: allProjects.length,
         announcements: allAnnouncements.length,
@@ -84,6 +87,7 @@ export const createAutoBackup = async (force = false): Promise<BackupPayload | n
         events: allEvents,
         challenges: allChallenges,
         teamMembers: allTeam,
+        developers: allDevelopers,
         gallery: allGallery,
         projects: allProjects,
         announcements: allAnnouncements,

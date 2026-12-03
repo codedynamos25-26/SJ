@@ -1,9 +1,27 @@
 import { Router } from 'express'
-import { asc, desc } from 'drizzle-orm'
+import { asc, desc, sql } from 'drizzle-orm'
 import { db, developers } from '../db'
 import { cacheGet, cacheSet } from '../lib/cache'
 
 const router = Router()
+
+export async function ensureDevelopersTable(): Promise<void> {
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "developers" (
+      "id" serial PRIMARY KEY NOT NULL,
+      "name" text NOT NULL,
+      "role" text NOT NULL,
+      "year" text NOT NULL DEFAULT '2025-26',
+      "bio" text NOT NULL DEFAULT '',
+      "highlights" text[] NOT NULL DEFAULT ARRAY[]::text[],
+      "github_url" text,
+      "linkedin_url" text,
+      "instagram_url" text,
+      "image" text,
+      "is_founder" boolean NOT NULL DEFAULT false
+    );
+  `)
+}
 
 export function parseYearStart(year?: string | null): number {
   const match = String(year || '').match(/\d{4}/)
@@ -20,6 +38,7 @@ router.get('/', async (_req, res) => {
       return
     }
 
+    await ensureDevelopersTable()
     const list = await db
       .select()
       .from(developers)

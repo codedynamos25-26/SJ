@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowDown, ArrowUpRight, CheckCircle2, Code2, Crown, ExternalLink, Sparkles, Terminal, Users, X } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, CheckCircle2, ExternalLink, Users, X } from 'lucide-react'
 import { api } from '../lib/api'
 import PublicLayout from '../components/layouts/PublicLayout'
 import teamBanner from '../assets/team-leadership.jpg'
@@ -25,14 +25,13 @@ const FOUNDING_DEVELOPERS: DeveloperEntry[] = [
   {
     id: 'founder-sujal',
     name: 'Sujal Jondhale',
-    role: 'Founder & Lead Full-Stack Architect',
-    year: 'Founding Era • 2025-26',
-    bio: 'Co-Founded Code Dynamos at CMR University to ignite engineering rigor, collaborative open-source sprints, and competitive coding culture across campus.',
+    role: 'Co-Founder & Lead Developer',
+    year: '2025-26',
+    bio: 'Co-founded Code Dynamos, developed the club website & introduced coding culture at CMRU.',
     highlights: [
-      'Co-Founded Code Dynamos Coding Club at CMR University',
-      'Architected & developed the official Code Dynamos Web Platform & Admin Engine',
-      'Introduced weekly coding culture, live hackathons, and project-first mentorship',
-      'Designed the interactive 3D-inspired Arena, Gallery Infinity Grid, and XP Rank systems',
+      'Co-founded Code Dynamos at CMR University',
+      'Developed the official web platform & interactive arena',
+      'Introduced weekly peer coding sprints & engineering culture',
     ],
     githubUrl: 'https://github.com/sujaljondhale',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
@@ -43,14 +42,13 @@ const FOUNDING_DEVELOPERS: DeveloperEntry[] = [
   {
     id: 'founder-jayaduran',
     name: 'Jayaduran T',
-    role: 'Co-Founder & Systems Infrastructure Lead',
-    year: 'Founding Era • 2025-26',
-    bio: 'Co-Founded Code Dynamos and engineered core backend systems, security pipelines, LeetCode sync engines, and scalable cloud infrastructure.',
+    role: 'Co-Founder & Systems Developer',
+    year: '2025-26',
+    bio: 'Co-founded Code Dynamos, engineered backend architecture & scaled technical culture at CMRU.',
     highlights: [
-      'Co-Founded Code Dynamos & shaped CMRU technical community culture',
-      'Built resilient PostgreSQL + Express backend APIs, Google SSO, and RBAC security',
-      'Engineered automated LeetCode rating sync, event workflows, and snapshot backups',
-      'Mentored core engineering cohorts on Git workflows, algorithms, and deployment',
+      'Co-founded Code Dynamos at CMR University',
+      'Developed full-stack APIs, authentication & live leaderboards',
+      'Mentored student cohorts in systems & open-source engineering',
     ],
     githubUrl: 'https://github.com/Jayaduran',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
@@ -74,10 +72,12 @@ function parseYearStart(year?: string | null): number {
 function DeveloperHudCard({
   dev,
   idx,
+  large = false,
   onSelect,
 }: {
   dev: DeveloperEntry
   idx: number
+  large?: boolean
   onSelect: (dev: DeveloperEntry) => void
 }) {
   const initials = dev.name
@@ -95,19 +95,30 @@ function DeveloperHudCard({
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.45, delay: Math.min(idx * 0.06, 0.28) }}
       onClick={() => onSelect(dev)}
-      className="group relative flex flex-col items-center p-5 pt-7 rounded-2xl bg-[#0b0d13] border border-[#ef4444]/35 hover:border-[#fbbf24]/80 shadow-[0_14px_38px_rgba(0,0,0,0.85)] transition-all duration-300 cursor-pointer overflow-hidden"
+      className={`group relative flex flex-col items-center rounded-2xl bg-[#0b0d13] border transition-all duration-300 cursor-pointer overflow-hidden shadow-[0_18px_46px_rgba(0,0,0,0.88)] ${
+        large
+          ? 'p-6 pt-8 border-[#fbbf24]/45 hover:border-[#fbbf24]'
+          : 'p-5 pt-7 border-[#ef4444]/35 hover:border-[#fbbf24]/80'
+      }`}
     >
-      <div className="pointer-events-none absolute top-2.5 inset-x-4 flex justify-between font-mono text-[8px] tracking-widest text-[#ef4444]/55 group-hover:text-[#fbbf24] transition-colors">
-        <span>+ 0xD{idx + 1}</span>
+      {/* Top HUD micro metadata */}
+      <div className="pointer-events-none absolute top-2.5 inset-x-4 flex justify-between font-mono text-[8.5px] tracking-widest text-[#ef4444]/65 group-hover:text-[#fbbf24] transition-colors">
+        <span>{large ? `+ FOUNDER_0${idx + 1}` : `+ 0xD${idx + 1}`}</span>
         <span>{dev.year}</span>
       </div>
 
+      {/* Corner HUD L-Brackets */}
       <span className="pointer-events-none absolute top-0 left-0 w-3.5 h-3.5 border-t-2 border-l-2 border-[#ef4444] rounded-tl-xl" />
       <span className="pointer-events-none absolute top-0 right-0 w-3.5 h-3.5 border-t-2 border-r-2 border-[#ef4444] rounded-tr-xl" />
       <span className="pointer-events-none absolute bottom-0 left-0 w-3.5 h-3.5 border-b-2 border-l-2 border-[#ef4444] rounded-bl-xl" />
       <span className="pointer-events-none absolute bottom-0 right-0 w-3.5 h-3.5 border-b-2 border-r-2 border-[#ef4444] rounded-br-xl" />
 
-      <div className="relative w-full aspect-[4/4.3] rounded-xl overflow-hidden bg-[#120b10] border border-white/10">
+      {/* Full-bleed Portrait Container */}
+      <div
+        className={`relative w-full rounded-xl overflow-hidden bg-[#120b10] border border-white/10 ${
+          large ? 'aspect-[4/4.2]' : 'aspect-[4/4.3]'
+        }`}
+      >
         {dev.image ? (
           <img
             src={dev.image}
@@ -117,22 +128,72 @@ function DeveloperHudCard({
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#1f0a10] to-[#080a0f]">
-            <span className="font-['Outfit'] text-5xl font-black text-[#ef4444]/40 group-hover:text-[#fbbf24]/60 transition-colors">
+            <span className="font-['Outfit'] text-6xl font-black text-[#ef4444]/40 group-hover:text-[#fbbf24]/60 transition-colors">
               {initials}
             </span>
           </div>
         )}
       </div>
 
-      <div className="relative z-10 mt-5 pr-8 w-full text-center">
-        <h3 className="font-['Outfit'] font-black text-lg sm:text-xl text-white uppercase tracking-wide group-hover:text-[#F4F1EA] transition-colors truncate">
+      {/* Card Identity + Concise Role + Direct Links */}
+      <div className="relative z-10 mt-5 w-full text-center px-1">
+        <h3
+          className={`font-['Outfit'] font-black text-white uppercase tracking-wide group-hover:text-[#F4F1EA] transition-colors truncate ${
+            large ? 'text-2xl sm:text-[1.65rem]' : 'text-lg sm:text-xl pr-8'
+          }`}
+        >
           {dev.name}
         </h3>
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ef4444] font-bold mt-1 truncate">
           {dev.role}
         </p>
+
+        {large && dev.bio && (
+          <p className="text-xs sm:text-sm text-white/70 mt-2.5 leading-relaxed line-clamp-2 max-w-sm mx-auto">
+            {dev.bio}
+          </p>
+        )}
+
+        {large && (
+          <div className="mt-4 pr-10 flex flex-wrap justify-center gap-2">
+            {dev.githubUrl && (
+              <a
+                href={ensureAbsoluteUrl(dev.githubUrl)}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="px-3 py-1.5 rounded-lg border border-white/15 bg-white/5 hover:border-white hover:bg-white hover:text-black font-mono text-[10px] font-bold uppercase tracking-wider transition-all inline-flex items-center gap-1"
+              >
+                GitHub <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+            {dev.linkedinUrl && (
+              <a
+                href={ensureAbsoluteUrl(dev.linkedinUrl)}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="px-3 py-1.5 rounded-lg border border-[#0a66c2]/45 bg-[#0a66c2]/15 hover:bg-[#0a66c2] text-white font-mono text-[10px] font-bold uppercase tracking-wider transition-all inline-flex items-center gap-1"
+              >
+                LinkedIn <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+            {dev.instagramUrl && (
+              <a
+                href={ensureAbsoluteUrl(dev.instagramUrl)}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="px-3 py-1.5 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 hover:bg-[#ef4444] text-white font-mono text-[10px] font-bold uppercase tracking-wider transition-all inline-flex items-center gap-1"
+              >
+                Instagram <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+        )}
       </div>
 
+      {/* Circular Side Arrow Trigger (opens full profile modal) */}
       <button
         type="button"
         onClick={(e) => {
@@ -171,8 +232,6 @@ const DevelopersPage = () => {
         .catch(() => []),
   })
 
-  // Always keep Sujal Jondhale & Jayaduran T pinned in the top Founders showcase.
-  // If admin adds/updates rows marked isFounder, merge or include them alongside.
   const founders = useMemo(() => {
     const dbFounders = liveDevelopers.filter((d) => d.isFounder)
     if (dbFounders.length === 0) return FOUNDING_DEVELOPERS
@@ -207,56 +266,61 @@ const DevelopersPage = () => {
   return (
     <PublicLayout noTopPadding>
       {/* ══════════════════════════════════════════════════════════════════
-          1. HERO BANNER MATCHING TEAM ARCHITECTURE
+          1. FULL-BLEED 100dvh HERO BANNER (NO REPEATING BACKGROUND OR COPY)
       ══════════════════════════════════════════════════════════════════ */}
       <section
         ref={bannerRef}
         onMouseMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect()
+          const rect = bannerRef.current?.getBoundingClientRect()
+          if (!rect) return
           setLightPos({ x: e.clientX - rect.left, y: e.clientY - rect.top, active: true })
         }}
         onMouseLeave={() => setLightPos((prev) => ({ ...prev, active: false }))}
-        className="relative w-full min-h-[70vh] sm:min-h-[82vh] bg-[#07090d] overflow-hidden flex flex-col justify-center items-center border-b border-white/10"
+        className="relative w-full h-screen min-h-[100dvh] overflow-hidden bg-[#0c0204] border-b border-white/10 select-none flex items-center justify-center"
       >
-        <div
-          aria-hidden="true"
-          className="logo-color pointer-events-none absolute inset-0 bg-cover bg-center brightness-95 contrast-105 opacity-75"
-          style={{ backgroundImage: `url(${teamBanner})` }}
+        {/* Full-bleed edge-to-edge background artwork (guaranteed single filled cover frame) */}
+        <img
+          src={teamBanner}
+          alt="Code Dynamos Platform Developers"
+          className="logo-color absolute inset-0 w-full h-full object-cover object-center brightness-[0.38] contrast-125"
         />
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(ellipse at 50% 44%, rgba(7,9,13,0.45) 0%, rgba(7,9,13,0.88) 70%, #07090d 100%)',
-          }}
-        />
+
+        {/* Hover circular golden spotlight */}
         <div
           className="pointer-events-none absolute inset-0 mix-blend-screen"
           style={{
             background: lightPos.active
-              ? `radial-gradient(240px circle at ${lightPos.x}px ${lightPos.y}px, rgba(251,191,36,0.38) 0%, rgba(220,38,38,0.18) 55%, transparent 100%)`
+              ? `radial-gradient(240px circle at ${lightPos.x}px ${lightPos.y}px, rgba(251,191,36,0.4) 0%, rgba(220,38,38,0.2) 55%, transparent 100%)`
               : 'radial-gradient(260px circle at 50% 50%, rgba(251,191,36,0.14) 0%, transparent 100%)',
           }}
         />
 
-        <div className="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 text-center pt-20 pb-14">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0.2) 0%, rgba(7,9,13,0.75) 75%, #07090d 100%)',
+          }}
+        />
+
+        <div className="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 text-center pt-20 pb-12">
           <div
             className="text-4xl sm:text-7xl md:text-[5rem] text-white -mb-2 sm:-mb-5 drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] relative z-10 italic"
             style={{ fontFamily: "'Great Vibes', 'Dancing Script', cursive" }}
           >
-            Platform Architects
+            Built For Builders
           </div>
           <h1
-            className="uppercase text-3xl sm:text-7xl md:text-[5.8rem] tracking-[0.1em] sm:tracking-[0.14em] text-white leading-[0.95] drop-shadow-[0_12px_38px_rgba(0,0,0,0.92)]"
+            className="uppercase text-3xl sm:text-7xl md:text-[6rem] tracking-[0.1em] sm:tracking-[0.14em] text-white leading-[0.95] drop-shadow-[0_12px_38px_rgba(0,0,0,0.92)]"
             style={{ fontFamily: "'Cinzel', 'Outfit', sans-serif", fontWeight: 900 }}
           >
             DEVELOPERS
           </h1>
           <p
-            className="uppercase tracking-[0.16em] text-xs sm:text-base text-[#F4F1EA] mt-3 drop-shadow-[0_3px_12px_rgba(0,0,0,0.9)]"
+            className="uppercase tracking-[0.16em] text-xs sm:text-base md:text-lg text-[#F4F1EA] mt-3 drop-shadow-[0_3px_12px_rgba(0,0,0,0.9)]"
             style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700 }}
           >
-            BUILT BY BUILDERS. ENGINEERED FOR CODE DYNAMOS.
+            ARCHITECTING THE CODE DYNAMOS DIGITAL ARENA
           </p>
 
           <div className="mt-7 flex flex-wrap justify-center gap-3">
@@ -265,7 +329,7 @@ const DevelopersPage = () => {
               onClick={() => foundersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
               className="inline-flex items-center gap-2.5 bg-gradient-to-b from-[#facc15] via-[#eab308] to-[#ca8a04] text-[#1c1306] font-['Outfit'] font-bold text-xs sm:text-sm px-7 py-3 rounded-full shadow-[0_8px_28px_rgba(234,179,8,0.45)] hover:brightness-110 active:scale-95 transition-all"
             >
-              <span>Meet The Founders</span>
+              <span>Meet Our Developers</span>
               <ArrowDown className="w-4 h-4" />
             </button>
             <Link
@@ -280,144 +344,32 @@ const DevelopersPage = () => {
       </section>
 
       {/* ══════════════════════════════════════════════════════════════════
-          2. PERMANENTLY PINNED FOUNDERS & PLATFORM CREATORS SPOTLIGHT CARD
+          2. BIG TEAM-STYLE PINNED FOUNDER CARDS (CO-FOUNDED & DEVELOPED)
       ══════════════════════════════════════════════════════════════════ */}
-      <section ref={foundersRef} className="py-14 sm:py-20 px-4 sm:px-6 md:px-10 bg-[#07090d]">
+      <section ref={foundersRef} className="py-16 sm:py-20 px-4 sm:px-6 md:px-10 bg-[#07090d]">
         <div className="max-w-[1360px] mx-auto">
-          <div className="relative rounded-3xl border border-[#fbbf24]/35 bg-gradient-to-b from-[#130d12] via-[#0b0d14] to-[#080a0f] p-6 sm:p-10 shadow-[0_24px_80px_rgba(0,0,0,0.9)] overflow-hidden mb-16">
-            <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#ef4444]/10 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#fbbf24]/10 blur-3xl" />
-
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 pb-8 mb-8 border-b border-white/10">
-              <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#fbbf24]/15 border border-[#fbbf24]/40 text-[#fbbf24] font-mono text-[10px] font-black uppercase tracking-[0.25em] mb-3">
-                  <Crown className="w-3.5 h-3.5" />
-                  <span>Founding Architects · Always Pinned</span>
-                </div>
-                <h2 className="font-['Outfit'] font-black uppercase text-2xl sm:text-4xl text-[#F4F1EA]">
-                  Developed By Sujal &amp; Jayaduran
-                </h2>
-                <p className="text-sm text-white/65 max-w-2xl mt-2 leading-relaxed">
-                  The founding duo who established Code Dynamos at CMR University, introduced structured coding culture on campus, and engineered the full-stack platform powering every competition, leaderboard, and community sprint.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 shrink-0">
-                <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 font-mono text-[10px] uppercase tracking-widest text-[#fbbf24] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Club Founders
-                </span>
-                <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 font-mono text-[10px] uppercase tracking-widest text-[#ef4444] flex items-center gap-1.5">
-                  <Terminal className="w-3.5 h-3.5" />
-                  Core Website
-                </span>
-                <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 font-mono text-[10px] uppercase tracking-widest text-emerald-400 flex items-center gap-1.5">
-                  <Code2 className="w-3.5 h-3.5" />
-                  Coding Culture
-                </span>
-              </div>
+          <div className="text-center mb-12">
+            <div className="font-mono text-[10px] uppercase tracking-[0.34em] text-[#fbbf24] mb-2">
+              CO-FOUNDERS &amp; PLATFORM DEVELOPERS
             </div>
+            <h2 className="font-['Outfit'] font-black uppercase text-3xl sm:text-4xl text-[#F4F1EA]">
+              Sujal &amp; Jayaduran
+            </h2>
+            <div className="h-[2px] w-20 bg-gradient-to-r from-transparent via-[#fbbf24] to-transparent mx-auto mt-3" />
+          </div>
 
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
-              {founders.map((f) => {
-                const initials = f.name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .join('')
-                  .slice(0, 2)
-                  .toUpperCase()
-                return (
-                  <motion.div
-                    key={f.id}
-                    initial={{ opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    onClick={() => setSelectedDev(f)}
-                    className="group rounded-2xl border border-[#ef4444]/35 hover:border-[#fbbf24]/75 bg-[#0a0c12]/90 p-5 sm:p-6 flex flex-col sm:flex-row gap-5 items-center sm:items-start cursor-pointer transition-all duration-300 shadow-xl"
-                  >
-                    <div className="w-32 h-36 sm:w-36 sm:h-44 rounded-xl overflow-hidden border border-white/15 bg-[#120b10] shrink-0">
-                      {f.image ? (
-                        <img
-                          src={f.image}
-                          alt={f.name}
-                          className="logo-color w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <span className="font-['Outfit'] text-4xl font-black text-[#fbbf24]/50">{initials}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0 text-center sm:text-left">
-                      <div className="inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.22em] text-[#fbbf24] mb-1">
-                        <Crown className="w-3 h-3" />
-                        <span>{f.year || 'Founding Era'}</span>
-                      </div>
-                      <h3 className="font-['Outfit'] font-black text-xl sm:text-2xl text-white uppercase tracking-wide group-hover:text-[#fbbf24] transition-colors">
-                        {f.name}
-                      </h3>
-                      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#ef4444] font-bold mt-0.5 mb-3">
-                        {f.role}
-                      </p>
-                      <p className="text-xs sm:text-sm text-white/65 leading-relaxed mb-4">{f.bio}</p>
-
-                      {f.highlights && f.highlights.length > 0 && (
-                        <ul className="space-y-1.5 text-left mb-4">
-                          {f.highlights.map((h, i) => (
-                            <li key={i} className="flex items-start gap-2 text-xs text-white/80">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[#fbbf24] shrink-0 mt-0.5" />
-                              <span>{h}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-
-                      <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-2">
-                        {f.githubUrl && (
-                          <a
-                            href={ensureAbsoluteUrl(f.githubUrl)}
-                            target="_blank"
-                            rel="noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="px-3 py-1.5 rounded-lg border border-white/15 bg-white/5 hover:border-white hover:bg-white hover:text-black font-mono text-[10px] font-bold uppercase tracking-wider transition-all inline-flex items-center gap-1"
-                          >
-                            GitHub <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
-                        {f.linkedinUrl && (
-                          <a
-                            href={ensureAbsoluteUrl(f.linkedinUrl)}
-                            target="_blank"
-                            rel="noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="px-3 py-1.5 rounded-lg border border-[#0a66c2]/45 bg-[#0a66c2]/15 hover:bg-[#0a66c2] text-white font-mono text-[10px] font-bold uppercase tracking-wider transition-all inline-flex items-center gap-1"
-                          >
-                            LinkedIn <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
-                        {f.instagramUrl && (
-                          <a
-                            href={ensureAbsoluteUrl(f.instagramUrl)}
-                            target="_blank"
-                            rel="noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="px-3 py-1.5 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 hover:bg-[#ef4444] text-white font-mono text-[10px] font-bold uppercase tracking-wider transition-all inline-flex items-center gap-1"
-                          >
-                            Instagram <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </motion.div>
-                )
-              })}
-            </div>
+          <div className="flex flex-wrap justify-center gap-8 sm:gap-10 mb-20">
+            {founders.map((f, idx) => (
+              <div key={f.id} className="w-full max-w-[390px]">
+                <DeveloperHudCard dev={f} idx={idx} large onSelect={setSelectedDev} />
+              </div>
+            ))}
           </div>
 
           {/* ══════════════════════════════════════════════════════════════════
               3. YEAR-WISE PLATFORM DEVELOPERS BELOW
           ══════════════════════════════════════════════════════════════════ */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 pt-8 border-t border-white/10">
             <div>
               <div className="font-mono text-[10px] uppercase tracking-[0.34em] text-[#ef4444] mb-2">
                 GENERATIONS OF BUILDERS
@@ -459,17 +411,14 @@ const DevelopersPage = () => {
           </div>
 
           {isLoading && liveDevelopers.length === 0 ? (
-            <div className="font-mono text-[10px] uppercase tracking-widest text-white/40 py-8">
+            <div className="font-mono text-[10px] uppercase tracking-widest text-white/40 py-8 text-center">
               Loading developers roster...
             </div>
           ) : groupedByYear.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-10 text-center">
-              <div className="font-mono text-xs uppercase tracking-widest text-[#fbbf24] mb-2">
-                2025-26 — Founding Cohort Active
+            <div className="rounded-2xl border border-white/10 bg-white/[0.02] py-12 px-6 text-center">
+              <div className="font-mono text-xs sm:text-sm uppercase tracking-[0.28em] text-[#fbbf24] font-bold">
+                Awaiting for Future Developers
               </div>
-              <p className="text-sm text-white/55 max-w-lg mx-auto">
-                Future developer cohorts added by Admins (e.g. 2026-27, 2027-28) will appear here grouped automatically by academic year.
-              </p>
             </div>
           ) : (
             <AnimatePresence mode="wait">

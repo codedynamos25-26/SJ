@@ -5,6 +5,7 @@ import { authenticate, adminOnly } from '../middleware/auth'
 import { cacheDel } from '../lib/cache'
 import { createAutoBackup, getLatestSnapshot } from '../lib/autoBackup'
 import { sortNewestFirst } from '../lib/sortByDate'
+import { ensureDevelopersTable } from './developers'
 import type { Event, Challenge, Project, GalleryPhoto } from '../types'
 
 const invalidateAppCaches = async () => {
@@ -905,48 +906,81 @@ router.delete('/announcements/:id', async (req, res): Promise<void> => {
 
 // ── Team CRUD ──────────────────────────────────────────────────────────────
 router.get('/team', async (_req, res) => {
-  res.json(await db.select().from(teamMembers))
+  try {
+    res.json(await db.select().from(teamMembers))
+  } catch (err) {
+    console.warn('Admin team fetch fallback:', (err as Error)?.message)
+    const fallback = await db.select({
+      id: teamMembers.id,
+      name: teamMembers.name,
+      role: teamMembers.role,
+      dept: teamMembers.dept,
+      instagramUrl: teamMembers.instagramUrl,
+      linkedinUrl: teamMembers.linkedinUrl,
+      tier: teamMembers.tier,
+      image: teamMembers.image,
+    }).from(teamMembers)
+    res.json(fallback.map((m) => ({ ...m, year: '2025-26' })))
+  }
 })
 
 router.post('/team', async (req, res): Promise<void> => {
-  const { name, role, dept, instagramUrl, linkedinUrl, tier, year, image } = req.body
-  if (!name || !role || !dept) { res.status(400).json({ error: 'name, role, dept are required' }); return }
-  const [member] = await db.insert(teamMembers).values({
-    id: `tm${Date.now()}`,
-    name,
-    role,
-    dept,
-    instagramUrl: instagramUrl ?? null,
-    linkedinUrl: linkedinUrl ?? null,
-    tier: tier ?? 'Core',
-    year: typeof year === 'string' && year.trim() ? year.trim() : '2025-26',
-    image: image ?? null,
-  }).returning()
-  await invalidateAppCaches()
-  res.status(201).json(member)
+  try {
+    await db.execute(sql`ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "year" text NOT NULL DEFAULT '2025-26';`).catch(() => {})
+    const { name, role, dept, instagramUrl, linkedinUrl, tier, year, image } = req.body
+    if (!name || !role || !dept) { res.status(400).json({ error: 'name, role, dept are required' }); return }
+    const [member] = await db.insert(teamMembers).values({
+      id: `tm${Date.now()}`,
+      name,
+      role,
+      dept,
+      instagramUrl: instagramUrl ?? null,
+      linkedinUrl: linkedinUrl ?? null,
+      tier: tier ?? 'Core',
+      year: typeof year === 'string' && year.trim() ? year.trim() : '2025-26',
+      image: image ?? null,
+    }).returning()
+    await invalidateAppCaches()
+    res.status(201).json(member)
+  } catch (err: any) {
+    console.error('Create team error:', err)
+    res.status(500).json({ error: err?.message || 'Failed to create team member' })
+  }
 })
 
 router.patch('/team/:id', async (req, res): Promise<void> => {
-  const fields = { ...req.body }
-  if (typeof fields.year === 'string') {
-    fields.year = fields.year.trim() || '2025-26'
+  try {
+    await db.execute(sql`ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "year" text NOT NULL DEFAULT '2025-26';`).catch(() => {})
+    const fields = { ...req.body }
+    if (typeof fields.year === 'string') {
+      fields.year = fields.year.trim() || '2025-26'
+    }
+    const [updated] = await db.update(teamMembers).set(fields).where(eq(teamMembers.id, req.params.id)).returning()
+    if (!updated) { res.status(404).json({ error: 'Team member not found' }); return }
+    await invalidateAppCaches()
+    res.json(updated)
+  } catch (err: any) {
+    console.error('Update team error:', err)
+    res.status(500).json({ error: err?.message || 'Failed to update team member' })
   }
-  const [updated] = await db.update(teamMembers).set(fields).where(eq(teamMembers.id, req.params.id)).returning()
-  if (!updated) { res.status(404).json({ error: 'Team member not found' }); return }
-  await invalidateAppCaches()
-  res.json(updated)
 })
 
 router.delete('/team/:id', async (req, res): Promise<void> => {
-  const [deleted] = await db.delete(teamMembers).where(eq(teamMembers.id, req.params.id)).returning()
-  if (!deleted) { res.status(404).json({ error: 'Team member not found' }); return }
-  await invalidateAppCaches()
-  res.json({ message: 'Deleted' })
+  try {
+    const [deleted] = await db.delete(teamMembers).where(eq(teamMembers.id, req.params.id)).returning()
+    if (!deleted) { res.status(404).json({ error: 'Team member not found' }); return }
+    await invalidateAppCaches()
+    res.json({ message: 'Deleted' })
+  } catch (err: any) {
+    console.error('Delete team error:', err)
+    res.status(500).json({ error: err?.message || 'Failed to delete team member' })
+  }
 })
 
 // ── Developers CRUD ────────────────────────────────────────────────────────
 router.get('/developers', async (_req, res) => {
   try {
+    await ensureDevelopersTable()
     res.json(await db.select().from(developers))
   } catch (err) {
     console.warn('Admin developers fetch error:', (err as Error)?.message)
@@ -955,54 +989,72 @@ router.get('/developers', async (_req, res) => {
 })
 
 router.post('/developers', async (req, res): Promise<void> => {
-  const { name, role, year, bio, highlights, githubUrl, linkedinUrl, instagramUrl, image, isFounder } = req.body
-  if (!name || !role) { res.status(400).json({ error: 'name and role are required' }); return }
-  const parsedHighlights = toLineArray(highlights)
-  const [dev] = await db.insert(developers).values({
-    name: String(name).trim(),
-    role: String(role).trim(),
-    year: typeof year === 'string' && year.trim() ? year.trim() : '2025-26',
-    bio: typeof bio === 'string' ? bio.trim() : '',
-    highlights: parsedHighlights,
-    githubUrl: githubUrl ? String(githubUrl).trim() : null,
-    linkedinUrl: linkedinUrl ? String(linkedinUrl).trim() : null,
-    instagramUrl: instagramUrl ? String(instagramUrl).trim() : null,
-    image: image ? String(image).trim() : null,
-    isFounder: Boolean(isFounder),
-  }).returning()
-  await invalidateAppCaches()
-  res.status(201).json(dev)
+  try {
+    await ensureDevelopersTable()
+    const { name, role, year, bio, highlights, githubUrl, linkedinUrl, instagramUrl, image, isFounder } = req.body
+    if (!name || !role) { res.status(400).json({ error: 'name and role are required' }); return }
+    const parsedHighlights = toLineArray(highlights)
+    const [dev] = await db.insert(developers).values({
+      name: String(name).trim(),
+      role: String(role).trim(),
+      year: typeof year === 'string' && year.trim() ? year.trim() : '2025-26',
+      bio: typeof bio === 'string' ? bio.trim() : '',
+      highlights: parsedHighlights,
+      githubUrl: githubUrl ? String(githubUrl).trim() : null,
+      linkedinUrl: linkedinUrl ? String(linkedinUrl).trim() : null,
+      instagramUrl: instagramUrl ? String(instagramUrl).trim() : null,
+      image: image ? String(image).trim() : null,
+      isFounder: Boolean(isFounder),
+    }).returning()
+    await invalidateAppCaches()
+    res.status(201).json(dev)
+  } catch (err: any) {
+    console.error('Create developer error:', err)
+    res.status(500).json({ error: err?.message || 'Failed to create developer' })
+  }
 })
 
 router.patch('/developers/:id', async (req, res): Promise<void> => {
-  const devId = Number(req.params.id)
-  if (!Number.isFinite(devId)) { res.status(400).json({ error: 'Invalid developer ID' }); return }
-  const { name, role, year, bio, highlights, githubUrl, linkedinUrl, instagramUrl, image, isFounder } = req.body
-  const fields: Partial<typeof developers.$inferInsert> = {}
-  if (typeof name === 'string') fields.name = name.trim()
-  if (typeof role === 'string') fields.role = role.trim()
-  if (typeof year === 'string') fields.year = year.trim() || '2025-26'
-  if (typeof bio === 'string') fields.bio = bio.trim()
-  if (highlights !== undefined) fields.highlights = toLineArray(highlights)
-  if (githubUrl !== undefined) fields.githubUrl = githubUrl ? String(githubUrl).trim() : null
-  if (linkedinUrl !== undefined) fields.linkedinUrl = linkedinUrl ? String(linkedinUrl).trim() : null
-  if (instagramUrl !== undefined) fields.instagramUrl = instagramUrl ? String(instagramUrl).trim() : null
-  if (image !== undefined) fields.image = image ? String(image).trim() : null
-  if (typeof isFounder === 'boolean') fields.isFounder = isFounder
+  try {
+    await ensureDevelopersTable()
+    const devId = Number(req.params.id)
+    if (!Number.isFinite(devId)) { res.status(400).json({ error: 'Invalid developer ID' }); return }
+    const { name, role, year, bio, highlights, githubUrl, linkedinUrl, instagramUrl, image, isFounder } = req.body
+    const fields: Partial<typeof developers.$inferInsert> = {}
+    if (typeof name === 'string') fields.name = name.trim()
+    if (typeof role === 'string') fields.role = role.trim()
+    if (typeof year === 'string') fields.year = year.trim() || '2025-26'
+    if (typeof bio === 'string') fields.bio = bio.trim()
+    if (highlights !== undefined) fields.highlights = toLineArray(highlights)
+    if (githubUrl !== undefined) fields.githubUrl = githubUrl ? String(githubUrl).trim() : null
+    if (linkedinUrl !== undefined) fields.linkedinUrl = linkedinUrl ? String(linkedinUrl).trim() : null
+    if (instagramUrl !== undefined) fields.instagramUrl = instagramUrl ? String(instagramUrl).trim() : null
+    if (image !== undefined) fields.image = image ? String(image).trim() : null
+    if (typeof isFounder === 'boolean') fields.isFounder = isFounder
 
-  const [updated] = await db.update(developers).set(fields).where(eq(developers.id, devId)).returning()
-  if (!updated) { res.status(404).json({ error: 'Developer not found' }); return }
-  await invalidateAppCaches()
-  res.json(updated)
+    const [updated] = await db.update(developers).set(fields).where(eq(developers.id, devId)).returning()
+    if (!updated) { res.status(404).json({ error: 'Developer not found' }); return }
+    await invalidateAppCaches()
+    res.json(updated)
+  } catch (err: any) {
+    console.error('Update developer error:', err)
+    res.status(500).json({ error: err?.message || 'Failed to update developer' })
+  }
 })
 
 router.delete('/developers/:id', async (req, res): Promise<void> => {
-  const devId = Number(req.params.id)
-  if (!Number.isFinite(devId)) { res.status(400).json({ error: 'Invalid developer ID' }); return }
-  const [deleted] = await db.delete(developers).where(eq(developers.id, devId)).returning()
-  if (!deleted) { res.status(404).json({ error: 'Developer not found' }); return }
-  await invalidateAppCaches()
-  res.json({ message: 'Deleted' })
+  try {
+    await ensureDevelopersTable()
+    const devId = Number(req.params.id)
+    if (!Number.isFinite(devId)) { res.status(400).json({ error: 'Invalid developer ID' }); return }
+    const [deleted] = await db.delete(developers).where(eq(developers.id, devId)).returning()
+    if (!deleted) { res.status(404).json({ error: 'Developer not found' }); return }
+    await invalidateAppCaches()
+    res.json({ message: 'Deleted' })
+  } catch (err: any) {
+    console.error('Delete developer error:', err)
+    res.status(500).json({ error: err?.message || 'Failed to delete developer' })
+  }
 })
 
 // ── Events CRUD ────────────────────────────────────────────────────────────

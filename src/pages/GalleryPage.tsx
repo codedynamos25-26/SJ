@@ -681,7 +681,7 @@ const GalleryPage = () => {
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[82] flex justify-center">
           <motion.div
             initial={{ y: '42vh', scale: 1.45, opacity: 1 }}
-            animate={{ y: '1.25rem', scale: 0.92, opacity: 1 }}
+            animate={{ y: '2.95rem', scale: 0.9, opacity: 1 }}
             transition={{ duration: 1.15, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
             className="text-center origin-top"
           >

@@ -425,7 +425,12 @@ const AdminDashboard = () => {
       queryClient.invalidateQueries({ queryKey: ['developers'], refetchType: 'none' })
       setDevModal({ open: false, data: blankDeveloper(), editing: false })
     },
-    onError: (err: any) => alert(err.response?.data?.error || 'Failed to add developer'),
+    onError: (err: any) => {
+      const msg = err.response?.status === 404
+        ? 'Backend server does not have /admin/developers deployed yet (404). Deploy latest commit on Render or restart updated backend.'
+        : err.response?.data?.error || err.message || 'Failed to add developer'
+      alert(msg)
+    },
   })
   const updateDevMutation = useMutation({
     mutationFn: (data: Partial<Developer>) => api.patch(`/admin/developers/${data.id}`, data),
@@ -434,7 +439,12 @@ const AdminDashboard = () => {
       queryClient.invalidateQueries({ queryKey: ['developers'], refetchType: 'none' })
       setDevModal({ open: false, data: blankDeveloper(), editing: false })
     },
-    onError: (err: any) => alert(err.response?.data?.error || 'Failed to update developer'),
+    onError: (err: any) => {
+      const msg = err.response?.status === 404
+        ? 'Backend server does not have /admin/developers deployed yet (404). Deploy latest commit on Render or restart updated backend.'
+        : err.response?.data?.error || err.message || 'Failed to update developer'
+      alert(msg)
+    },
   })
   const deleteDevMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/developers/${id}`),
@@ -1735,7 +1745,7 @@ const AdminDashboard = () => {
                   rows={3}
                   placeholder="Built UI architecture&#10;Maintained backend APIs"
                   value={Array.isArray(devModal.data.highlights) ? devModal.data.highlights.join('\n') : (devModal.data.highlights ?? '')}
-                  onChange={(e) => setDevModal(s => ({ ...s, data: { ...s.data, highlights: toLineList(e.target.value) } }))}
+                  onChange={(e) => setDevModal(s => ({ ...s, data: { ...s.data, highlights: e.target.value as unknown as string[] } }))}
                   className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none"
                 />
               </div>
@@ -1784,7 +1794,16 @@ const AdminDashboard = () => {
               </button>
               <button
                 onClick={() => {
-                  const sanitized = { ...devModal.data }
+                  if (!devModal.data.name?.trim() || !devModal.data.role?.trim()) {
+                    alert('Developer Name and Role are required.')
+                    return
+                  }
+                  const sanitized = {
+                    ...devModal.data,
+                    name: devModal.data.name.trim(),
+                    role: devModal.data.role.trim(),
+                    highlights: toLineList(devModal.data.highlights),
+                  }
                   devModal.editing ? updateDevMutation.mutate(sanitized) : createDevMutation.mutate(sanitized)
                 }}
                 disabled={createDevMutation.isPending || updateDevMutation.isPending}

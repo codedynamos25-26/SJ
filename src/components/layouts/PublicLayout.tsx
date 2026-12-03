@@ -94,13 +94,48 @@ const PublicLayout = ({
 
   return (
     <div className="bg-[#0A0A0A] text-white min-h-screen font-headline overflow-x-clip">
-      {/* Floating Corner Chrome Only — No Top Menubar */}
+      {/* Persistent Top Notification Ticker + Floating Corner Chrome */}
       <header
         className={`fixed top-0 left-0 right-0 z-[80] pointer-events-none transition-transform duration-300 ease-in-out ${
           headerVisible ? 'translate-y-0' : '-translate-y-full'
         }`}
       >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 pt-4 sm:pt-5 flex justify-between items-center gap-2 sm:gap-4">
+        {/* Continuous Scrolling Top Announcement / Notification Bar */}
+        <div className="w-full bg-[#050505]/95 backdrop-blur-md border-b border-white/10 py-1.5 overflow-hidden relative pointer-events-auto shadow-[0_4px_24px_rgba(0,0,0,0.65)]">
+          <div className="ticker-scroll flex items-center">
+            {[0, 1].map((i) => {
+              const tickerItems =
+                announcements.length > 0
+                  ? announcements
+                  : [
+                      {
+                        id: 'default-ticker',
+                        text: '📢 CODE DYNAMOS • CMR UNIVERSITY • WEEKLY CHALLENGES, WORKSHOPS & LIVE LEADERBOARD ACTIVE',
+                        active: true,
+                      },
+                    ]
+              return (
+                <span
+                  key={i}
+                  className="font-['Space_Grotesk'] text-[10.5px] sm:text-[11px] font-black uppercase tracking-[0.16em] text-primary whitespace-nowrap px-10 sm:px-16 flex items-center gap-4"
+                >
+                  {tickerItems.map((a, idx) => (
+                    <span key={`${i}-${a.id}`} className="flex items-center gap-4">
+                      <span className="text-[#fbbf24] drop-shadow-[0_0_8px_rgba(251,191,36,0.4)]">
+                        {a.text}
+                      </span>
+                      {idx < tickerItems.length - 1 && (
+                        <span className="text-white/30 select-none font-sans">//</span>
+                      )}
+                    </span>
+                  ))}
+                </span>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 pt-2.5 sm:pt-3.5 flex justify-between items-center gap-2 sm:gap-4">
           {/* Top-Left Club Logo (same position, no menubar wrapper) */}
           <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 pointer-events-auto">
             <Link
