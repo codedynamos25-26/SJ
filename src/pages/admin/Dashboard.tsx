@@ -124,6 +124,7 @@ const AdminDashboard = () => {
   const [devSource, setDevSource] = useState<'team' | 'external'>('team')
   const [selectedTeamId, setSelectedTeamId] = useState<string>('')
   const [deleteConfirm, setDeleteConfirm] = useState<{ type: 'member' | 'event' | 'challenge' | 'photo' | 'project' | 'team' | 'developer'; id: string } | null>(null)
+  const [roleConfirm, setRoleConfirm] = useState<{ id: string; name: string; nextRole: 'admin' | 'member' } | null>(null)
   const [participantsModal, setParticipantsModal] = useState<{ open: boolean; type: 'event' | 'challenge'; id: string; title: string } | null>(null)
 
   const handleLogout = () => { logout(); navigate('/login') }
@@ -665,7 +666,7 @@ const AdminDashboard = () => {
                               {m.role}
                             </span>
                             <button
-                              onClick={() => roleMutation.mutate({ id: m.id, role: m.role === 'admin' ? 'member' : 'admin' })}
+                              onClick={() => setRoleConfirm({ id: m.id, name: m.name, nextRole: m.role === 'admin' ? 'member' : 'admin' })}
                               className="text-[9px] font-mono px-2 py-1 border border-outline-variant/30 text-on-surface-variant hover:border-primary hover:text-primary transition-colors uppercase"
                             >
                               {m.role === 'admin' ? 'Demote' : 'Promote'}
@@ -1012,6 +1013,43 @@ const AdminDashboard = () => {
                 className="px-4 py-2 text-xs font-mono uppercase bg-error text-white hover:brightness-110 disabled:opacity-50 font-black transition-colors"
               >
                 Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── ROLE PROMOTE / DEMOTE CONFIRM ── */}
+      {roleConfirm && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-center justify-center p-6">
+          <div className="bg-[#151c24] border border-primary/30 w-full max-w-sm p-8 shadow-2xl">
+            <div className="flex items-center gap-3 mb-4">
+              <span className="material-symbols-outlined text-primary text-2xl">admin_panel_settings</span>
+              <h3 className="font-mono font-black uppercase text-sm text-primary">
+                Confirm {roleConfirm.nextRole === 'admin' ? 'Promote' : 'Demote'}
+              </h3>
+            </div>
+            <p className="text-sm text-on-surface-variant font-body mb-6">
+              Are you sure you want to {roleConfirm.nextRole === 'admin' ? 'promote' : 'demote'}{' '}
+              <span className="text-white font-bold">{roleConfirm.name}</span> to{' '}
+              <span className="text-primary font-mono uppercase">{roleConfirm.nextRole}</span>?
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setRoleConfirm(null)}
+                className="px-4 py-2 text-xs font-mono uppercase text-on-surface-variant hover:text-white border border-outline-variant/30 hover:border-white/30 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  roleMutation.mutate({ id: roleConfirm.id, role: roleConfirm.nextRole })
+                  setRoleConfirm(null)
+                }}
+                disabled={roleMutation.isPending}
+                className="px-4 py-2 text-xs font-mono uppercase bg-primary text-on-primary hover:bg-white disabled:opacity-50 font-black transition-colors"
+              >
+                Confirm
               </button>
             </div>
           </div>
@@ -1861,14 +1899,6 @@ const AdminDashboard = () => {
                   )}
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-xs font-mono text-on-surface-variant cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={Boolean(devModal.data.isFounder)}
-                  onChange={(e) => setDevModal(s => ({ ...s, data: { ...s.data, isFounder: e.target.checked } }))}
-                />
-                Pin as Founding Developer (Always Top)
-              </label>
             </div>
             <div className="p-6 border-t border-outline-variant/10 flex gap-3 justify-end bg-[#192028]">
               <button onClick={() => setDevModal({ open: false, data: blankDeveloper(), editing: false })} className="px-4 py-2 text-xs font-mono uppercase text-on-surface-variant hover:text-white border border-outline-variant/30 hover:border-white/30 transition-colors">
@@ -2074,6 +2104,7 @@ interface Ann { id: string; text: string; active: boolean }
 function AnnouncementsTab() {
   const queryClient = useQueryClient()
   const [newText, setNewText] = useState('')
+  const [deleteAnnId, setDeleteAnnId] = useState<string | null>(null)
 
   const { data: anns = [] } = useQuery<Ann[]>({ queryKey: ['admin-announcements'], queryFn: () => api.get('/admin/announcements').then(r => r.data) })
 
@@ -2148,13 +2179,45 @@ function AnnouncementsTab() {
                 </button>
                 <span className={`text-sm font-body truncate ${a.active ? 'text-white' : 'text-on-surface-variant line-through opacity-50'}`}>{a.text}</span>
               </div>
-              <button onClick={() => deleteMut.mutate(a.id)} className="text-on-surface-variant hover:text-error transition-colors shrink-0">
+              <button onClick={() => setDeleteAnnId(a.id)} className="text-on-surface-variant hover:text-error transition-colors shrink-0">
                 <span className="material-symbols-outlined text-lg">delete</span>
               </button>
             </div>
           ))
         )}
       </div>
+
+      {deleteAnnId && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-center justify-center p-6">
+          <div className="bg-[#151c24] border border-error/20 w-full max-w-sm p-8 shadow-2xl">
+            <div className="flex items-center gap-3 mb-4">
+              <span className="material-symbols-outlined text-error text-2xl">warning</span>
+              <h3 className="font-mono font-black uppercase text-sm text-error">Confirm Delete</h3>
+            </div>
+            <p className="text-sm text-on-surface-variant font-body mb-6">
+              This will permanently delete this announcement. This action cannot be undone.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setDeleteAnnId(null)}
+                className="px-4 py-2 text-xs font-mono uppercase text-on-surface-variant hover:text-white border border-outline-variant/30 hover:border-white/30 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  deleteMut.mutate(deleteAnnId)
+                  setDeleteAnnId(null)
+                }}
+                disabled={deleteMut.isPending}
+                className="px-4 py-2 text-xs font-mono uppercase bg-error text-white hover:brightness-110 disabled:opacity-50 font-black transition-colors"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
