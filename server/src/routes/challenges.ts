@@ -83,6 +83,7 @@ router.get('/', optionalAuth, async (req, res) => {
 
 // GET /api/challenges/:id — enriched with enrolledByMe
 router.get('/:id', optionalAuth, async (req, res): Promise<void> => {
+  try {
   let row:
     | {
         id: string
@@ -174,6 +175,10 @@ router.get('/:id', optionalAuth, async (req, res): Promise<void> => {
   }
 
   res.json({ ...challenge, enrolledByMe, winners })
+  } catch (err) {
+    console.error('Challenge detail error:', err)
+    res.status(500).json({ error: 'Failed to fetch challenge detail' })
+  }
 })
 
 // POST /api/challenges/:id/enroll

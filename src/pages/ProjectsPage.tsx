@@ -86,7 +86,7 @@ const ProjectsPage = () => {
     retry: false,
     queryFn: () =>
       api
-        .get<Project[]>('/projects', { timeout: 1500 })
+        .get<Project[]>('/projects', { timeout: 10000 })
         .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_PROJECTS))
         .catch(() => DEMO_PROJECTS),
   })

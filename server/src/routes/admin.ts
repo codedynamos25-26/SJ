@@ -794,12 +794,14 @@ router.patch('/members/:id/xp', async (req, res): Promise<void> => {
   if (xp == null || typeof xp !== 'number') { res.status(400).json({ error: 'xp must be a number' }); return }
   const [updated] = await db.update(users).set({ xp }).where(eq(users.id, req.params.id)).returning()
   if (!updated) { res.status(404).json({ error: 'User not found' }); return }
+  await invalidateAppCaches()
   res.json({ id: updated.id, xp: updated.xp })
 })
 
 router.delete('/members/:id', async (req, res): Promise<void> => {
   const [deleted] = await db.delete(users).where(eq(users.id, req.params.id)).returning()
   if (!deleted) { res.status(404).json({ error: 'User not found' }); return }
+  await invalidateAppCaches()
   res.json({ message: 'Deleted' })
 })
 
@@ -920,12 +922,14 @@ router.patch('/events/:id', async (req, res): Promise<void> => {
 
   const [updated] = await db.update(events).set(fields).where(eq(events.id, req.params.id)).returning()
   if (!updated) { res.status(404).json({ error: 'Event not found' }); return }
+  await invalidateAppCaches()
   res.json(updated)
 })
 
 router.delete('/events/:id', async (req, res): Promise<void> => {
   const [deleted] = await db.delete(events).where(eq(events.id, req.params.id)).returning()
   if (!deleted) { res.status(404).json({ error: 'Event not found' }); return }
+  await invalidateAppCaches()
   res.json({ message: 'Deleted' })
 })
 
@@ -1059,12 +1063,14 @@ router.patch('/challenges/:id', async (req, res): Promise<void> => {
     if (updated) updated = { ...updated, requirements: [], timeline: [], prizes: [] }
   }
   if (!updated) { res.status(404).json({ error: 'Challenge not found' }); return }
+  await invalidateAppCaches()
   res.json(updated)
 })
 
 router.delete('/challenges/:id', async (req, res): Promise<void> => {
   const [deleted] = await db.delete(challenges).where(eq(challenges.id, req.params.id)).returning()
   if (!deleted) { res.status(404).json({ error: 'Challenge not found' }); return }
+  await invalidateAppCaches()
   res.json({ message: 'Deleted' })
 })
 
@@ -1135,12 +1141,14 @@ router.patch('/gallery/:id', async (req, res): Promise<void> => {
 
   const [updated] = await db.update(gallery).set(fields).where(eq(gallery.id, req.params.id)).returning()
   if (!updated) { res.status(404).json({ error: 'Photo not found' }); return }
+  await invalidateAppCaches()
   res.json(updated)
 })
 
 router.delete('/gallery/:id', async (req, res): Promise<void> => {
   const [deleted] = await db.delete(gallery).where(eq(gallery.id, req.params.id)).returning()
   if (!deleted) { res.status(404).json({ error: 'Photo not found' }); return }
+  await invalidateAppCaches()
   res.json({ message: 'Deleted' })
 })
 
@@ -1206,12 +1214,14 @@ router.patch('/projects/:id', async (req, res): Promise<void> => {
 
   const [updated] = await db.update(projects).set(body).where(eq(projects.id, req.params.id)).returning()
   if (!updated) { res.status(404).json({ error: 'Project not found' }); return }
+  await invalidateAppCaches()
   res.json(updated)
 })
 
 router.delete('/projects/:id', async (req, res): Promise<void> => {
   const [deleted] = await db.delete(projects).where(eq(projects.id, req.params.id)).returning()
   if (!deleted) { res.status(404).json({ error: 'Project not found' }); return }
+  await invalidateAppCaches()
   res.json({ message: 'Deleted' })
 })
 
@@ -1238,6 +1248,7 @@ router.post('/challenges/:id/winners', async (req, res): Promise<void> => {
         .where(eq(users.id, w.userId))
     }
   }
+  await invalidateAppCaches()
   res.json({ message: 'Winners assigned and XP awarded' })
 })
 
@@ -1263,6 +1274,7 @@ router.post('/events/:id/winners', async (req, res): Promise<void> => {
         .where(eq(users.id, w.userId))
     }
   }
+  await invalidateAppCaches()
   res.json({ message: 'Event winners assigned and XP awarded' })
 })
 
@@ -1291,6 +1303,7 @@ router.post('/challenges/verify', async (req, res): Promise<void> => {
     .set({ completions: sql`${challenges.completions} + 1` })
     .where(eq(challenges.id, challengeId))
 
+  await invalidateAppCaches()
   res.json({ message: 'Challenge verified and XP awarded' })
 })
 

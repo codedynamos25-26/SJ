@@ -44,7 +44,7 @@ router.post('/login', authRateLimiter, async (req, res): Promise<void> => {
     return
   }
 
-  const [user] = await db.select().from(users).where(eq(users.email, email.toLowerCase()))
+  const [user] = await db.select().from(users).where(eq(users.email, email.toLowerCase().trim()))
   if (!user || !user.passwordHash) {
     res.status(401).json({ error: 'Invalid credentials' })
     return
@@ -134,7 +134,7 @@ router.get('/me', authenticate, async (req, res): Promise<void> => {
   
   const leetcodeScore = Math.floor((user.leetcodeSolved ?? 0) * 0.4 + (user.leetcodeRating ?? 0) * 0.6)
   
-  res.json({ id: user.id, email: user.email, name: user.name, role: user.role, xp: user.xp + leetcodeScore, rank: user.rank, usn: user.usn, department: user.department, year: user.year, githubUrl: user.githubUrl, leetcodeProfile: user.leetcodeProfile, leetcodeSolved: user.leetcodeSolved, track: user.track, createdAt: user.createdAt })
+  res.json({ id: user.id, email: user.email, name: user.name, role: user.role, xp: user.xp + leetcodeScore, rank: user.rank, usn: user.usn, department: user.department, year: user.year, semester: user.semester, githubUrl: user.githubUrl, leetcodeProfile: user.leetcodeProfile, leetcodeSolved: user.leetcodeSolved, track: user.track, createdAt: user.createdAt })
 })
 
 

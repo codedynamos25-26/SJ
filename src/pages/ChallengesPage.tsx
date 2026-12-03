@@ -90,7 +90,7 @@ const DEMO_CHALLENGES: Challenge[] = [
 
 const fetchChallenges = () =>
   api
-    .get<Challenge[]>('/challenges', { timeout: 1500 })
+    .get<Challenge[]>('/challenges', { timeout: 10000 })
     .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_CHALLENGES))
     .catch(() => DEMO_CHALLENGES)
 

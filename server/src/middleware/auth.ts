@@ -44,7 +44,7 @@ export const optionalAuth = (req: Request, _res: Response, next: NextFunction): 
   
   if (token) {
     try {
-      const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload
+      const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }) as JwtPayload
       req.user = decoded
     } catch {
       // ignore invalid token — just proceed without user

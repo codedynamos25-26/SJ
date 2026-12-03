@@ -262,7 +262,7 @@ const TeamPage = () => {
     retry: false,
     queryFn: () =>
       api
-        .get<TeamMember[]>('/team', { timeout: 1500 })
+        .get<TeamMember[]>('/team', { timeout: 10000 })
         .then((r) => r.data)
         .catch(() => []),
   })

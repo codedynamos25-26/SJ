@@ -90,7 +90,7 @@ const HomePage = () => {
     retry: false,
     queryFn: () =>
       api
-        .get<HomeStats>('/stats/home', { timeout: 1500 })
+        .get<HomeStats>('/stats/home', { timeout: 10000 })
         .then((r) => r.data)
         .catch(() => ({
           totalUsers: 240,
@@ -105,7 +105,7 @@ const HomePage = () => {
     retry: false,
     queryFn: () =>
       api
-        .get<Challenge[]>('/challenges', { timeout: 1500 })
+        .get<Challenge[]>('/challenges', { timeout: 10000 })
         .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_SPRINTS))
         .catch(() => DEMO_SPRINTS),
   })

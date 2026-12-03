@@ -221,7 +221,7 @@ const GalleryPage = () => {
     retry: false,
     queryFn: () =>
       api
-        .get<GalleryPhoto[]>('/gallery', { timeout: 1500 })
+        .get<GalleryPhoto[]>('/gallery', { timeout: 10000 })
         .then((r) => r.data)
         .catch(() => []),
   })

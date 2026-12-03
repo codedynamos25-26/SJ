@@ -1,13 +1,25 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
 import { api } from '../lib/api'
+import { useAuth } from '../context/AuthContext'
 import logoImg from '../assets/logo.jpeg'
 import { motion, AnimatePresence } from 'framer-motion'
 
 export default function UnifiedAuth() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const { user } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  const fromPath = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname
+
+  useEffect(() => {
+    if (user) {
+      navigate(user.role === 'admin' ? '/admin' : (fromPath || '/dashboard'), { replace: true })
+    }
+  }, [user, fromPath, navigate])
 
   const handleGoogleSuccess = async (credentialResponse: any) => {
     setError('')
@@ -26,9 +38,10 @@ export default function UnifiedAuth() {
         if (res.data.token) {
           localStorage.setItem('cd_token', res.data.token)
         }
-        // Log user in successfully and redirect to dashboard
+        // Log user in successfully and redirect to intended destination
         localStorage.setItem('cd_user', JSON.stringify(res.data.user))
-        window.location.href = res.data.user.role === 'admin' ? '/admin' : '/dashboard'
+        window.location.href =
+          res.data.user.role === 'admin' ? '/admin' : (fromPath || '/dashboard')
       }
     } catch (err: any) {
       console.error(err)
@@ -109,14 +122,14 @@ export default function UnifiedAuth() {
                   </div>
                 ) : (
                   <div className="w-full flex flex-col items-center gap-4">
-                    <div className="flex justify-center scale-110 hover:scale-105 transition-all">
+                    <div className="flex justify-center max-w-full overflow-hidden">
                       <GoogleLogin
                         onSuccess={handleGoogleSuccess}
                         onError={() => setError('Google Sign-In was cancelled or failed.')}
                         theme="filled_black"
                         size="large"
                         shape="pill"
-                        width="280px"
+                        width="260px"
                       />
                     </div>
                     <Link

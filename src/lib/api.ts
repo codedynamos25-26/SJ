@@ -26,18 +26,26 @@ api.interceptors.request.use((config) => {
 })
 
 // On 401, clear stored credentials and redirect to login
-// BUT skip this for auth endpoints themselves (login/signup/me) so their
-// error messages can reach the component catch blocks without a hard redirect loop
+// BUT skip this for auth endpoints themselves so error messages reach the UI without a hard redirect loop
 api.interceptors.response.use(
   (res) => res,
   (err) => {
     const url: string = err.config?.url ?? ''
-    const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/signup') || url.includes('/auth/me')
-    
+    const isAuthEndpoint =
+      url.includes('/auth/login') ||
+      url.includes('/auth/signup') ||
+      url.includes('/auth/google') ||
+      url.includes('/auth/forgot-password') ||
+      url.includes('/auth/reset-password') ||
+      url.includes('/auth/me')
+
+    const authPages = ['/login', '/signup', '/admin-login', '/auth/google', '/forgot-password', '/reset-password']
+    const onAuthPage = authPages.includes(window.location.pathname)
+
     if (err.response?.status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('cd_user')
       localStorage.removeItem('cd_token')
-      if (window.location.pathname !== '/login' && window.location.pathname !== '/signup') {
+      if (!onAuthPage) {
         window.location.href = '/login'
       }
     }

@@ -54,7 +54,7 @@ const LeaderboardPage = () => {
     retry: false,
     queryFn: () =>
       api
-        .get<LeaderEntry[]>('/leaderboard', { timeout: 1500 })
+        .get<LeaderEntry[]>('/leaderboard', { timeout: 10000 })
         .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_LEADERBOARD))
         .catch(() => DEMO_LEADERBOARD),
     refetchInterval: 30000,

@@ -97,7 +97,7 @@ const DEMO_EVENTS: Event[] = [
 
 const fetchEvents = () =>
   api
-    .get<Event[]>('/events', { timeout: 1500 })
+    .get<Event[]>('/events', { timeout: 10000 })
     .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_EVENTS))
     .catch(() => DEMO_EVENTS)
 

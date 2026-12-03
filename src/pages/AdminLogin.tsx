@@ -1,16 +1,22 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import logoImg from '../assets/logo.jpeg'
 import { motion } from 'framer-motion'
 
 export default function AdminLogin() {
-  const { login, isLoading } = useAuth()
+  const { login, isLoading, user } = useAuth()
   const navigate = useNavigate()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (user?.role === 'admin') {
+      navigate('/admin', { replace: true })
+    }
+  }, [user, navigate])
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -42,8 +48,8 @@ export default function AdminLogin() {
         <div className="absolute bottom-1/4 -left-1/4 w-[50%] h-[50%] bg-[#ffb4ab]/5 rounded-full blur-[150px]" />
       </div>
 
-      <main className="relative z-10 w-full max-w-lg px-6">
-        <div className="bg-[#0D0D0D]/80 backdrop-blur-2xl border border-red-500/10 rounded-3xl p-8 md:p-12 shadow-2xl relative overflow-hidden">
+      <main className="relative z-10 w-full max-w-lg px-4 sm:px-6">
+        <div className="bg-[#0D0D0D]/80 backdrop-blur-2xl border border-red-500/10 rounded-3xl p-6 sm:p-8 md:p-12 shadow-2xl relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-[#ffb4ab]/40 to-transparent" />
           <div className="scanline opacity-20 pointer-events-none" />
 
@@ -57,7 +63,7 @@ export default function AdminLogin() {
                 className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500" 
               />
             </div>
-            <h1 className="font-headline font-black text-4xl tracking-tighter text-white uppercase italic">
+            <h1 className="font-headline font-black text-3xl sm:text-4xl tracking-tighter text-white uppercase italic">
               Admin Terminal
             </h1>
             <p className="font-mono text-[#ffb4ab] text-[10px] mt-2 tracking-[0.3em] uppercase">
