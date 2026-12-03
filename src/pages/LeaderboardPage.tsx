@@ -39,7 +39,12 @@ const LeaderboardPage = () => {
 
   const { data: entries = [], isLoading } = useQuery<LeaderEntry[]>({
     queryKey: ['leaderboard'],
-    queryFn: () => api.get('/leaderboard').then(r => r.data),
+    retry: false,
+    queryFn: () =>
+      api
+        .get('/leaderboard', { timeout: 1500 })
+        .then((r) => r.data)
+        .catch(() => []),
     refetchInterval: 30000,
   })
 
@@ -78,32 +83,32 @@ const LeaderboardPage = () => {
   return (
     <PublicLayout>
       {/* Header */}
-      <section className="py-12 px-8 bg-[#0A0A0A] border-b border-white/5 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_-20%,_rgba(211,239,87,0.05)_0%,_transparent_50%)]" />
+      <section className="py-12 px-6 md:px-10 bg-[#07090d] border-b border-white/10 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_-20%,_rgba(220,38,38,0.14)_0%,_transparent_55%)]" />
         <div className="max-w-[1440px] mx-auto relative z-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
             <div>
-              <div className={`text-[11px] font-black tracking-[0.5em] uppercase mb-4 font-['Space_Mono'] flex items-center gap-2 transition-colors ${view === 'club' ? 'text-primary' : 'text-orange-400'}`}>
-                <span className={`w-2 h-2 rounded-full animate-pulse transition-colors ${view === 'club' ? 'bg-primary' : 'bg-orange-500'}`} />
-                PERFORMANCE_OF_DYNAMITES
+              <div className={`text-[10.5px] font-black tracking-[0.42em] uppercase mb-3 font-['Space_Mono'] flex items-center gap-2 transition-colors ${view === 'club' ? 'text-[#fbbf24]' : 'text-[#ef4444]'}`}>
+                <span className={`w-2 h-2 rounded-full animate-pulse transition-colors ${view === 'club' ? 'bg-[#fbbf24]' : 'bg-[#ef4444]'}`} />
+                PERFORMANCE OF DYNAMITES
               </div>
-              <h1 className="text-6xl md:text-7xl font-black italic uppercase tracking-tighter mb-4 font-['Orbitron']">
-                {view === 'club' ? 'Elite' : 'LeetCode'}
+              <h1 className="text-5xl md:text-7xl font-black uppercase tracking-tight mb-4 font-['Montserrat'] text-[#F4F1EA]">
+                {view === 'club' ? 'Elite Ranks' : 'LeetCode'}
               </h1>
-              <div className={`h-1.5 w-32 bg-gradient-to-r transition-all duration-500 ${view === 'club' ? 'from-primary' : 'from-orange-500'} via-secondary to-transparent`} />
+              <div className={`h-1 w-32 bg-gradient-to-r transition-all duration-500 ${view === 'club' ? 'from-[#fbbf24] via-[#dc2626]' : 'from-[#ef4444] via-[#fbbf24]'} to-transparent`} />
             </div>
 
             {/* View Toggles */}
-            <div className="flex p-1 bg-white/5 rounded-2xl border border-white/10 backdrop-blur-xl">
+            <div className="flex p-1 bg-white/5 rounded-full border border-white/15 backdrop-blur-xl">
               <button
                 onClick={() => setView('club')}
-                className={`px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${view === 'club' ? 'bg-primary text-black shadow-[0_0_20px_rgba(211,239,87,0.3)]' : 'text-white/40 hover:text-white'}`}
+                className={`px-7 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${view === 'club' ? 'bg-[#fbbf24] text-[#07090d] shadow-[0_0_20px_rgba(251,191,36,0.35)]' : 'text-white/50 hover:text-white'}`}
               >
                 Club XP
               </button>
               <button
                 onClick={() => setView('leetcode')}
-                className={`px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${view === 'leetcode' ? 'bg-orange-500 text-white shadow-[0_0_20px_rgba(249,115,22,0.3)]' : 'text-white/40 hover:text-white'}`}
+                className={`px-7 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${view === 'leetcode' ? 'bg-[#dc2626] text-white shadow-[0_0_20px_rgba(220,38,38,0.35)]' : 'text-white/50 hover:text-white'}`}
               >
                 LeetCode
               </button>
@@ -112,8 +117,8 @@ const LeaderboardPage = () => {
         </div>
       </section>
 
-      {/* Global Search & Filters */}
-      <section className="sticky top-[72px] z-30 bg-[#0A0A0A]/80 backdrop-blur-xl border-b border-white/5 py-4 px-8">
+      {/* Global Search & Floating Filter Bar */}
+      <section className="sticky top-3 z-30 mx-4 md:mx-10 mt-4 rounded-2xl bg-[#0b0f17]/92 backdrop-blur-xl border border-white/10 py-3.5 px-5 shadow-2xl">
         <div className="max-w-[1440px] mx-auto flex flex-col gap-3">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1 group">

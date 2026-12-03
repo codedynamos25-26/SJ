@@ -1,10 +1,42 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
+import { ArrowDown, ExternalLink, Shield, Sparkles, UserCheck, X } from 'lucide-react'
 import { api } from '../lib/api'
 import PublicLayout from '../components/layouts/PublicLayout'
+import teamBanner from '../assets/team-leadership.jpg'
 
-interface TeamMember { id: string; name: string; role: string; dept: string; tier: string; image?: string; instagramUrl?: string; linkedinUrl?: string }
+interface TeamMember {
+  id: string
+  name: string
+  role: string
+  dept: string
+  tier: string
+  image?: string
+  instagramUrl?: string
+  linkedinUrl?: string
+}
+
+const FALLBACK_TEAM: TeamMember[] = [
+  { id: 'f1', name: 'Dr. G. Sharmila', role: 'Faculty Coordinator', dept: 'Computer Science & Engineering', tier: 'Faculty' },
+  { id: 'c1', name: 'Sujal Jondhale', role: 'Co-Founder & Lead Architect', dept: 'CSE • 2025 Batch', tier: 'Core' },
+  { id: 'c2', name: 'Jayaduran T', role: 'Co-Founder & Systems Lead', dept: 'CSE • 2025 Batch', tier: 'Core' },
+  { id: 's1', name: 'Sai Niranjanaa D', role: 'Student Coordinator', dept: 'CSE • Operations', tier: 'Student Coordinators' },
+  { id: 't1', name: 'Abhishek C K', role: 'Technical & Algorithms Lead', dept: 'CSE • Competitive', tier: 'Technical' },
+  { id: 't2', name: 'Sidhant Saswat', role: 'Full-Stack & Arena Lead', dept: 'CSE • Engineering', tier: 'Technical' },
+  { id: 'm1', name: 'Kavin', role: 'Community & Growth Lead', dept: 'Marketing & Outreach', tier: 'Marketing' },
+  { id: 'cr1', name: 'Dikshith', role: 'Design & Media Lead', dept: 'Creative Studio', tier: 'Creative' },
+]
+
+const TIER_PALETTE: Record<string, { color: string; pill: string; bar: string }> = {
+  Faculty: { color: '#fbbf24', pill: 'border-amber-400/40 bg-amber-400/10 text-amber-300', bar: 'from-amber-400 to-amber-600' },
+  'Student Coordinators': { color: '#F4F1EA', pill: 'border-white/35 bg-white/10 text-[#F4F1EA]', bar: 'from-[#F4F1EA] to-stone-400' },
+  Core: { color: '#ef4444', pill: 'border-red-500/45 bg-red-500/15 text-red-300', bar: 'from-[#ef4444] to-[#991b1b]' },
+  Technical: { color: '#fbbf24', pill: 'border-amber-400/40 bg-amber-400/10 text-amber-300', bar: 'from-amber-400 to-[#ef4444]' },
+  Marketing: { color: '#ef4444', pill: 'border-rose-400/40 bg-rose-500/15 text-rose-300', bar: 'from-rose-500 to-amber-500' },
+  Creative: { color: '#F4F1EA', pill: 'border-white/35 bg-white/10 text-[#F4F1EA]', bar: 'from-[#F4F1EA] to-[#ef4444]' },
+  Operator: { color: '#9ca3af', pill: 'border-white/25 bg-white/5 text-white/75', bar: 'from-white/50 to-white/10' },
+}
 
 const ensureAbsoluteUrl = (url?: string) => {
   if (!url) return undefined
@@ -12,198 +44,150 @@ const ensureAbsoluteUrl = (url?: string) => {
   return `https://${url}`
 }
 
-const CATEGORY_CONFIG: Record<string, { label: string; accent: string; glow: string; border: string; badge: string; icon: string }> = {
-  'Faculty': {
-    label: 'Faculty',
-    accent: '#d3ef57',
-    glow: 'shadow-[0_0_40px_rgba(211,239,87,0.25)]',
-    border: 'border-[#d3ef57]/40',
-    badge: 'bg-[#d3ef57]/10 text-[#d3ef57] border-[#d3ef57]/30',
-    icon: 'school',
-  },
-  'Student Coordinators': {
-    label: 'Student Coordinators',
-    accent: '#dbb8ff',
-    glow: 'shadow-[0_0_30px_rgba(219,184,255,0.2)]',
-    border: 'border-[#dbb8ff]/40',
-    badge: 'bg-[#dbb8ff]/10 text-[#dbb8ff] border-[#dbb8ff]/30',
-    icon: 'groups',
-  },
-  'Core': {
-    label: 'Core',
-    accent: '#74facb',
-    glow: 'shadow-[0_0_40px_rgba(116,250,203,0.25)]',
-    border: 'border-[#74facb]/40',
-    badge: 'bg-[#74facb]/10 text-[#74facb] border-[#74facb]/30',
-    icon: 'military_tech',
-  },
-  'Technical': {
-    label: 'Technical',
-    accent: '#74facb',
-    glow: 'shadow-[0_0_30px_rgba(116,250,203,0.2)]',
-    border: 'border-[#74facb]/40',
-    badge: 'bg-[#74facb]/10 text-[#74facb] border-[#74facb]/30',
-    icon: 'code',
-  },
-  'Marketing': {
-    label: 'Marketing',
-    accent: '#ffb4ab',
-    glow: 'shadow-[0_0_30px_rgba(255,180,171,0.2)]',
-    border: 'border-[#ffb4ab]/40',
-    badge: 'bg-[#ffb4ab]/10 text-[#ffb4ab] border-[#ffb4ab]/30',
-    icon: 'campaign',
-  },
-  'Creative': {
-    label: 'Creative',
-    accent: '#80cbc4',
-    glow: 'shadow-[0_0_30px_rgba(128,203,196,0.2)]',
-    border: 'border-[#80cbc4]/40',
-    badge: 'bg-[#80cbc4]/10 text-[#80cbc4] border-[#80cbc4]/30',
-    icon: 'brush',
-  },
-  'Operator': {
-    label: 'Operators',
-    accent: '#dbb8ff',
-    glow: 'shadow-[0_0_30px_rgba(219,184,255,0.2)]',
-    border: 'border-[#dbb8ff]/40',
-    badge: 'bg-[#dbb8ff]/10 text-[#dbb8ff] border-[#dbb8ff]/30',
-    icon: 'terminal',
-  },
-  'All': {
-    label: 'All Operators',
-    accent: '#ffffff',
-    glow: 'shadow-[0_0_30px_rgba(255,255,255,0.1)]',
-    border: 'border-white/20',
-    badge: 'bg-white/10 text-white border-white/30',
-    icon: 'apps',
-  },
-}
+function DossierMemberCard({
+  m,
+  idx,
+  onProfileClick,
+  onImageClick,
+}: {
+  m: TeamMember
+  idx: number
+  onProfileClick: (m: TeamMember) => void
+  onImageClick: (m: TeamMember) => void
+}) {
+  const pal = TIER_PALETTE[m.tier] || TIER_PALETTE.Operator
+  const initials = m.name
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
 
-const FALLBACK_CONFIG = CATEGORY_CONFIG['Operator']
-
-function MemberCard({ m, cfg, isCore, onProfileClick, onImageClick }: { m: TeamMember; cfg: any; isCore: boolean; onProfileClick: (m: TeamMember) => void; onImageClick: (m: TeamMember) => void }) {
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      whileHover={{ y: -12 }}
-      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      className="group relative h-full"
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay: Math.min(idx * 0.04, 0.25) }}
+      whileHover={{ y: -6 }}
       onClick={() => onProfileClick(m)}
+      className="group relative cursor-pointer bg-[#0c0f17] border border-white/10 hover:border-[#fbbf24]/50 transition-all duration-300 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.65)] flex flex-col"
+      style={{
+        clipPath: 'polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px))',
+      }}
     >
-      {/* Dynamic Glow Background */}
-      <div 
-        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 blur-[50px]"
-        style={{ background: `${cfg.accent}15` }}
-      />
+      {/* Top Tier Accent Bar */}
+      <div className={`h-1 w-full bg-gradient-to-r ${pal.bar}`} />
 
-      {/* Main Card Body */}
-      <div
-        className={`relative h-full flex flex-col items-center text-center rounded-[2.5rem] border overflow-hidden transition-all duration-500
-          bg-black/40 backdrop-blur-3xl group-hover:bg-black/60
-          ${isCore ? 'p-10' : 'p-6'}
-          group-hover:${cfg.border}
-        `}
-        style={{ borderColor: 'rgba(255,255,255,0.06)' }}
-      >
-        {/* Hover Gradient Shine */}
-        <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none" />
-
-        {/* Photo Container */}
-        <div
-          className={`relative mb-6 flex-shrink-0 rounded-full p-1 transition-all duration-700 group-hover:scale-105 group-hover:rotate-1
-            ${isCore ? 'w-44 h-44' : 'w-28 h-28'}
-          `}
-          style={{ 
-            background: `linear-gradient(135deg, ${cfg.accent}, transparent)`,
-            boxShadow: `0 20px 40px -10px ${cfg.accent}20`
-          }}
-        >
-          <div className="w-full h-full rounded-full overflow-hidden border-[4px] border-[#0A0A0A] bg-[#111] relative group/photo">
-            {m.image ? (
-              <>
-                <img
-                  src={m.image}
-                  alt={m.name}
-                  className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-110"
-                />
-                <button 
-                  onClick={(e) => { e.stopPropagation(); onImageClick(m) }}
-                  className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover/photo:opacity-100 transition-opacity"
-                >
-                  <span className="material-symbols-outlined text-primary text-xl">open_in_full</span>
-                </button>
-              </>
-            ) : (
-              <div
-                className="w-full h-full flex items-center justify-center"
-                style={{ background: `linear-gradient(135deg, ${cfg.accent}15, transparent)` }}
+      {/* Portrait Bay (Grayscale -> Full Color & Warm Rim Lighting on Hover) */}
+      <div className="relative h-56 sm:h-60 bg-[#07090d] overflow-hidden border-b border-white/10">
+        {m.image ? (
+          <>
+            <img
+              src={m.image}
+              alt={m.name}
+              className="logo-color w-full h-full object-cover object-top grayscale contrast-125 group-hover:grayscale-0 group-hover:contrast-100 group-hover:scale-105 transition-all duration-700"
+            />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onImageClick(m)
+              }}
+              aria-label={`Fullscreen photo of ${m.name}`}
+              className="absolute top-3 right-3 z-20 w-8 h-8 rounded-lg bg-black/70 border border-white/20 flex items-center justify-center text-white/75 opacity-0 group-hover:opacity-100 hover:border-[#fbbf24] hover:text-[#fbbf24] transition-all"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+            </button>
+          </>
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.14)_0%,#07090d_70%)] relative">
+            <div
+              className="w-24 h-24 rounded-2xl rotate-45 border border-white/15 flex items-center justify-center bg-black/50 group-hover:border-[#fbbf24]/60 transition-colors"
+            >
+              <span
+                className="-rotate-45 font-['Montserrat'] font-black text-3xl tracking-tighter"
+                style={{ color: pal.color }}
               >
-                <span
-                  className={`font-black tracking-tighter ${isCore ? 'text-5xl' : 'text-3xl'}`}
-                  style={{ color: cfg.accent }}
-                >
-                  {m.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-                </span>
-              </div>
-            )}
+                {initials}
+              </span>
+            </div>
           </div>
+        )}
 
-          {/* Status Dot */}
-          <div 
-            className="absolute bottom-3 right-3 w-4 h-4 rounded-full border-[3px] border-[#0A0A0A] z-10"
-            style={{ backgroundColor: cfg.accent, boxShadow: `0 0 15px ${cfg.accent}` }}
-          />
-        </div>
+        {/* Warm Amber Rim Wash on Hover */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0c0f17] via-black/20 to-transparent opacity-80" />
+        <div
+          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(circle at 80% 18%, rgba(251,191,36,0.22) 0%, transparent 55%)',
+          }}
+        />
 
-        {/* Info */}
-        <div className="relative z-10 space-y-2 flex-1">
-          <div 
-            className={`inline-block px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-[0.2em] mb-2 border ${cfg.badge}`}
-          >
+        {/* Serial ID + Tier Pill */}
+        <div className="absolute top-3 left-3 flex items-center gap-2">
+          <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-widest border backdrop-blur-md ${pal.pill}`}>
             {m.tier}
-          </div>
-          <h3 className={`font-headline font-black text-white tracking-tight leading-tight group-hover:text-primary transition-colors ${isCore ? 'text-2xl' : 'text-lg'}`}>
+          </span>
+        </div>
+        <div className="absolute bottom-3 left-4 font-mono text-[9px] uppercase tracking-[0.26em] text-white/45">
+          OP // #{String(idx + 1).padStart(2, '0')}
+        </div>
+      </div>
+
+      {/* Dossier Metadata */}
+      <div className="p-5 sm:p-6 flex flex-col flex-1 justify-between">
+        <div>
+          <h3 className="font-['Montserrat'] font-black text-lg sm:text-xl uppercase tracking-tight text-[#F4F1EA] group-hover:text-[#fbbf24] transition-colors">
             {m.name}
           </h3>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 font-mono">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[#ef4444] font-bold mt-1">
             {m.role}
+          </p>
+          <p className="font-body text-xs text-white/55 mt-2">
+            {m.dept}
           </p>
         </div>
 
-        {/* Action Button - Only visible on hover */}
-        <div className="mt-8 opacity-0 group-hover:opacity-100 transition-all duration-500 transform translate-y-4 group-hover:translate-y-0">
-          <button 
-            className="px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-[0.2em] transition-all bg-white/5 border border-white/10 hover:bg-white hover:text-black hover:scale-105"
-          >
-            View Profile
-          </button>
+        <div className="mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            {m.linkedinUrl && (
+              <a
+                href={ensureAbsoluteUrl(m.linkedinUrl)}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="px-2.5 py-1 rounded border border-white/15 bg-white/5 hover:border-[#fbbf24] hover:text-[#fbbf24] font-mono text-[9px] uppercase"
+              >
+                IN
+              </a>
+            )}
+            {m.instagramUrl && (
+              <a
+                href={ensureAbsoluteUrl(m.instagramUrl)}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="px-2.5 py-1 rounded border border-white/15 bg-white/5 hover:border-[#ef4444] hover:text-[#ef4444] font-mono text-[9px] uppercase"
+              >
+                IG
+              </a>
+            )}
+            {!m.linkedinUrl && !m.instagramUrl && (
+              <span className="inline-flex items-center gap-1 font-mono text-[9px] text-white/40 uppercase">
+                <Shield className="w-3 h-3 text-[#fbbf24]/70" />
+                Verified
+              </span>
+            )}
+          </div>
+
+          <span className="inline-flex items-center gap-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[#F4F1EA]/70 group-hover:text-[#fbbf24] transition-colors">
+            Dossier →
+          </span>
         </div>
       </div>
     </motion.div>
-  )
-}
-
-function CategorySection({ category, members, onProfileClick, onImageClick }: { category: string; members: TeamMember[]; onProfileClick: (m: TeamMember) => void; onImageClick: (m: TeamMember) => void }) {
-  const cfg = CATEGORY_CONFIG[category] ?? FALLBACK_CONFIG
-  const isCore = category === 'Core' || category === 'Faculty'
-
-  return (
-    <section className="py-10 px-6 md:px-12">
-      <div className="max-w-[1440px] mx-auto">
-        <div className="grid gap-6 items-start">
-          <div className={`grid gap-6 ${isCore
-            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-            : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
-          }`}>
-            {members.map((m) => (
-              <MemberCard key={m.id} m={m} cfg={cfg} isCore={isCore} onProfileClick={onProfileClick} onImageClick={onImageClick} />
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
   )
 }
 
@@ -211,279 +195,366 @@ const TeamPage = () => {
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null)
   const [activeCategory, setActiveCategory] = useState<string>('All')
   const [lightbox, setLightbox] = useState<{ img: string; label: string; tag: string; year: string } | null>(null)
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
-  const { data: team = [], isLoading } = useQuery<TeamMember[]>({
-    queryKey: ['team'],
-    queryFn: () => api.get('/team').then(r => r.data)
+
+  // Interactive Spotlight + Lightning cursor position over the Leadership Hero Banner
+  const bannerRef = useRef<HTMLElement | null>(null)
+  const profilesRef = useRef<HTMLElement | null>(null)
+  const [lightPos, setLightPos] = useState<{ x: number; y: number; active: boolean }>({
+    x: 50,
+    y: 50,
+    active: false,
   })
 
-  // Group by category, maintaining a logical order
-  const CATEGORY_ORDER = ['Faculty', 'Student Coordinators', 'Core', 'Technical', 'Marketing', 'Creative', 'Operator']
-  const grouped = CATEGORY_ORDER.reduce<Record<string, TeamMember[]>>((acc, cat) => {
-    const members = team.filter(m => m.tier === cat)
-    if (members.length > 0) acc[cat] = members
-    return acc
-  }, {})
-  // Add any remaining categories not in the order
-  team.forEach(m => {
-    if (m.tier && !CATEGORY_ORDER.includes(m.tier)) {
-      if (!grouped[m.tier]) grouped[m.tier] = []
-      if (!grouped[m.tier].includes(m)) grouped[m.tier].push(m)
-    }
+  const { data: liveTeam = [], isLoading } = useQuery<TeamMember[]>({
+    queryKey: ['team'],
+    retry: false,
+    queryFn: () =>
+      api
+        .get<TeamMember[]>('/team', { timeout: 1500 })
+        .then((r) => r.data)
+        .catch(() => []),
   })
+
+  const team = liveTeam.length > 0 ? liveTeam : FALLBACK_TEAM
+
+  const CATEGORY_ORDER = [
+    'Faculty',
+    'Student Coordinators',
+    'Core',
+    'Technical',
+    'Marketing',
+    'Creative',
+    'Operator',
+  ]
+  const categories = [
+    'All',
+    ...CATEGORY_ORDER.filter((c) => team.some((m) => m.tier === c)),
+  ]
+
+  const displayedMembers =
+    activeCategory === 'All'
+      ? team
+      : team.filter((m) => m.tier === activeCategory)
 
   return (
     <PublicLayout>
-      {/* Hero Header */}
-      <section className="relative py-16 px-8 bg-[#0A0A0A] border-b border-white/5 overflow-hidden">
-        {/* Background decoration */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
-          <div className="absolute bottom-0 right-1/4 w-64 h-64 bg-secondary/5 rounded-full blur-3xl" />
+      {/* ══════════════════════════════════════════════════════════════════
+          1. INTERACTIVE LEADERSHIP HERO BANNER (Hover Reveals Warm Spotlight & Lightning)
+      ══════════════════════════════════════════════════════════════════ */}
+      <section
+        ref={bannerRef}
+        onMouseMove={(e) => {
+          const rect = bannerRef.current?.getBoundingClientRect()
+          if (!rect) return
+          const x = e.clientX - rect.left
+          const y = e.clientY - rect.top
+          setLightPos({ x, y, active: true })
+        }}
+        onMouseLeave={() => setLightPos((p) => ({ ...p, active: false }))}
+        className="relative h-[70vh] min-h-[480px] max-h-[700px] overflow-hidden bg-[#1a0507] border-b border-white/10 select-none flex items-center justify-center"
+      >
+        {/* Base Deep Crimson-Mahogany Tinted Leadership Crowd Layer (matches reference image lighting) */}
+        <img
+          src={teamBanner}
+          alt="Code Dynamos Builders & Leaders"
+          className="logo-color absolute inset-0 w-full h-full object-cover object-top brightness-[0.65] contrast-125 sepia-[0.38] saturate-[1.8] hue-rotate-[-18deg]"
+        />
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(135deg, rgba(110,12,18,0.72) 0%, rgba(56,6,12,0.56) 50%, rgba(16,4,8,0.88) 100%)',
+            mixBlendMode: 'multiply',
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#160406]/55 via-transparent to-[#07090d]" />
+
+        {/* Dynamic Golden-Amber Rim Spotlight on Hover */}
+        <div
+          className="logo-color absolute inset-0 pointer-events-none transition-opacity duration-300"
+          style={{
+            opacity: lightPos.active ? 1 : 0.35,
+            WebkitMaskImage: lightPos.active
+              ? `radial-gradient(280px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 100%)`
+              : 'radial-gradient(340px circle at 50% 42%, rgba(0,0,0,0.75) 0%, transparent 100%)',
+            maskImage: lightPos.active
+              ? `radial-gradient(280px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 100%)`
+              : 'radial-gradient(340px circle at 50% 42%, rgba(0,0,0,0.75) 0%, transparent 100%)',
+          }}
+        >
+          <img
+            src={teamBanner}
+            alt=""
+            aria-hidden="true"
+            className="logo-color w-full h-full object-cover object-top brightness-125 contrast-115 sepia-[0.45] saturate-[2.2] hue-rotate-[-12deg]"
+          />
+          <div
+            className="absolute inset-0 mix-blend-screen"
+            style={{
+              background: lightPos.active
+                ? `radial-gradient(240px circle at ${lightPos.x}px ${lightPos.y}px, rgba(251,191,36,0.38) 0%, rgba(220,38,38,0.2) 55%, transparent 100%)`
+                : 'radial-gradient(280px circle at 50% 42%, rgba(251,191,36,0.22) 0%, transparent 100%)',
+            }}
+          />
         </div>
-        <div className="max-w-[1440px] mx-auto relative">
-          <div className="text-[11px] font-black tracking-[0.5em] text-primary uppercase mb-4 font-['Space_Mono']">OPERATOR PROFILES</div>
-          <h1 className="text-7xl md:text-8xl font-black italic uppercase tracking-tighter mb-6 font-['Orbitron'] leading-none">
-            The <span className="text-primary">Team</span>
+
+        {/* Continuous Warm Golden Glow ONLY on the Hand-Drawn Center Crowns */}
+        <div className="relative z-20 max-w-4xl mx-auto px-6 text-center pointer-events-none">
+          <div className="flex items-center justify-center gap-6 sm:gap-10 -mb-3">
+            {[-6, 7].map((tilt, ci) => (
+              <motion.svg
+                key={ci}
+                viewBox="0 0 90 50"
+                className="w-16 sm:w-20 h-10 sm:h-12"
+                style={{ rotate: `${tilt}deg` }}
+                animate={{
+                  opacity: [0.7, 1, 0.7],
+                  filter: [
+                    'drop-shadow(0 0 6px rgba(251,191,36,0.55))',
+                    'drop-shadow(0 0 22px rgba(253,224,71,0.98))',
+                    'drop-shadow(0 0 6px rgba(251,191,36,0.55))',
+                  ],
+                }}
+                transition={{
+                  repeat: Infinity,
+                  duration: 2.8,
+                  delay: ci * 0.45,
+                  ease: 'easeInOut',
+                }}
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 42 L6 14 L27 28 L45 6 L63 28 L84 14 L78 42 Z"
+                  fill="none"
+                  stroke="#fde047"
+                  strokeWidth="2.4"
+                  strokeLinejoin="round"
+                />
+                <circle cx="6" cy="12" r="2.5" fill="#fef08a" />
+                <circle cx="45" cy="4" r="3" fill="#fef08a" />
+                <circle cx="84" cy="12" r="2.5" fill="#fef08a" />
+                <path
+                  d="M15 36 H75"
+                  stroke="#f59e0b"
+                  strokeWidth="1.5"
+                />
+              </motion.svg>
+            ))}
+          </div>
+
+          <div className="font-serif italic text-3xl sm:text-5xl text-[#F4F1EA] -mb-2 drop-shadow-[0_6px_28px_rgba(0,0,0,0.92)]">
+            Code Dynamos
+          </div>
+          <h1 className="font-['Montserrat'] font-black uppercase text-5xl sm:text-7xl md:text-8xl tracking-[0.06em] text-white leading-none drop-shadow-[0_14px_45px_rgba(0,0,0,0.95)]">
+            LEADER
           </h1>
-          <div className="h-1 w-32 bg-gradient-to-r from-primary via-secondary to-transparent mb-6" />
-          <p className="text-on-surface-variant font-body max-w-lg text-sm leading-relaxed">
-            The engineers, researchers, and builders driving Code Dynamos forward. Every card is a story of dedication.
+          <p className="font-['Space_Grotesk'] font-bold uppercase tracking-[0.2em] text-xs sm:text-sm md:text-base text-[#F4F1EA]/95 mt-3 drop-shadow">
+            LEAD THE CHARGE, SHAPE THE LEGACY!
           </p>
+
+          <div className="mt-7 pointer-events-auto">
+            <button
+              type="button"
+              onClick={() =>
+                profilesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+              className="inline-flex items-center gap-2.5 bg-gradient-to-r from-[#fbbf24] to-[#d97706] text-[#07090d] font-['Montserrat'] font-black text-xs sm:text-sm px-7 py-3.5 rounded-full shadow-[0_0_32px_rgba(245,158,11,0.48)] hover:brightness-110 active:scale-95 transition-all"
+            >
+              <span>Meet Our Leaders</span>
+              <ArrowDown className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </section>
 
-      {/* Category Filter */}
-      {!isLoading && team.length > 0 && (
-        <section className="sticky top-[72px] z-30 bg-[#0A0A0A]/80 backdrop-blur-md border-b border-white/5 px-6 py-4">
-          <div className="max-w-[1440px] mx-auto flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-sm">filter_list</span>
-              <span className="text-[10px] font-mono text-white/40 uppercase tracking-widest">Filter by Category</span>
+      {/* ══════════════════════════════════════════════════════════════════
+          2. ARCHITECTURAL DOSSIER TEAM PROFILES
+      ══════════════════════════════════════════════════════════════════ */}
+      <section ref={profilesRef} className="py-14 md:py-20 px-6 md:px-10 bg-[#07090d]">
+        <div className="max-w-[1440px] mx-auto">
+          {/* Header + Inline Clean Filter Pills */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-[0.34em] text-[#ef4444] mb-2 flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-[#fbbf24]" />
+                <span>OPERATOR ROSTER // CMR UNIVERSITY</span>
+              </div>
+              <h2 className="font-['Montserrat'] font-black uppercase text-3xl sm:text-4xl text-[#F4F1EA]">
+                Core &amp; Guild Architects
+              </h2>
             </div>
-            
-            <div className="relative">
-              <button 
-                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="flex items-center gap-4 bg-white/5 border border-white/10 rounded-full px-6 py-2 text-[10px] font-mono font-bold uppercase tracking-widest text-white hover:bg-white/10 transition-all min-w-[200px] justify-between"
-              >
-                <span>{activeCategory}</span>
-                <motion.span 
-                  animate={{ rotate: isDropdownOpen ? 180 : 0 }}
-                  className="material-symbols-outlined text-xs text-white/40"
-                >
-                  expand_more
-                </motion.span>
-              </button>
 
-              <AnimatePresence>
-                {isDropdownOpen && (
-                  <>
-                    <div 
-                      className="fixed inset-0 z-40 bg-transparent" 
-                      onClick={() => setIsDropdownOpen(false)} 
-                    />
-                    <motion.div 
-                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      className="absolute top-full left-0 mt-2 w-full bg-[#111111] border border-white/10 rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-50 p-2 space-y-1"
-                    >
-                      {['All', ...Object.keys(grouped)].filter((v, i, a) => a.indexOf(v) === i).map(cat => (
-                        <button
-                          key={cat}
-                          onClick={() => {
-                            setActiveCategory(cat)
-                            setIsDropdownOpen(false)
-                          }}
-                          className={`w-full text-left px-4 py-2 text-[9px] font-mono font-bold uppercase tracking-widest rounded-xl transition-colors
-                            ${activeCategory === cat ? 'bg-primary text-black' : 'text-white/60 hover:bg-white/5 hover:text-white'}
-                          `}
-                        >
-                          {cat}
-                        </button>
-                      ))}
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
+            <div className="flex flex-wrap gap-2">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={`px-4 py-2 rounded-full font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition-all ${
+                    activeCategory === cat
+                      ? 'bg-[#dc2626] text-white shadow-[0_0_20px_rgba(220,38,38,0.4)]'
+                      : 'border border-white/15 bg-white/[0.03] text-white/65 hover:border-[#fbbf24]/60 hover:text-white'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
           </div>
-        </section>
-      )}
 
-      {/* Loading */}
-      {isLoading && (
-        <div className="py-32 flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-          <span className="font-['Space_Mono'] text-primary text-xs uppercase tracking-widest animate-pulse">Synchronizing Operators...</span>
-        </div>
-      )}
+          {isLoading && liveTeam.length === 0 && (
+            <div className="mb-6 font-mono text-[10px] uppercase tracking-widest text-white/40">
+              Synchronizing operator roster...
+            </div>
+          )}
 
-      {/* Empty */}
-      {!isLoading && team.length === 0 && (
-        <div className="py-32 flex flex-col items-center gap-4">
-          <span className="material-symbols-outlined text-5xl text-white/20">group</span>
-          <p className="font-mono text-white/30 text-sm">No team members registered yet.</p>
-        </div>
-      )}
-
-      {/* Category Sections */}
-      {!isLoading && (
-        <div className="bg-[#0A0A0A] pb-20">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeCategory}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25 }}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
             >
-              {activeCategory === 'All' ? (
-                <div className="space-y-4">
-                  {CATEGORY_ORDER.filter(c => c !== 'All' && grouped[c]).map(cat => (
-                    <CategorySection 
-                      key={cat}
-                      category={cat} 
-                      members={grouped[cat]} 
-                      onProfileClick={setSelectedMember}
-                      onImageClick={(m) => setLightbox({ img: m.image!, label: m.name, tag: m.tier, year: m.dept })}
-                    />
-                  ))}
-                </div>
-              ) : (
-                grouped[activeCategory] && (
-                  <CategorySection 
-                    category={activeCategory} 
-                    members={grouped[activeCategory]} 
-                    onProfileClick={setSelectedMember}
-                    onImageClick={(m) => setLightbox({ img: m.image!, label: m.name, tag: m.tier, year: m.dept })}
-                  />
-                )
-              )}
+              {displayedMembers.map((m, idx) => (
+                <DossierMemberCard
+                  key={m.id}
+                  m={m}
+                  idx={idx}
+                  onProfileClick={setSelectedMember}
+                  onImageClick={(member) =>
+                    setLightbox({
+                      img: member.image!,
+                      label: member.name,
+                      tag: member.tier,
+                      year: member.dept,
+                    })
+                  }
+                />
+              ))}
             </motion.div>
           </AnimatePresence>
         </div>
-      )}
+      </section>
 
       {/* Profile Modal */}
       {selectedMember && (
-        <div 
+        <div
           className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
           onClick={() => setSelectedMember(null)}
         >
-          <div 
-            className="relative max-w-4xl w-full bg-[#0D0D0D] border border-white/10 rounded-[2.5rem] overflow-hidden flex flex-col md:flex-row shadow-2xl"
-            onClick={e => e.stopPropagation()}
+          <div
+            className="relative max-w-3xl w-full bg-[#0c0f17] border border-white/15 overflow-hidden flex flex-col md:flex-row shadow-2xl"
+            style={{
+              clipPath: 'polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 28px 100%, 0 calc(100% - 28px))',
+            }}
+            onClick={(e) => e.stopPropagation()}
           >
-            {/* Close Button */}
-            <button 
+            <button
+              type="button"
               onClick={() => setSelectedMember(null)}
-              className="absolute top-6 right-6 z-10 w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white hover:bg-white hover:text-black transition-all"
+              className="absolute top-5 right-5 z-20 w-10 h-10 rounded-full bg-black/60 border border-white/20 flex items-center justify-center text-white hover:border-[#ef4444] hover:text-[#ef4444] transition-colors"
             >
-              <span className="material-symbols-outlined">close</span>
+              <X className="w-5 h-5" />
             </button>
 
-            {/* Left: Big Photo */}
-            <div className="w-full md:w-1/2 h-[400px] md:h-auto relative group/bigphoto">
+            <div className="w-full md:w-1/2 h-72 md:h-auto bg-[#07090d] relative">
               {selectedMember.image ? (
-                <>
-                  <img 
-                    src={selectedMember.image} 
-                    alt={selectedMember.name} 
-                    className="w-full h-full object-cover"
-                  />
-                  <button 
-                    onClick={() => setLightbox({ img: selectedMember.image!, label: selectedMember.name, tag: selectedMember.tier, year: selectedMember.dept })}
-                    className="absolute top-4 left-4 w-10 h-10 rounded-full bg-black/60 border border-white/10 flex items-center justify-center text-primary opacity-0 group-hover/bigphoto:opacity-100 transition-all hover:scale-110"
-                    title="Fullscreen"
-                  >
-                    <span className="material-symbols-outlined">open_in_full</span>
-                  </button>
-                </>
+                <img
+                  src={selectedMember.image}
+                  alt={selectedMember.name}
+                  className="logo-color w-full h-full object-cover"
+                />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-transparent">
-                   <span className="text-8xl font-black text-primary opacity-20">
-                    {selectedMember.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                <div className="w-full h-full flex items-center justify-center">
+                  <span className="font-['Montserrat'] text-7xl font-black text-[#fbbf24]/30">
+                    {selectedMember.name
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('')
+                      .slice(0, 2)}
                   </span>
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D0D] via-transparent to-transparent md:hidden" />
             </div>
 
-            {/* Right: Info */}
-            <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
-              <div className="mb-8">
-                <div 
-                  className="inline-block px-3 py-1 rounded-full text-[9px] font-mono font-bold uppercase tracking-widest mb-4"
-                  style={{ 
-                    backgroundColor: (CATEGORY_CONFIG[selectedMember.tier] ?? FALLBACK_CONFIG).accent + '20',
-                    color: (CATEGORY_CONFIG[selectedMember.tier] ?? FALLBACK_CONFIG).accent,
-                    border: `1px solid ${(CATEGORY_CONFIG[selectedMember.tier] ?? FALLBACK_CONFIG).accent}40`
-                  }}
-                >
-                  {selectedMember.tier}
-                </div>
-                <h2 className="text-4xl md:text-5xl font-black text-white italic uppercase tracking-tighter leading-none mb-2">
-                  {selectedMember.name}
-                </h2>
-                <p className="text-xl font-mono text-primary font-bold uppercase tracking-wider">
-                  {selectedMember.role}
-                </p>
+            <div className="w-full md:w-1/2 p-8 flex flex-col justify-center">
+              <div className="inline-flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.25em] text-[#fbbf24] mb-3">
+                <UserCheck className="w-3.5 h-3.5 text-[#ef4444]" />
+                <span>{selectedMember.tier}</span>
               </div>
+              <h2 className="font-['Montserrat'] text-3xl font-black uppercase text-[#F4F1EA]">
+                {selectedMember.name}
+              </h2>
+              <p className="font-mono text-sm font-bold text-[#ef4444] uppercase tracking-wider mt-1">
+                {selectedMember.role}
+              </p>
 
-              <div className="space-y-6">
+              <div className="mt-6 pt-5 border-t border-white/10 space-y-4">
                 <div>
-                  <h4 className="text-[10px] font-mono text-white/30 uppercase tracking-[0.3em] mb-2">Department</h4>
-                  <p className="text-white font-body">{selectedMember.dept}</p>
+                  <div className="font-mono text-[9px] uppercase tracking-[0.26em] text-white/40">
+                    Department / Unit
+                  </div>
+                  <div className="text-sm font-body text-white/90 mt-1">
+                    {selectedMember.dept}
+                  </div>
                 </div>
 
-                {(selectedMember.instagramUrl || selectedMember.linkedinUrl) && (
-                  <div>
-                    <h4 className="text-[10px] font-mono text-white/30 uppercase tracking-[0.3em] mb-2">Connect</h4>
-                    <div className="flex gap-4">
-                      {selectedMember.instagramUrl && (
-                        <a href={ensureAbsoluteUrl(selectedMember.instagramUrl)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center hover:bg-[#E1306C] hover:border-[#E1306C] transition-colors" title="Instagram">
-                          <span className="material-symbols-outlined text-white">photo_camera</span>
-                        </a>
-                      )}
-                      {selectedMember.linkedinUrl && (
-                        <a href={ensureAbsoluteUrl(selectedMember.linkedinUrl)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center hover:bg-[#0077B5] hover:border-[#0077B5] transition-colors" title="LinkedIn">
-                          <span className="material-symbols-outlined text-white">work</span>
-                        </a>
-                      )}
-                    </div>
+                {(selectedMember.linkedinUrl || selectedMember.instagramUrl) && (
+                  <div className="flex gap-3 pt-2">
+                    {selectedMember.linkedinUrl && (
+                      <a
+                        href={ensureAbsoluteUrl(selectedMember.linkedinUrl)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-4 py-2 rounded-lg border border-white/20 text-xs font-mono uppercase hover:border-[#fbbf24] hover:text-[#fbbf24] transition-colors"
+                      >
+                        LinkedIn ↗
+                      </a>
+                    )}
+                    {selectedMember.instagramUrl && (
+                      <a
+                        href={ensureAbsoluteUrl(selectedMember.instagramUrl)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-4 py-2 rounded-lg border border-white/20 text-xs font-mono uppercase hover:border-[#ef4444] hover:text-[#ef4444] transition-colors"
+                      >
+                        Instagram ↗
+                      </a>
+                    )}
                   </div>
                 )}
-              </div>
-
-              <div className="mt-10 h-px w-full bg-white/10" />
-              <div className="mt-6 flex items-center gap-4">
-                <div className="text-[10px] font-mono text-white/20 uppercase tracking-widest">
-                  Official Member of Code Dynamos
-                </div>
               </div>
             </div>
           </div>
         </div>
       )}
-      {/* Lightbox */}
+
+      {/* Photo Lightbox */}
       {lightbox && (
         <div
           className="fixed inset-0 z-[300] bg-black/95 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setLightbox(null)}
         >
           <button
-            className="absolute top-6 right-6 w-10 h-10 border border-white/20 flex items-center justify-center text-white hover:border-primary hover:text-primary transition-colors"
+            type="button"
+            className="absolute top-6 right-6 w-10 h-10 rounded-full border border-white/20 flex items-center justify-center text-white hover:border-[#ef4444] hover:text-[#ef4444]"
             onClick={() => setLightbox(null)}
           >
-            <span className="material-symbols-outlined">close</span>
+            <X className="w-5 h-5" />
           </button>
           <div className="max-w-4xl w-full" onClick={(e) => e.stopPropagation()}>
-            <img src={lightbox.img} alt={lightbox.label} className="w-full max-h-[85vh] object-contain" />
-            <div className="mt-4 flex items-center gap-4">
-              <span className="text-[10px] font-mono font-black uppercase tracking-widest text-primary">{lightbox.tag} / {lightbox.year}</span>
-              <span className="text-white font-headline font-bold uppercase text-sm">{lightbox.label}</span>
+            <img
+              src={lightbox.img}
+              alt={lightbox.label}
+              className="logo-color w-full max-h-[82vh] object-contain mx-auto"
+            />
+            <div className="mt-4 flex items-center gap-4 font-mono text-xs uppercase">
+              <span className="text-[#ef4444] font-bold">
+                {lightbox.tag} / {lightbox.year}
+              </span>
+              <span className="text-white">{lightbox.label}</span>
             </div>
           </div>
         </div>

@@ -19,9 +19,9 @@ type Project = {
 }
 
 const statusStyle: Record<string, { text: string; border: string; bg: string }> = {
-  Live:     { text: 'text-tertiary-fixed',  border: 'border-tertiary-fixed/60',  bg: 'bg-tertiary-fixed/10'  },
-  Beta:     { text: 'text-secondary',       border: 'border-secondary/60',       bg: 'bg-secondary/10'       },
-  Archived: { text: 'text-white/40',        border: 'border-white/20',           bg: 'bg-white/5'            },
+  Live:     { text: 'text-[#fbbf24]', border: 'border-[#fbbf24]/50', bg: 'bg-[#fbbf24]/10' },
+  Beta:     { text: 'text-[#ef4444]', border: 'border-[#ef4444]/50', bg: 'bg-[#ef4444]/10' },
+  Archived: { text: 'text-white/50',  border: 'border-white/20',     bg: 'bg-white/5'      },
 }
 
 const GithubIcon = () => (
@@ -35,33 +35,51 @@ const ProjectsPage = () => {
   const [lightbox, setLightbox] = useState<{ img: string; label: string; tag: string; year: string } | null>(null)
   const { data: projects = [], isLoading } = useQuery<Project[]>({
     queryKey: ['projects'],
-    queryFn: () => api.get<Project[]>('/projects').then(r => r.data),
+    retry: false,
+    queryFn: () =>
+      api
+        .get<Project[]>('/projects', { timeout: 1500 })
+        .then((r) => r.data)
+        .catch(() => []),
   })
   const filtered = filter === 'All' ? projects : projects.filter((p) => p.status === filter)
 
   return (
     <PublicLayout>
       {/* Header */}
-      <section className="py-10 px-8 bg-[#0A0A0A] border-b border-white/5">
-        <div className="max-w-[1440px] mx-auto">
-          <div className="text-[11px] font-black tracking-[0.5em] text-primary uppercase mb-4 font-['Space_Mono']">DEPLOYED SYSTEMS</div>
-          <h1 className="text-6xl md:text-7xl font-black italic uppercase tracking-tighter mb-6 font-['Orbitron']">Projects</h1>
-          <div className="h-1 w-24 bg-gradient-to-r from-primary to-secondary mb-8" />
-          <p className="text-on-surface-variant font-body max-w-xl">
+      <section className="py-10 md:py-14 px-6 md:px-10 bg-[#07090d] border-b border-white/10 relative overflow-hidden">
+        <div
+          className="absolute inset-0 pointer-events-none opacity-40"
+          style={{
+            background:
+              'radial-gradient(circle at 20% 25%, rgba(220,38,38,0.16) 0%, transparent 55%)',
+          }}
+        />
+        <div className="max-w-[1440px] mx-auto relative z-10">
+          <div className="text-[10.5px] font-black tracking-[0.42em] text-[#ef4444] uppercase mb-3 font-['Space_Mono']">
+            DEPLOYED SYSTEMS // WORKSHOP
+          </div>
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black uppercase tracking-tight mb-4 font-['Montserrat'] text-[#F4F1EA]">
+            Projects
+          </h1>
+          <div className="h-1 w-28 bg-gradient-to-r from-[#dc2626] via-[#fbbf24] to-transparent mb-5" />
+          <p className="text-white/65 font-body max-w-xl text-sm md:text-base">
             Open-source systems, research prototypes, and production tools built by the Code Dynamos collective.
           </p>
         </div>
       </section>
 
-      {/* Filters */}
-      <section className="sticky top-[100px] z-30 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-white/5 px-8 py-4">
-        <div className="max-w-[1440px] mx-auto flex gap-3">
+      {/* Floating Filters */}
+      <section className="sticky top-3 z-30 mx-4 md:mx-10 mt-4 rounded-2xl bg-[#0b0f17]/92 backdrop-blur-xl border border-white/10 px-4 md:px-6 py-3 shadow-2xl">
+        <div className="max-w-[1440px] mx-auto flex gap-2 overflow-x-auto no-scrollbar">
           {STATUSES.map((s) => (
             <button
               key={s}
               onClick={() => setFilter(s)}
-              className={`px-5 py-2 text-[10px] font-mono font-black uppercase tracking-[0.2em] transition-all ${
-                filter === s ? 'bg-primary text-on-primary' : 'border border-white/10 text-on-surface-variant hover:border-primary/50 hover:text-white'
+              className={`px-4 py-2 rounded-full text-[10px] font-mono font-bold uppercase tracking-[0.18em] transition-all ${
+                filter === s
+                  ? 'bg-[#dc2626] text-white shadow-[0_0_18px_rgba(220,38,38,0.4)]'
+                  : 'border border-white/15 text-white/65 hover:border-[#fbbf24]/60 hover:text-white'
               }`}
             >
               {s}
@@ -117,7 +135,7 @@ const ProjectsPage = () => {
   )
 }
 
-function ProjectCard({ p, st, hasRepo, onFullscreen }: { p: Project; st: any; hasRepo: boolean; onFullscreen: () => void }) {
+function ProjectCard({ p, st, hasRepo, onFullscreen }: { p: Project; st: { text: string; border: string; bg: string }; hasRepo: boolean; onFullscreen: () => void }) {
   return (
     <div className="lab-panel group flex flex-col overflow-hidden relative min-h-[400px]">
       {/* Header / Image Area */}

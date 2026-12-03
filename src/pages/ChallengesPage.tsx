@@ -33,13 +33,17 @@ interface Challenge {
 }
 
 const diffStyle: Record<string, { text: string; border: string; bg: string; icon: string }> = {
-  Legendary: { text: 'text-primary', border: 'border-primary', bg: 'bg-primary', icon: 'military_tech' },
-  Hard:      { text: 'text-error',   border: 'border-error',   bg: 'bg-error',   icon: 'terminal' },
-  Medium:    { text: 'text-secondary', border: 'border-secondary', bg: 'bg-secondary', icon: 'memory' },
-  Easy:      { text: 'text-tertiary-fixed', border: 'border-tertiary-fixed', bg: 'bg-tertiary-fixed', icon: 'code' },
+  Legendary: { text: 'text-[#fbbf24]', border: 'border-[#fbbf24]', bg: 'bg-[#fbbf24] text-[#07090d]', icon: 'military_tech' },
+  Hard:      { text: 'text-[#ef4444]', border: 'border-[#ef4444]', bg: 'bg-[#dc2626] text-white', icon: 'terminal' },
+  Medium:    { text: 'text-orange-400', border: 'border-orange-400', bg: 'bg-orange-500 text-white', icon: 'memory' },
+  Easy:      { text: 'text-[#F4F1EA]', border: 'border-[#F4F1EA]', bg: 'bg-[#F4F1EA] text-[#07090d]', icon: 'code' },
 }
 
-const fetchChallenges = () => api.get<Challenge[]>('/challenges').then((r) => r.data)
+const fetchChallenges = () =>
+  api
+    .get<Challenge[]>('/challenges', { timeout: 1500 })
+    .then((r) => r.data)
+    .catch(() => [])
 
 const ChallengesPage = () => {
   const [difficultyFilter, setDifficultyFilter] = useState<Difficulty>('All')
@@ -51,7 +55,8 @@ const ChallengesPage = () => {
 
   const { data: challenges = [], isLoading } = useQuery({
     queryKey: ['challenges'],
-    queryFn: fetchChallenges
+    retry: false,
+    queryFn: fetchChallenges,
   })
 
   const enrollMutation = useMutation({
@@ -83,52 +88,57 @@ const ChallengesPage = () => {
   return (
     <PublicLayout>
       {/* Header */}
-      <section className="py-8 md:py-10 px-4 md:px-8 bg-[#0A0A0A] border-b border-white/5">
-        <div className="max-w-[1440px] mx-auto">
-          <div className="text-[11px] font-black tracking-[0.5em] text-primary uppercase mb-3 font-['Space_Mono']">
+      <section className="py-10 md:py-14 px-6 md:px-10 bg-[#07090d] border-b border-white/10 relative overflow-hidden">
+        <div
+          className="absolute inset-0 pointer-events-none opacity-45"
+          style={{
+            background:
+              'radial-gradient(circle at 25% 20%, rgba(245,158,11,0.14) 0%, transparent 55%)',
+          }}
+        />
+        <div className="max-w-[1440px] mx-auto relative z-10">
+          <div className="text-[10.5px] font-black tracking-[0.42em] text-[#fbbf24] uppercase mb-3 font-['Space_Mono']">
             ACTIVE ALGORITHMIC SPRINTS
           </div>
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black italic uppercase tracking-tighter mb-4 font-['Orbitron']">
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black uppercase tracking-tight mb-4 font-['Montserrat'] text-[#F4F1EA]">
             Challenges
           </h1>
-          <div className="h-1 w-24 bg-gradient-to-r from-primary to-secondary mb-5" />
-          <p className="text-on-surface-variant font-body max-w-xl text-sm md:text-base">
-            Prove your engineering dominance. Participate in sandbox engineering tasks, speed coding tournaments, and structural design sprints.
+          <div className="h-1 w-28 bg-gradient-to-r from-[#fbbf24] via-[#dc2626] to-transparent mb-5" />
+          <p className="text-white/65 font-body max-w-xl text-sm md:text-base leading-relaxed">
+            Prove your engineering dominance. Compete in timed logic sprints, duel brackets, and architectural build tasks.
           </p>
         </div>
       </section>
 
-      {/* Filters */}
-      <section className="sticky top-[100px] z-30 bg-[#0A0A0A]/95 backdrop-blur-md border-b border-white/5 px-4 md:px-8 py-3">
-        <div className="max-w-[1440px] mx-auto space-y-2">
-          <div className="flex flex-wrap items-center gap-4">
-            <AnimatedDropdown
-              label="Status"
-              value={statusFilter}
-              options={STATUS_FILTERS}
-              onChange={setStatusFilter}
-            />
-          </div>
+      {/* Floating Filters */}
+      <section className="sticky top-3 z-30 mx-4 md:mx-10 mt-4 rounded-2xl bg-[#0b0f17]/92 backdrop-blur-xl border border-white/10 px-4 md:px-6 py-3 shadow-2xl">
+        <div className="max-w-[1440px] mx-auto flex flex-col md:flex-row md:items-center gap-3">
+          <AnimatedDropdown
+            label="Status"
+            value={statusFilter}
+            options={STATUS_FILTERS}
+            onChange={setStatusFilter}
+          />
 
-          <div className="flex gap-3 overflow-x-auto no-scrollbar pt-1">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar">
             {DIFFICULTIES.map((d) => (
               <button
                 key={d}
                 onClick={() => setDifficultyFilter(d)}
-                className={`px-5 py-2 text-[10px] font-mono font-black uppercase tracking-[0.2em] whitespace-nowrap transition-all ${
+                className={`px-4 py-2 rounded-full text-[10px] font-mono font-bold uppercase tracking-[0.18em] whitespace-nowrap transition-all ${
                   difficultyFilter === d
-                    ? 'bg-primary text-on-primary'
-                    : 'border border-white/10 text-on-surface-variant hover:border-primary/50 hover:text-white'
+                    ? 'bg-[#dc2626] text-white shadow-[0_0_18px_rgba(220,38,38,0.4)]'
+                    : 'border border-white/15 text-white/65 hover:border-[#fbbf24]/60 hover:text-white'
                 }`}
               >
                 {d}
               </button>
             ))}
-            <div className="ml-auto flex items-center gap-2 shrink-0">
-              <span className="font-mono text-[10px] text-on-surface-variant uppercase tracking-widest">
-                {filtered.length} shown
-              </span>
-            </div>
+          </div>
+          <div className="md:ml-auto flex items-center gap-2 shrink-0">
+            <span className="font-mono text-[10px] text-white/45 uppercase tracking-widest">
+              {filtered.length} shown
+            </span>
           </div>
         </div>
       </section>
@@ -195,9 +205,9 @@ function ChallengeCard({
   onFullscreen
 }: {
   c: Challenge
-  user: any
+  user: unknown
   handleEnroll: (id: string) => void
-  enrollMutation: any
+  enrollMutation: { isPending: boolean; variables?: string }
   onFullscreen: () => void
 }) {
   const style = diffStyle[c.difficulty] ?? diffStyle['Medium']

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import PublicLayout from '../components/layouts/PublicLayout'
 import AnimatedDropdown from '../components/ui/AnimatedDropdown'
+import EventEvolutionTimeline from '../components/events/EventEvolutionTimeline'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 
@@ -25,20 +26,24 @@ interface Event {
 }
 
 const typeColor: Record<string, string> = {
-  Workshop: 'bg-primary text-on-primary',
-  Hackathon: 'bg-white text-black',
-  Meetup: 'bg-primary text-on-primary',
-  Competition: 'bg-error text-on-error',
+  Workshop: 'bg-[#fbbf24] text-[#07090d]',
+  Hackathon: 'bg-[#dc2626] text-white',
+  Meetup: 'bg-[#F4F1EA] text-[#07090d]',
+  Competition: 'bg-[#ef4444] text-white',
 }
 
 const accentClass: Record<string, string> = {
-  '#d3ef57': 'text-primary',
-  '#dbb8ff': 'text-secondary',
-  '#74facb': 'text-tertiary-fixed',
-  '#ffb4ab': 'text-error',
+  '#d3ef57': 'text-[#fbbf24]',
+  '#dbb8ff': 'text-[#F4F1EA]',
+  '#74facb': 'text-[#fbbf24]',
+  '#ffb4ab': 'text-[#ef4444]',
 }
 
-const fetchEvents = () => api.get<Event[]>('/events').then((r) => r.data)
+const fetchEvents = () =>
+  api
+    .get<Event[]>('/events', { timeout: 1500 })
+    .then((r) => r.data)
+    .catch(() => [])
 
 const parseDate = (value?: string | null) => {
   if (!value) return null
@@ -65,11 +70,16 @@ const EventsPage = () => {
   const [filter, setFilter] = useState<Filter>('All')
   const [phaseFilter, setPhaseFilter] = useState<PhaseFilter>('All')
   const [lightbox, setLightbox] = useState<{ img: string; label: string; tag: string; year: string } | null>(null)
+  const queueRef = useRef<HTMLElement | null>(null)
   const { user } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
-  const { data: events = [], isLoading } = useQuery({ queryKey: ['events'], queryFn: fetchEvents })
+  const { data: events = [], isLoading } = useQuery({
+    queryKey: ['events'],
+    retry: false,
+    queryFn: fetchEvents,
+  })
 
   const rsvpMutation = useMutation({
     mutationFn: (eventId: string) => api.post(`/events/${eventId}/rsvp`),
@@ -100,23 +110,40 @@ const EventsPage = () => {
 
   return (
     <PublicLayout>
+      {/* Scroll-Driven Old-Computers-to-Modern-Tech Event Evolution Timeline */}
+      <EventEvolutionTimeline
+        events={events}
+        onSelectFallback={() =>
+          queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+      />
+
       {/* Header */}
-      <section className="py-8 md:py-10 px-4 md:px-8 bg-[#0A0A0A] border-b border-white/5">
-        <div className="max-w-[1440px] mx-auto">
-          <div className="text-[11px] font-black tracking-[0.5em] text-primary uppercase mb-3 font-['Space_Mono']">
-            SCHEDULED OPERATIONS
+      <section ref={queueRef} className="py-10 md:py-14 px-6 md:px-10 bg-[#07090d] border-b border-white/10 relative overflow-hidden">
+        <div
+          className="absolute inset-0 pointer-events-none opacity-45"
+          style={{
+            background:
+              'radial-gradient(circle at 20% 20%, rgba(220,38,38,0.16) 0%, transparent 55%)',
+          }}
+        />
+        <div className="max-w-[1440px] mx-auto relative z-10">
+          <div className="text-[10.5px] font-black tracking-[0.42em] text-[#ef4444] uppercase mb-3 font-['Space_Mono']">
+            SCHEDULED OPERATIONS // CMRU
           </div>
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black italic uppercase tracking-tighter mb-4 font-['Orbitron']">Event Queue</h1>
-          <div className="h-1 w-24 bg-gradient-to-r from-primary to-secondary mb-5" />
-          <p className="text-on-surface-variant font-body max-w-xl text-sm md:text-base">
-            High-signal technical events curated for elite developers. Workshops, hackathons, and community sprints.
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black uppercase tracking-tight mb-4 font-['Montserrat'] text-[#F4F1EA]">
+            Event Queue
+          </h1>
+          <div className="h-1 w-28 bg-gradient-to-r from-[#dc2626] via-[#fbbf24] to-transparent mb-5" />
+          <p className="text-white/65 font-body max-w-xl text-sm md:text-base leading-relaxed">
+            High-signal technical events curated for elite builders. Workshops, hackathons, and community sprints.
           </p>
         </div>
       </section>
 
-      {/* Filters */}
-      <section className="sticky top-[100px] z-30 bg-[#0A0A0A]/95 backdrop-blur-md border-b border-white/5 px-4 md:px-8 py-3">
-        <div className="max-w-[1440px] mx-auto space-y-2">
+      {/* Floating Filter Dock */}
+      <section className="sticky top-3 z-30 mx-4 md:mx-10 mt-4 rounded-2xl bg-[#0b0f17]/92 backdrop-blur-xl border border-white/10 px-4 md:px-6 py-3 shadow-2xl">
+        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row sm:items-center gap-3">
           <AnimatedDropdown
             label="Status"
             value={phaseFilter}
@@ -124,26 +151,26 @@ const EventsPage = () => {
             onChange={setPhaseFilter}
           />
 
-          <div className="flex gap-3 overflow-x-auto no-scrollbar">
-          {FILTERS.map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-5 py-2 text-[10px] font-mono font-black uppercase tracking-[0.2em] whitespace-nowrap transition-all ${
-                filter === f
-                  ? 'bg-primary text-on-primary'
-                  : 'border border-white/10 text-on-surface-variant hover:border-primary/50 hover:text-white'
-              }`}
-            >
-              {f}
-            </button>
-          ))}
-          <div className="ml-auto flex items-center gap-2 shrink-0">
-            <span className="font-mono text-[10px] text-on-surface-variant uppercase tracking-widest">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar">
+            {FILTERS.map((f) => (
+              <button
+                key={f}
+                onClick={() => setFilter(f)}
+                className={`px-4 py-2 rounded-full text-[10px] font-mono font-bold uppercase tracking-[0.18em] whitespace-nowrap transition-all ${
+                  filter === f
+                    ? 'bg-[#dc2626] text-white shadow-[0_0_18px_rgba(220,38,38,0.4)]'
+                    : 'border border-white/15 text-white/65 hover:border-[#fbbf24]/60 hover:text-white'
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+          <div className="sm:ml-auto flex items-center gap-2 shrink-0">
+            <span className="font-mono text-[10px] text-white/45 uppercase tracking-widest">
               {filtered.length} shown
             </span>
           </div>
-        </div>
         </div>
       </section>
 
@@ -192,7 +219,7 @@ const EventsPage = () => {
   )
 }
 
-function EventCard({ ev, user, handleRsvp, rsvpMutation, onFullscreen }: { ev: Event; user: any; handleRsvp: (id: string) => void; rsvpMutation: any; onFullscreen: () => void }) {
+function EventCard({ ev, user, handleRsvp, rsvpMutation, onFullscreen }: { ev: Event; user: unknown; handleRsvp: (id: string) => void; rsvpMutation: { isPending: boolean; variables?: string }; onFullscreen: () => void }) {
   const isFull = ev.slots === 0
   const isFinished = isFinishedEvent(ev)
   const isPending = rsvpMutation.isPending && rsvpMutation.variables === ev.id
