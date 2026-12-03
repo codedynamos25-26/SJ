@@ -14,7 +14,7 @@ interface Challenge { id: string; title: string; difficulty: string; xp: number;
 interface GalleryPhoto { id: string; tag: string; year: string; label: string; span: string; img: string; driveUrl?: string | null; eventTitle?: string | null; date?: string | null }
 interface Project { id: string; title: string; description: string; status: string; tech: string[]; stars: number; forks: number; img: string; githubUrl?: string }
 interface TeamMember { id: string; name: string; role: string; dept: string; tier: string; year?: string; image?: string; instagramUrl?: string; linkedinUrl?: string }
-interface Developer { id: number; name: string; role: string; year: string; bio: string; highlights: string[]; githubUrl?: string | null; linkedinUrl?: string | null; instagramUrl?: string | null; image?: string | null; isFounder: boolean }
+interface Developer { id: number; name: string; role: string; dept?: string; year: string; bio: string; highlights: string[]; githubUrl?: string | null; linkedinUrl?: string | null; instagramUrl?: string | null; image?: string | null; isFounder: boolean }
 
 const DIFF_COLORS: Record<string, string> = { Legendary: 'text-primary', Hard: 'text-error', Medium: 'text-secondary', Easy: 'text-tertiary-fixed' }
 
@@ -106,7 +106,7 @@ const blankChallenge = (): Partial<Challenge> => ({
 const blankPhoto = (): Partial<GalleryPhoto> => ({ tag: 'Workshops', year: String(new Date().getFullYear()), date: new Date().toISOString().slice(0, 10), eventTitle: '', label: '', span: '', img: '', driveUrl: '' })
 const blankProject = (): Partial<Project> => ({ title: '', description: '', status: 'Beta', tech: [], stars: 0, forks: 0, img: '', githubUrl: '' })
 const blankTeamMember = (): Partial<TeamMember> => ({ name: '', role: '', dept: '', tier: 'Operator', year: '2025-26', image: '', instagramUrl: '', linkedinUrl: '' })
-const blankDeveloper = (): Partial<Developer> => ({ name: '', role: '', year: '2026-27', bio: '', highlights: [], githubUrl: '', linkedinUrl: '', instagramUrl: '', image: '', isFounder: false })
+const blankDeveloper = (): Partial<Developer> => ({ name: '', role: '', dept: 'CSE', year: '2026-27', bio: '', highlights: [], githubUrl: '', linkedinUrl: '', instagramUrl: '', image: '', isFounder: false })
 
 const AdminDashboard = () => {
   const [tab, setTab] = useState<Tab>('members')
@@ -121,6 +121,8 @@ const AdminDashboard = () => {
   const [projectModal, setProjectModal] = useState<{ open: boolean; data: Partial<Project>; editing: boolean }>({ open: false, data: blankProject(), editing: false })
   const [teamModal, setTeamModal] = useState<{ open: boolean; data: Partial<TeamMember>; editing: boolean }>({ open: false, data: blankTeamMember(), editing: false })
   const [devModal, setDevModal] = useState<{ open: boolean; data: Partial<Developer>; editing: boolean }>({ open: false, data: blankDeveloper(), editing: false })
+  const [devSource, setDevSource] = useState<'team' | 'external'>('team')
+  const [selectedTeamId, setSelectedTeamId] = useState<string>('')
   const [deleteConfirm, setDeleteConfirm] = useState<{ type: 'member' | 'event' | 'challenge' | 'photo' | 'project' | 'team' | 'developer'; id: string } | null>(null)
   const [participantsModal, setParticipantsModal] = useState<{ open: boolean; type: 'event' | 'challenge'; id: string; title: string } | null>(null)
 
@@ -205,7 +207,7 @@ const AdminDashboard = () => {
   const { data: challenges = [] } = useQuery<Challenge[]>({ queryKey: ['admin-challenges'], queryFn: () => api.get('/admin/challenges').then(r => r.data), enabled: tab === 'challenges' })
   const { data: photos = [] } = useQuery<GalleryPhoto[]>({ queryKey: ['admin-gallery'], queryFn: () => api.get('/admin/gallery').then(r => r.data), enabled: tab === 'gallery' })
   const { data: projects = [] } = useQuery<Project[]>({ queryKey: ['admin-projects'], queryFn: () => api.get('/admin/projects').then(r => r.data), enabled: tab === 'projects' })
-  const { data: team = [] } = useQuery<TeamMember[]>({ queryKey: ['admin-team'], queryFn: () => api.get('/admin/team').then(r => r.data), enabled: tab === 'team' })
+  const { data: team = [] } = useQuery<TeamMember[]>({ queryKey: ['admin-team'], queryFn: () => api.get('/admin/team').then(r => r.data), enabled: tab === 'team' || tab === 'developers' })
   const { data: developers = [] } = useQuery<Developer[]>({ queryKey: ['admin-developers'], queryFn: () => api.get('/admin/developers').then(r => r.data), enabled: tab === 'developers' })
 
   // Fast optimistic & immediate cache mutations
@@ -967,7 +969,7 @@ const AdminDashboard = () => {
             developers={developers}
             onEdit={(d) => setDevModal({ open: true, data: d, editing: true })}
             onDelete={(id) => setDeleteConfirm({ type: 'developer', id: String(id) })}
-            onNew={() => setDevModal({ open: true, data: blankDeveloper(), editing: false })}
+            onNew={() => { setDevSource('team'); setSelectedTeamId(''); setDevModal({ open: true, data: blankDeveloper(), editing: false }) }}
           />
         )}
 
@@ -1712,10 +1714,90 @@ const AdminDashboard = () => {
               </button>
             </div>
             <div className="p-6 space-y-4">
+              {/* Source Switcher: Choose from Team or External */}
+              {!devModal.editing && (
+                <div className="p-4 rounded-lg bg-surface-container border border-outline-variant/20 space-y-3">
+                  <div className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant">
+                    Developer Source
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDevSource('team')
+                        setSelectedTeamId('')
+                      }}
+                      className={`py-2 px-3 text-[10px] font-mono uppercase font-black border transition-colors ${
+                        devSource === 'team'
+                          ? 'bg-primary text-on-primary border-primary'
+                          : 'border-outline-variant/30 text-on-surface-variant hover:text-white'
+                      }`}
+                    >
+                      From Club Team
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDevSource('external')
+                        setSelectedTeamId('')
+                        setDevModal(s => ({ ...s, data: blankDeveloper() }))
+                      }}
+                      className={`py-2 px-3 text-[10px] font-mono uppercase font-black border transition-colors ${
+                        devSource === 'external'
+                          ? 'bg-primary text-on-primary border-primary'
+                          : 'border-outline-variant/30 text-on-surface-variant hover:text-white'
+                      }`}
+                    >
+                      External Developer
+                    </button>
+                  </div>
+
+                  {devSource === 'team' && (
+                    <div>
+                      <label className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant block mb-1">
+                        Select Club Team Member
+                      </label>
+                      <select
+                        value={selectedTeamId}
+                        onChange={(e) => {
+                          const id = e.target.value
+                          setSelectedTeamId(id)
+                          const member = team.find(m => m.id === id)
+                          if (member) {
+                            setDevModal(s => ({
+                              ...s,
+                              data: {
+                                ...s.data,
+                                name: member.name,
+                                role: member.role,
+                                dept: member.dept || 'CSE',
+                                year: member.year || '2025-26',
+                                linkedinUrl: member.linkedinUrl ?? '',
+                                instagramUrl: member.instagramUrl ?? '',
+                                image: member.image ?? '',
+                              }
+                            }))
+                          }
+                        }}
+                        className="w-full bg-[#0d141c] border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none"
+                      >
+                        <option value="">-- Choose a team member to auto-fill --</option>
+                        {team.map(m => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} — {m.role} ({m.dept || 'CSE'} · {m.year || '2025-26'})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {([
                 { field: 'name', label: 'Developer Name' },
                 { field: 'role', label: 'Role / Title (e.g. Lead Platform Developer)' },
-                { field: 'year', label: 'Academic Year (e.g. 2026-27, 2027-28)' },
+                { field: 'dept', label: 'Department (e.g. CSE, AIML)' },
+                { field: 'year', label: 'Batch / Academic Year (e.g. 2024-28, 2026-27)' },
                 { field: 'githubUrl', label: 'GitHub URL' },
                 { field: 'linkedinUrl', label: 'LinkedIn URL' },
                 { field: 'instagramUrl', label: 'Instagram URL' },

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowDown, ArrowUpRight, CheckCircle2, Users, X } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, Users, X } from 'lucide-react'
 import { api } from '../lib/api'
 import PublicLayout from '../components/layouts/PublicLayout'
 import teamBanner from '../assets/team-leadership.jpg'
@@ -11,6 +11,7 @@ export interface DeveloperEntry {
   id: number | string
   name: string
   role: string
+  dept?: string | null
   year: string
   bio: string
   highlights: string[]
@@ -26,13 +27,10 @@ const FOUNDING_DEVELOPERS: DeveloperEntry[] = [
     id: 'founder-sujal',
     name: 'Sujal Jondhale',
     role: 'Co-Founder & Lead Developer',
-    year: '2025-26',
+    dept: 'CSE',
+    year: '2024-28',
     bio: 'Co-founded Code Dynamos at CMRU, developed the club website & introduced campus coding culture.',
-    highlights: [
-      'Co-founded Code Dynamos at CMR University',
-      'Developed the official web platform & interactive arena',
-      'Introduced weekly peer coding sprints & engineering culture',
-    ],
+    highlights: [],
     githubUrl: 'https://github.com/sujaljondhale',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
@@ -42,14 +40,11 @@ const FOUNDING_DEVELOPERS: DeveloperEntry[] = [
   {
     id: 'founder-jayaduran',
     name: 'Jayaduran T',
-    role: 'Co-Founder & Systems Developer',
-    year: '2025-26',
+    role: 'Co-Founder & Lead Developer',
+    dept: 'CSE',
+    year: '2024-28',
     bio: 'Co-founded Code Dynamos at CMRU, built backend APIs & shaped the club engineering culture.',
-    highlights: [
-      'Co-founded Code Dynamos at CMR University',
-      'Developed full-stack APIs, authentication & live leaderboards',
-      'Mentored student cohorts in systems & open-source engineering',
-    ],
+    highlights: [],
     githubUrl: 'https://github.com/Jayaduran',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
@@ -510,7 +505,7 @@ const DevelopersPage = () => {
 
             <div className="w-full md:w-1/2 p-8 flex flex-col justify-center">
               <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#fbbf24] mb-2">
-                {selectedDev.isFounder ? 'Founder' : 'Developer'}
+                {selectedDev.dept || 'CSE'}
               </div>
               <h2 className="font-['Outfit'] text-3xl font-black uppercase text-white">
                 {selectedDev.name}
@@ -543,17 +538,6 @@ const DevelopersPage = () => {
                   <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
                     {selectedDev.bio}
                   </p>
-                )}
-
-                {selectedDev.highlights && selectedDev.highlights.length > 0 && (
-                  <ul className="space-y-1.5">
-                    {selectedDev.highlights.map((h, i) => (
-                      <li key={i} className="flex items-start gap-2 text-xs text-white/80">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#fbbf24] shrink-0 mt-0.5" />
-                        <span>{h}</span>
-                      </li>
-                    ))}
-                  </ul>
                 )}
 
                 {(selectedDev.githubUrl || selectedDev.linkedinUrl || selectedDev.instagramUrl) && (

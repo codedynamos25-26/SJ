@@ -49,6 +49,7 @@ export const developers = pgTable('developers', {
   id: serial('id').primaryKey(),
   name: text('name').notNull(),
   role: text('role').notNull(),
+  dept: text('department').notNull().default('CSE'),
   year: text('year').notNull().default('2025-26'),
   bio: text('bio').notNull().default(''),
   highlights: text('highlights').array().notNull().default([]),

@@ -208,6 +208,7 @@ const server = app.listen(PORT, async () => {
           "id" serial PRIMARY KEY NOT NULL,
           "name" text NOT NULL,
           "role" text NOT NULL,
+          "department" text NOT NULL DEFAULT 'CSE',
           "year" text NOT NULL DEFAULT '2025-26',
           "bio" text NOT NULL DEFAULT '',
           "highlights" text[] NOT NULL DEFAULT ARRAY[]::text[],
@@ -217,6 +218,7 @@ const server = app.listen(PORT, async () => {
           "image" text,
           "is_founder" boolean NOT NULL DEFAULT false
         );
+        ALTER TABLE "developers" ADD COLUMN IF NOT EXISTS "department" text NOT NULL DEFAULT 'CSE';
 
         -- High Performance B-Tree Indexes for Instant Lookups
         CREATE INDEX IF NOT EXISTS "idx_users_xp" ON "users" ("xp" DESC);

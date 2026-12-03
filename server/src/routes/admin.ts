@@ -437,6 +437,7 @@ router.post('/restore', async (req, res) => {
         const devPayload = {
           name: d.name,
           role: d.role ?? 'Developer',
+          dept: d.dept ?? 'CSE',
           year: d.year ?? '2025-26',
           bio: d.bio ?? '',
           highlights: Array.isArray(d.highlights) ? d.highlights : [],
@@ -713,6 +714,7 @@ router.post('/restore/auto', async (_req, res) => {
         const devPayload = {
           name: d.name,
           role: d.role ?? 'Developer',
+          dept: d.dept ?? 'CSE',
           year: d.year ?? '2025-26',
           bio: d.bio ?? '',
           highlights: Array.isArray(d.highlights) ? d.highlights : [],
@@ -1011,12 +1013,13 @@ router.get('/developers', async (_req, res) => {
 router.post('/developers', async (req, res): Promise<void> => {
   try {
     await ensureDevelopersTable()
-    const { name, role, year, bio, highlights, githubUrl, linkedinUrl, instagramUrl, image, isFounder } = req.body
+    const { name, role, dept, year, bio, highlights, githubUrl, linkedinUrl, instagramUrl, image, isFounder } = req.body
     if (!name || !role) { res.status(400).json({ error: 'name and role are required' }); return }
     const parsedHighlights = toLineArray(highlights)
     const [dev] = await db.insert(developers).values({
       name: String(name).trim(),
       role: String(role).trim(),
+      dept: typeof dept === 'string' && dept.trim() ? dept.trim() : 'CSE',
       year: typeof year === 'string' && year.trim() ? year.trim() : '2025-26',
       bio: typeof bio === 'string' ? bio.trim() : '',
       highlights: parsedHighlights,
@@ -1039,10 +1042,11 @@ router.patch('/developers/:id', async (req, res): Promise<void> => {
     await ensureDevelopersTable()
     const devId = Number(req.params.id)
     if (!Number.isFinite(devId)) { res.status(400).json({ error: 'Invalid developer ID' }); return }
-    const { name, role, year, bio, highlights, githubUrl, linkedinUrl, instagramUrl, image, isFounder } = req.body
+    const { name, role, dept, year, bio, highlights, githubUrl, linkedinUrl, instagramUrl, image, isFounder } = req.body
     const fields: Partial<typeof developers.$inferInsert> = {}
     if (typeof name === 'string') fields.name = name.trim()
     if (typeof role === 'string') fields.role = role.trim()
+    if (typeof dept === 'string') fields.dept = dept.trim() || 'CSE'
     if (typeof year === 'string') fields.year = year.trim() || '2025-26'
     if (typeof bio === 'string') fields.bio = bio.trim()
     if (highlights !== undefined) fields.highlights = toLineArray(highlights)
