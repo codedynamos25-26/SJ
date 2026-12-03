@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { eq } from 'drizzle-orm'
 import { db, users } from '../db'
 import { authenticate } from '../middleware/auth'
-import { cacheGet, cacheSet, cacheDel, getOrSetCache } from '../lib/cache'
+import { cacheGet, cacheSet, cacheDel } from '../lib/cache'
 import { sanitizeHttpUrl, sanitizeImageInput } from '../lib/sanitize'
 
 const router = Router()
@@ -22,26 +22,11 @@ const parseLeetCodeUsername = (input: string): string => {
   return value.replace(/^@/, '')
 }
 
-router.post('/leetcode', async (req, res): Promise<void> => {
-  const { username } = req.body as { username?: string }
-  if (!username) {
-    res.status(400).json({ error: 'username or profile link is required' })
-    return
-  }
-
-  const parsed = parseLeetCodeUsername(username)
-  if (!parsed) {
-    res.status(400).json({ error: 'Invalid LeetCode profile input' })
-    return
-  }
-
-  // Check 1-hour cache first
-  const cacheKey = `leetcode:${parsed.toLowerCase()}`
+async function fetchVerifiedLeetCodeStats(parsedUsername: string) {
+  const cacheKey = `leetcode:${parsedUsername.toLowerCase()}`
   const cached = await cacheGet<any>(cacheKey)
   if (cached) {
-    res.setHeader('X-Cache', 'HIT')
-    res.json(cached)
-    return
+    return { stats: cached, hit: true }
   }
 
   const query = `
@@ -63,82 +48,91 @@ router.post('/leetcode', async (req, res): Promise<void> => {
     }
   `
 
-  try {
-    const response = await fetch('https://leetcode.com/graphql/', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'User-Agent': 'CodeDynamosBot/1.0',
-        'Referer': 'https://leetcode.com/',
-      },
-      body: JSON.stringify({ query, variables: { username: parsed } }),
-      signal: AbortSignal.timeout(7000),
-    })
+  const response = await fetch('https://leetcode.com/graphql/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'User-Agent': 'CodeDynamosBot/1.0',
+      'Referer': 'https://leetcode.com/',
+    },
+    body: JSON.stringify({ query, variables: { username: parsedUsername } }),
+    signal: AbortSignal.timeout(7000),
+  })
 
-    if (!response.ok) {
-      res.status(502).json({ error: 'Failed to reach LeetCode service' })
-      return
-    }
+  if (!response.ok) {
+    throw new Error('Failed to reach LeetCode service')
+  }
 
-    const payload = await response.json() as {
-      data?: {
-        matchedUser?: {
-          username: string
-          profile?: { ranking?: number }
-          submitStatsGlobal?: {
-            acSubmissionNum?: Array<{ difficulty: string; count: number }>
-          }
+  const payload = await response.json() as {
+    data?: {
+      matchedUser?: {
+        username: string
+        profile?: { ranking?: number }
+        submitStatsGlobal?: {
+          acSubmissionNum?: Array<{ difficulty: string; count: number }>
         }
-        userContestRanking?: { rating?: number }
       }
-      errors?: Array<{ message?: string }>
+      userContestRanking?: { rating?: number }
     }
+    errors?: Array<{ message?: string }>
+  }
 
-    const userData = payload.data?.matchedUser
-    if (!userData) {
-      res.status(404).json({ error: payload.errors?.[0]?.message ?? 'LeetCode profile not found' })
+  const userData = payload.data?.matchedUser
+  if (!userData) {
+    throw new Error(payload.errors?.[0]?.message ?? 'LeetCode profile not found')
+  }
+
+  const acNums = userData.submitStatsGlobal?.acSubmissionNum ?? []
+  const getCount = (difficulty: string) => acNums.find((s) => s.difficulty === difficulty)?.count ?? 0
+
+  const result = {
+    username: userData.username,
+    totalSolved: getCount('All'),
+    easyCount: getCount('Easy'),
+    mediumCount: getCount('Medium'),
+    hardCount: getCount('Hard'),
+    ranking: userData.profile?.ranking ?? 0,
+    contestRating: payload.data?.userContestRanking?.rating ?? 0,
+  }
+
+  await cacheSet(cacheKey, result, 3600)
+  return { stats: result, hit: false }
+}
+
+router.post('/leetcode', async (req, res): Promise<void> => {
+  const { username } = req.body as { username?: string }
+  if (!username) {
+    res.status(400).json({ error: 'username or profile link is required' })
+    return
+  }
+
+  const parsed = parseLeetCodeUsername(username)
+  if (!parsed || !/^[A-Za-z0-9_-]{1,64}$/.test(parsed)) {
+    res.status(400).json({ error: 'Invalid LeetCode profile input' })
+    return
+  }
+
+  try {
+    const { stats, hit } = await fetchVerifiedLeetCodeStats(parsed)
+    res.setHeader('X-Cache', hit ? 'HIT' : 'MISS')
+    res.json(stats)
+  } catch (fetchErr: any) {
+    const msg = fetchErr?.message || 'LeetCode verification failed'
+    if (msg.includes('not found')) {
+      res.status(404).json({ error: msg })
       return
     }
-
-    const stats = userData.submitStatsGlobal?.acSubmissionNum ?? []
-    const getCount = (difficulty: string) => stats.find((s) => s.difficulty === difficulty)?.count ?? 0
-
-    const totalSolved = getCount('All')
-    const easyCount = getCount('Easy')
-    const mediumCount = getCount('Medium')
-    const hardCount = getCount('Hard')
-    const ranking = userData.profile?.ranking ?? 0
-    const contestRating = payload.data?.userContestRanking?.rating ?? 0
-
-    const result = {
-      username: userData.username,
-      totalSolved,
-      easyCount,
-      mediumCount,
-      hardCount,
-      ranking,
-      contestRating,
-    }
-
-    // Cache for 1 hour
-    await cacheSet(cacheKey, result, 3600)
-
-    res.setHeader('X-Cache', 'MISS')
-    res.json(result)
-  } catch (fetchErr: any) {
     console.error('LeetCode fetch error:', fetchErr)
     res.status(504).json({ error: 'LeetCode verification timed out. Please try again.' })
   }
 })
 router.put('/profile', async (req, res): Promise<void> => {
-  const { githubUrl, linkedinUrl, avatar, leetcodeProfile, leetcodeSolved, leetcodeRating, year, semester, track, usn, name, department } = req.body as {
+  const { githubUrl, linkedinUrl, avatar, leetcodeProfile, year, semester, track, usn, name, department } = req.body as {
     githubUrl?: string
     linkedinUrl?: string
     avatar?: string
     leetcodeProfile?: string
-    leetcodeSolved?: number
-    leetcodeRating?: number
     year?: string
     semester?: string
     track?: string
@@ -157,9 +151,29 @@ router.put('/profile', async (req, res): Promise<void> => {
     res.status(400).json({ error: validationErr?.message || 'Invalid profile media or URL format' })
     return
   }
-  if (typeof leetcodeProfile === 'string') updates.leetcodeProfile = parseLeetCodeUsername(leetcodeProfile)
-  if (typeof leetcodeSolved === 'number') updates.leetcodeSolved = Math.max(0, Math.floor(leetcodeSolved))
-  if (typeof leetcodeRating === 'number') updates.leetcodeRating = Math.max(0, Math.floor(leetcodeRating))
+
+  // Always derive LeetCode stats server-side from LeetCode API/cache — never trust client-submitted scores
+  if (typeof leetcodeProfile === 'string') {
+    const parsedLc = parseLeetCodeUsername(leetcodeProfile)
+    if (!parsedLc) {
+      updates.leetcodeProfile = null
+      updates.leetcodeSolved = 0
+      updates.leetcodeRating = 0
+    } else if (!/^[A-Za-z0-9_-]{1,64}$/.test(parsedLc)) {
+      res.status(400).json({ error: 'Invalid LeetCode username format' })
+      return
+    } else {
+      try {
+        const { stats } = await fetchVerifiedLeetCodeStats(parsedLc)
+        updates.leetcodeProfile = stats.username
+        updates.leetcodeSolved = Math.max(0, Math.floor(Number(stats.totalSolved || 0)))
+        updates.leetcodeRating = Math.max(0, Math.floor(Number(stats.contestRating || 0)))
+      } catch (lcErr: any) {
+        res.status(400).json({ error: lcErr?.message || 'Unable to verify LeetCode profile server-side' })
+        return
+      }
+    }
+  }
   if (typeof year === 'string') updates.year = year.trim().slice(0, 30)
   if (typeof semester === 'string') updates.semester = semester.trim().slice(0, 20)
   if (typeof track === 'string') updates.track = track.trim().slice(0, 50)

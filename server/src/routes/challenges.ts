@@ -208,64 +208,98 @@ router.get('/:id', optionalAuth, async (req, res): Promise<void> => {
   }
 })
 
-// POST /api/challenges/:id/enroll
+// POST /api/challenges/:id/enroll (atomic transaction prevents duplicate XP / participant drift)
 router.post('/:id/enroll', authenticate, async (req, res): Promise<void> => {
   try {
-    const [row] = await db.select({
-      id: challenges.id,
-      status: challenges.status,
-      endsAt: challenges.endsAt,
-      enrollmentXp: challenges.enrollmentXp,
-    }).from(challenges).where(eq(challenges.id, req.params.id))
-    if (!row) { res.status(404).json({ error: 'Challenge not found' }); return }
+    const result = await db.transaction(async (tx) => {
+      const [row] = await tx.select({
+        id: challenges.id,
+        status: challenges.status,
+        endsAt: challenges.endsAt,
+        enrollmentXp: challenges.enrollmentXp,
+      }).from(challenges).where(eq(challenges.id, req.params.id))
+      if (!row) return { status: 404 as const, error: 'Challenge not found' }
 
-    const challenge = checkExpiration(row)
-    if (challenge.status !== 'Open') { res.status(409).json({ error: 'This challenge is no longer accepting participants' }); return }
+      const challenge = checkExpiration(row)
+      if (challenge.status !== 'Open') return { status: 409 as const, error: 'This challenge is no longer accepting participants' }
 
-    const [already] = await db.select().from(userActiveChallenges)
-      .where(and(eq(userActiveChallenges.userId, req.user!.userId), eq(userActiveChallenges.challengeId, challenge.id)))
-    if (already) { res.status(409).json({ error: 'Already enrolled' }); return }
+      const inserted = await tx
+        .insert(userActiveChallenges)
+        .values({ userId: req.user!.userId, challengeId: challenge.id })
+        .onConflictDoNothing()
+        .returning({ challengeId: userActiveChallenges.challengeId })
 
-    await db.insert(userActiveChallenges).values({ userId: req.user!.userId, challengeId: challenge.id })
-    await db.update(challenges).set({ participants: sql`${challenges.participants} + 1` }).where(eq(challenges.id, challenge.id))
+      if (inserted.length === 0) {
+        return { status: 409 as const, error: 'Already enrolled' }
+      }
 
-    if (challenge.enrollmentXp > 0) {
-      await db.update(users).set({ xp: sql`${users.xp} + ${challenge.enrollmentXp}` }).where(eq(users.id, req.user!.userId))
-      await cacheDel('leaderboard:all')
+      await tx.update(challenges).set({ participants: sql`${challenges.participants} + 1` }).where(eq(challenges.id, challenge.id))
+
+      if (challenge.enrollmentXp > 0) {
+        await tx.update(users).set({ xp: sql`${users.xp} + ${challenge.enrollmentXp}` }).where(eq(users.id, req.user!.userId))
+      }
+
+      return { status: 200 as const, challengeId: challenge.id, xpAwarded: challenge.enrollmentXp }
+    })
+
+    if (result.status !== 200) {
+      res.status(result.status).json({ error: result.error })
+      return
     }
-    await cacheDel('stats:home')
 
-    res.json({ message: 'Enrolled', challengeId: challenge.id, xpAwarded: challenge.enrollmentXp })
+    await Promise.allSettled([
+      cacheDel('challenges:public'),
+      cacheDel('stats:home'),
+      result.xpAwarded > 0 ? cacheDel('leaderboard:all') : Promise.resolve(),
+    ])
+
+    res.json({ message: 'Enrolled', challengeId: result.challengeId, xpAwarded: result.xpAwarded })
   } catch (err) {
     console.error('Challenge enrollment error:', err)
     res.status(500).json({ error: 'Failed to enroll in challenge' })
   }
 })
 
-// DELETE /api/challenges/:id/enroll — withdraw
+// DELETE /api/challenges/:id/enroll — withdraw (atomic transaction prevents double refunds)
 router.delete('/:id/enroll', authenticate, async (req, res): Promise<void> => {
   try {
-    const [row] = await db.select({
-      id: challenges.id,
-      enrollmentXp: challenges.enrollmentXp
-    }).from(challenges).where(eq(challenges.id, req.params.id))
-    if (!row) { res.status(404).json({ error: 'Challenge not found' }); return }
+    const result = await db.transaction(async (tx) => {
+      const [row] = await tx.select({
+        id: challenges.id,
+        enrollmentXp: challenges.enrollmentXp
+      }).from(challenges).where(eq(challenges.id, req.params.id))
+      if (!row) return { status: 404 as const, error: 'Challenge not found' }
 
-    const [enrolled] = await db.select().from(userActiveChallenges)
-      .where(and(eq(userActiveChallenges.userId, req.user!.userId), eq(userActiveChallenges.challengeId, row.id)))
-    if (!enrolled) { res.status(409).json({ error: 'Not enrolled' }); return }
+      const deleted = await tx
+        .delete(userActiveChallenges)
+        .where(and(eq(userActiveChallenges.userId, req.user!.userId), eq(userActiveChallenges.challengeId, row.id)))
+        .returning({ challengeId: userActiveChallenges.challengeId })
 
-    await db.delete(userActiveChallenges)
-      .where(and(eq(userActiveChallenges.userId, req.user!.userId), eq(userActiveChallenges.challengeId, row.id)))
-    await db.update(challenges).set({ participants: sql`GREATEST(${challenges.participants} - 1, 0)` }).where(eq(challenges.id, row.id))
+      if (deleted.length === 0) {
+        return { status: 409 as const, error: 'Not enrolled' }
+      }
 
-    if (row.enrollmentXp > 0) {
-      await db.update(users).set({ xp: sql`GREATEST(${users.xp} - ${row.enrollmentXp}, 0)` }).where(eq(users.id, req.user!.userId))
-      await cacheDel('leaderboard:all')
+      await tx.update(challenges).set({ participants: sql`GREATEST(${challenges.participants} - 1, 0)` }).where(eq(challenges.id, row.id))
+
+      if (row.enrollmentXp > 0) {
+        await tx.update(users).set({ xp: sql`GREATEST(${users.xp} - ${row.enrollmentXp}, 0)` }).where(eq(users.id, req.user!.userId))
+      }
+
+      return { status: 200 as const, challengeId: row.id, xpDeducted: row.enrollmentXp }
+    })
+
+    if (result.status !== 200) {
+      res.status(result.status).json({ error: result.error })
+      return
     }
-    await cacheDel('stats:home')
 
-    res.json({ message: 'Withdrawn', challengeId: row.id, xpDeducted: row.enrollmentXp })
+    await Promise.allSettled([
+      cacheDel('challenges:public'),
+      cacheDel('stats:home'),
+      result.xpDeducted > 0 ? cacheDel('leaderboard:all') : Promise.resolve(),
+    ])
+
+    res.json({ message: 'Withdrawn', challengeId: result.challengeId, xpDeducted: result.xpDeducted })
   } catch (err) {
     console.error('Challenge withdrawal error:', err)
     res.status(500).json({ error: 'Failed to withdraw from challenge' })

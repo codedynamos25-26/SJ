@@ -321,8 +321,9 @@ const LeaderboardPage = () => {
                       const badge = BADGE_STYLE[e.badge] ?? BADGE_STYLE.Member
                       return (
                         <motion.tr
-                          layout
                           key={e.id}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
                           className="hover:bg-white/[0.03] transition-colors group cursor-pointer"
                           onClick={() => setSelectedStudent(e)}
                         >

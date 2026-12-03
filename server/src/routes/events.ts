@@ -93,57 +93,111 @@ router.get('/:id', optionalAuth, async (req, res): Promise<void> => {
   }
 })
 
-// POST /api/events/:id/rsvp — requires auth
+// POST /api/events/:id/rsvp — requires auth (atomic transaction prevents double XP / overselling slots)
 router.post('/:id/rsvp', authenticate, async (req, res): Promise<void> => {
   try {
-    const [row] = await db.select().from(events).where(eq(events.id, req.params.id))
-    if (!row) { res.status(404).json({ error: 'Event not found' }); return }
+    const result = await db.transaction(async (tx) => {
+      const [row] = await tx.select().from(events).where(eq(events.id, req.params.id))
+      if (!row) return { status: 404 as const, error: 'Event not found' }
 
-    const event = checkExpiration(row)
-    if (event.status !== 'Open') { res.status(409).json({ error: 'Registration for this event is closed' }); return }
-    if (event.slots <= 0) { res.status(409).json({ error: 'No slots available' }); return }
+      const event = checkExpiration(row)
+      if (event.status !== 'Open') return { status: 409 as const, error: 'Registration for this event is closed' }
 
-    const [alreadyEnrolled] = await db.select().from(userEnrolledEvents)
-      .where(and(eq(userEnrolledEvents.userId, req.user!.userId), eq(userEnrolledEvents.eventId, event.id)))
-    if (alreadyEnrolled) { res.status(409).json({ error: 'Already enrolled' }); return }
+      const inserted = await tx
+        .insert(userEnrolledEvents)
+        .values({ userId: req.user!.userId, eventId: event.id })
+        .onConflictDoNothing()
+        .returning({ eventId: userEnrolledEvents.eventId })
 
-    await db.insert(userEnrolledEvents).values({ userId: req.user!.userId, eventId: event.id })
-    await db.update(events).set({ slots: Math.max(0, event.slots - 1) }).where(eq(events.id, event.id))
-    
-    if (event.enrollmentXp > 0) {
-      await db.update(users).set({ xp: sql`${users.xp} + ${event.enrollmentXp}` }).where(eq(users.id, req.user!.userId))
-      await cacheDel('leaderboard:all')
+      if (inserted.length === 0) {
+        return { status: 409 as const, error: 'Already enrolled' }
+      }
+
+      const decremented = await tx
+        .update(events)
+        .set({ slots: sql`${events.slots} - 1` })
+        .where(and(eq(events.id, event.id), sql`${events.slots} > 0`))
+        .returning({ id: events.id })
+
+      if (decremented.length === 0) {
+        throw new Error('NO_SLOTS')
+      }
+
+      if (event.enrollmentXp > 0) {
+        await tx
+          .update(users)
+          .set({ xp: sql`${users.xp} + ${event.enrollmentXp}` })
+          .where(eq(users.id, req.user!.userId))
+      }
+
+      return { status: 200 as const, eventId: event.id, xpAwarded: event.enrollmentXp }
+    })
+
+    if (result.status !== 200) {
+      res.status(result.status).json({ error: result.error })
+      return
     }
-    await cacheDel('stats:home')
 
-    res.json({ message: 'RSVP confirmed', eventId: event.id, xpAwarded: event.enrollmentXp })
-  } catch (err) {
+    await Promise.allSettled([
+      cacheDel('events:public'),
+      cacheDel('stats:home'),
+      result.xpAwarded > 0 ? cacheDel('leaderboard:all') : Promise.resolve(),
+    ])
+
+    res.json({ message: 'RSVP confirmed', eventId: result.eventId, xpAwarded: result.xpAwarded })
+  } catch (err: any) {
+    if (err?.message === 'NO_SLOTS') {
+      res.status(409).json({ error: 'No slots available' })
+      return
+    }
     console.error('RSVP error:', err)
     res.status(500).json({ error: 'Failed to complete RSVP' })
   }
 })
 
-// DELETE /api/events/:id/rsvp — cancel RSVP
+// DELETE /api/events/:id/rsvp — cancel RSVP (atomic transaction prevents double slot/XP refunds)
 router.delete('/:id/rsvp', authenticate, async (req, res): Promise<void> => {
   try {
-    const [event] = await db.select().from(events).where(eq(events.id, req.params.id))
-    if (!event) { res.status(404).json({ error: 'Event not found' }); return }
+    const result = await db.transaction(async (tx) => {
+      const [event] = await tx.select().from(events).where(eq(events.id, req.params.id))
+      if (!event) return { status: 404 as const, error: 'Event not found' }
 
-    const [enrolled] = await db.select().from(userEnrolledEvents)
-      .where(and(eq(userEnrolledEvents.userId, req.user!.userId), eq(userEnrolledEvents.eventId, event.id)))
-    if (!enrolled) { res.status(409).json({ error: 'Not enrolled' }); return }
+      const deleted = await tx
+        .delete(userEnrolledEvents)
+        .where(and(eq(userEnrolledEvents.userId, req.user!.userId), eq(userEnrolledEvents.eventId, event.id)))
+        .returning({ eventId: userEnrolledEvents.eventId })
 
-    await db.delete(userEnrolledEvents)
-      .where(and(eq(userEnrolledEvents.userId, req.user!.userId), eq(userEnrolledEvents.eventId, event.id)))
-    await db.update(events).set({ slots: event.slots + 1 }).where(eq(events.id, event.id))
+      if (deleted.length === 0) {
+        return { status: 409 as const, error: 'Not enrolled' }
+      }
 
-    if (event.enrollmentXp > 0) {
-      await db.update(users).set({ xp: sql`GREATEST(${users.xp} - ${event.enrollmentXp}, 0)` }).where(eq(users.id, req.user!.userId))
-      await cacheDel('leaderboard:all')
+      await tx
+        .update(events)
+        .set({ slots: sql`LEAST(${events.total}, ${events.slots} + 1)` })
+        .where(eq(events.id, event.id))
+
+      if (event.enrollmentXp > 0) {
+        await tx
+          .update(users)
+          .set({ xp: sql`GREATEST(${users.xp} - ${event.enrollmentXp}, 0)` })
+          .where(eq(users.id, req.user!.userId))
+      }
+
+      return { status: 200 as const, eventId: event.id, xpDeducted: event.enrollmentXp }
+    })
+
+    if (result.status !== 200) {
+      res.status(result.status).json({ error: result.error })
+      return
     }
-    await cacheDel('stats:home')
 
-    res.json({ message: 'RSVP cancelled', eventId: event.id, xpDeducted: event.enrollmentXp })
+    await Promise.allSettled([
+      cacheDel('events:public'),
+      cacheDel('stats:home'),
+      result.xpDeducted > 0 ? cacheDel('leaderboard:all') : Promise.resolve(),
+    ])
+
+    res.json({ message: 'RSVP cancelled', eventId: result.eventId, xpDeducted: result.xpDeducted })
   } catch (err) {
     console.error('RSVP cancellation error:', err)
     res.status(500).json({ error: 'Failed to cancel RSVP' })

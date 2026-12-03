@@ -21,6 +21,14 @@ function getResend(): Resend {
 
 const router = Router()
 
+const escapeHtml = (str: string) =>
+  str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+
 const isProd = process.env.NODE_ENV === 'production'
 
 const cookieOptions = {
@@ -184,7 +192,7 @@ router.post('/forgot-password', authRateLimiter, async (req, res): Promise<void>
           subject: `Password Reset Request for ${user.email}`,
           html: `
             <h2>Password Reset Request</h2>
-            <p><strong>User:</strong> ${user.name} (${user.email})</p>
+            <p><strong>User:</strong> ${escapeHtml(user.name)} (${escapeHtml(user.email)})</p>
             <p>They requested a password reset. Forward this link to them, or copy and send it:</p>
             <p><a href="${resetUrl}">${resetUrl}</a></p>
             <p>This link expires in 1 hour.</p>
@@ -215,27 +223,32 @@ router.post('/forgot-password', authRateLimiter, async (req, res): Promise<void>
 
 // POST /api/auth/reset-password
 router.post('/reset-password', authRateLimiter, async (req, res): Promise<void> => {
-  const { token, newPassword } = req.body
-  if (!token || !newPassword) {
-    res.status(400).json({ error: 'Token and new password are required' })
-    return
+  try {
+    const { token, newPassword } = req.body as { token?: unknown; newPassword?: unknown }
+    if (typeof token !== 'string' || typeof newPassword !== 'string' || !token.trim() || !newPassword) {
+      res.status(400).json({ error: 'Token and new password are required' })
+      return
+    }
+
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      res.status(400).json({ error: 'Password must be between 8 and 128 characters' })
+      return
+    }
+
+    const [user] = await db.select().from(users).where(eq(users.resetToken, token.trim()))
+    if (!user || !user.resetTokenExpiry || user.resetTokenExpiry < new Date()) {
+      res.status(400).json({ error: 'Invalid or expired reset token' })
+      return
+    }
+
+    const passwordHash = bcrypt.hashSync(newPassword, 10)
+    await db.update(users).set({ passwordHash, resetToken: null, resetTokenExpiry: null }).where(eq(users.id, user.id))
+
+    res.json({ message: 'Password has been reset successfully' })
+  } catch (error) {
+    console.error('Error in reset-password:', error)
+    res.status(500).json({ error: 'Internal server error while resetting password' })
   }
-
-  if (newPassword.length < 8) {
-    res.status(400).json({ error: 'Password must be at least 8 characters' })
-    return
-  }
-
-  const [user] = await db.select().from(users).where(eq(users.resetToken, token))
-  if (!user || !user.resetTokenExpiry || user.resetTokenExpiry < new Date()) {
-    res.status(400).json({ error: 'Invalid or expired reset token' })
-    return
-  }
-
-  const passwordHash = bcrypt.hashSync(newPassword, 10)
-  await db.update(users).set({ passwordHash, resetToken: null, resetTokenExpiry: null }).where(eq(users.id, user.id))
-
-  res.json({ message: 'Password has been reset successfully' })
 })
 
 // POST /api/auth/google — Verify Google ID token and login/signup (validates @cmr.edu.in)
@@ -283,7 +296,7 @@ router.post('/google', authRateLimiter, async (req, res): Promise<void> => {
     }
 
     // Check if user exists
-    let [user] = await db.select().from(users).where(eq(users.email, emailLower))
+    const [user] = await db.select().from(users).where(eq(users.email, emailLower))
 
     if (user) {
       // User exists, update googleId if not set

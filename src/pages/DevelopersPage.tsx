@@ -113,7 +113,6 @@ function MinimalDeveloperHudCard({
 
   return (
     <motion.div
-      layout
       initial={{ opacity: 0, y: 24, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.4, delay: Math.min(idx * 0.05, 0.25) }}
