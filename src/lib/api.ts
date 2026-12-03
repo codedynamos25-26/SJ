@@ -12,6 +12,7 @@ const baseURL = cleanApiUrl
 
 export const api = axios.create({
   baseURL,
+  timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true,
 })

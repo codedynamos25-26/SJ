@@ -125,11 +125,11 @@ export default function UnifiedAuth() {
                     <div className="flex justify-center max-w-full overflow-hidden">
                       <GoogleLogin
                         onSuccess={handleGoogleSuccess}
-                        onError={() => setError('Google Sign-In was cancelled or failed.')}
+                        onError={() => setError('Google Sign-In was cancelled or failed. Make sure popups are allowed and you are on http://localhost:5173 or the live site.')}
                         theme="filled_black"
                         size="large"
                         shape="pill"
-                        width="260px"
+                        width="260"
                       />
                     </div>
                     <Link

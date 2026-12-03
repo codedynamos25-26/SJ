@@ -108,7 +108,7 @@ const parseDate = (value?: string | null) => {
 }
 
 const isFinishedEvent = (ev: Event) => {
-  const status = ev.status.toLowerCase()
+  const status = (ev.status || '').toLowerCase()
   if (status === 'closed' || status === 'finished') return true
   const end = parseDate(ev.endsAt)
   return !!(end && end.getTime() < Date.now())
@@ -118,7 +118,7 @@ const isUpcomingEvent = (ev: Event) => {
   if (isFinishedEvent(ev)) return false
   const eventDate = parseDate(ev.date)
   if (eventDate) return eventDate.getTime() > Date.now()
-  const status = ev.status.toLowerCase()
+  const status = (ev.status || '').toLowerCase()
   return status === 'upcoming'
 }
 
@@ -325,7 +325,7 @@ function EventCard({ ev, user, handleRsvp, rsvpMutation, onFullscreen }: { ev: E
 
       <div className="p-8 flex flex-col flex-1 border-t border-white/5">
         <div className="text-[10px] font-mono font-bold tracking-[0.26em] mb-3 flex flex-wrap items-center gap-1.5">
-          <span className={catColor.textDarkBg}>{ev.type.toUpperCase()}</span>
+          <span className={catColor.textDarkBg}>{(ev.type || 'Event').toUpperCase()}</span>
           <span className="text-white/35">·</span>
           <span className={accentText}>{ev.date} · {ev.location} {ev.platform && `· ${ev.platform.toUpperCase()}`}</span>
         </div>

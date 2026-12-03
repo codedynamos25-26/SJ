@@ -129,11 +129,11 @@ const ChallengesPage = () => {
   }
 
   const filtered = challenges.filter((c) => {
-    const diffMatch = difficultyFilter === 'All' || c.difficulty === difficultyFilter
+    const diffMatch = difficultyFilter === 'All' || (c.difficulty || 'Medium') === difficultyFilter
     if (!diffMatch) return false
 
     if (statusFilter === 'All') return true
-    return c.status === statusFilter
+    return (c.status || 'Open') === statusFilter
   })
 
   return (
@@ -261,8 +261,11 @@ function ChallengeCard({
   enrollMutation: { isPending: boolean; variables?: string }
   onFullscreen: () => void
 }) {
-  const style = diffStyle[c.difficulty] ?? diffStyle['Medium']
-  const isClosed = c.status === 'Closed'
+  const style = diffStyle[c.difficulty || 'Medium'] ?? diffStyle['Medium']
+  const statusLabel = (c.status || 'Open').toUpperCase()
+  const xpValue = Number(c.xp ?? 0)
+  const poolValue = Number(c.pool ?? 0)
+  const isClosed = (c.status || 'Open') === 'Closed'
   const isPending = enrollMutation.isPending && enrollMutation.variables === c.id
 
   return (
@@ -292,21 +295,21 @@ function ChallengeCard({
               {style.icon}
             </span>
             <div className="text-[7px] text-white/20 uppercase tracking-[0.4em] space-y-1 w-full text-center opacity-50">
-              <div>CHALLENGE_NODE_{c.id.slice(0, 4).toUpperCase()}</div>
-              <div className={style.text}>DIFF: {c.difficulty.toUpperCase()}</div>
+              <div>CHALLENGE_NODE_{(c.id || '').slice(0, 4).toUpperCase()}</div>
+              <div className={style.text}>DIFF: {(c.difficulty || 'MEDIUM').toUpperCase()}</div>
             </div>
           </div>
         )}
 
         <div className={`absolute top-0 right-0 px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-widest ${style.bg}`}>
-          {c.difficulty}
+          {c.difficulty || 'Medium'}
         </div>
       </div>
 
       {/* Content Area */}
       <div className="p-8 flex flex-col flex-1 border-t border-white/5">
         <div className={`text-[10px] font-mono font-bold tracking-[0.3em] mb-3 ${style.text}`}>
-          {c.status.toUpperCase()} · XP: +{c.xp.toLocaleString()} · POOL: ₹{c.pool.toLocaleString()}
+          {statusLabel} · XP: +{xpValue.toLocaleString()} · POOL: ₹{poolValue.toLocaleString()}
         </div>
         <Link to={`/challenges/${c.id}`} className="after:absolute after:inset-0">
           <h3 className="text-xl font-black uppercase mb-3 leading-tight group-hover:text-primary transition-colors">
@@ -329,11 +332,11 @@ function ChallengeCard({
         <div className="grid grid-cols-2 gap-4 mb-6 border-y border-white/5 py-4 mt-auto">
           <div>
             <div className="text-[9px] font-mono text-on-surface-variant uppercase tracking-widest">XP Reward</div>
-            <div className={`text-sm font-black font-mono ${style.text}`}>+{c.xp.toLocaleString()}</div>
+            <div className={`text-sm font-black font-mono ${style.text}`}>+{xpValue.toLocaleString()}</div>
           </div>
           <div>
             <div className="text-[9px] font-mono text-on-surface-variant uppercase tracking-widest">Prize Pool</div>
-            <div className="text-sm font-black font-mono text-white">₹{c.pool.toLocaleString()}</div>
+            <div className="text-sm font-black font-mono text-white">₹{poolValue.toLocaleString()}</div>
           </div>
         </div>
 
