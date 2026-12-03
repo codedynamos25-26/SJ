@@ -237,8 +237,8 @@ const TeamPage = () => {
   return (
     <PublicLayout noTopPadding>
       {/* ══════════════════════════════════════════════════════════════════
-          1. FULL-SCREEN 100dvh LEADERSHIP BANNER
-             Center Boy & Curly Girl with Bright Glowing Crowns + Circular Cursor Spotlight
+          1. EXACT REFERENCE FULL-SCREEN LEADERSHIP BANNER
+             Uses exact cleaned artwork + pulsing glow on original drawn crowns + cursor light
       ══════════════════════════════════════════════════════════════════ */}
       <section
         ref={bannerRef}
@@ -252,119 +252,100 @@ const TeamPage = () => {
         onMouseLeave={() => setLightPos((p) => ({ ...p, active: false }))}
         className="relative w-full h-screen min-h-[100dvh] overflow-hidden bg-[#1a0407] border-b border-white/10 select-none flex items-center justify-center"
       >
-        {/* Base Dimmed Shadowed Crowd (lights up warmly in the circular cursor spotlight!) */}
+        {/* Base Dimmed Shadowed Layer (highlights light up smoothly in cursor circle on hover) */}
         <img
           src={teamBanner}
           alt="Code Dynamos Leaders"
-          className="logo-color absolute inset-0 w-full h-full object-cover object-center brightness-[0.52] contrast-115 saturate-115"
-        />
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(circle at 50% 48%, rgba(88,10,16,0.28) 0%, rgba(16,2,5,0.75) 100%)',
-          }}
+          className="logo-color absolute inset-0 w-full h-full object-cover object-center brightness-[0.68] contrast-110"
         />
 
-        {/* Circular Cursor Light Spotlight Revealing Bright Warm Golden Crowd Details */}
+        {/* Continuous Bright Pulse Glow Strictly Over the Two Native Crowns in the Illustration */}
+        <motion.div
+          aria-hidden="true"
+          animate={{ opacity: [0.45, 1, 0.45] }}
+          transition={{ repeat: Infinity, duration: 2.3, ease: 'easeInOut' }}
+          className="logo-color absolute inset-0 pointer-events-none"
+          style={{
+            WebkitMaskImage:
+              'radial-gradient(24% 13% at 50% 9%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 55%, transparent 100%)',
+            maskImage:
+              'radial-gradient(24% 13% at 50% 9%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 55%, transparent 100%)',
+          }}
+        >
+          <img
+            src={teamBanner}
+            alt=""
+            className="logo-color w-full h-full object-cover object-center brightness-150 saturate-150 contrast-125"
+            style={{ filter: 'drop-shadow(0 0 22px #fde047)' }}
+          />
+          <div
+            className="absolute inset-0 mix-blend-screen"
+            style={{
+              background:
+                'radial-gradient(20% 11% at 50% 9%, rgba(254,240,138,0.55) 0%, rgba(245,158,11,0.2) 60%, transparent 100%)',
+            }}
+          />
+        </motion.div>
+
+        {/* Circular Cursor Light Spotlight Revealing Bright Warm Details Under Cursor */}
         <div
           className="logo-color absolute inset-0 pointer-events-none transition-opacity duration-300"
           style={{
-            opacity: lightPos.active ? 1 : 0.35,
+            opacity: lightPos.active ? 1 : 0.25,
             WebkitMaskImage: lightPos.active
-              ? `radial-gradient(240px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 55%, transparent 100%)`
-              : 'radial-gradient(340px circle at 50% 52%, rgba(0,0,0,0.75) 0%, transparent 100%)',
+              ? `radial-gradient(230px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 55%, transparent 100%)`
+              : 'radial-gradient(320px circle at 50% 50%, rgba(0,0,0,0.65) 0%, transparent 100%)',
             maskImage: lightPos.active
-              ? `radial-gradient(240px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 55%, transparent 100%)`
-              : 'radial-gradient(340px circle at 50% 52%, rgba(0,0,0,0.75) 0%, transparent 100%)',
+              ? `radial-gradient(230px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 55%, transparent 100%)`
+              : 'radial-gradient(320px circle at 50% 50%, rgba(0,0,0,0.65) 0%, transparent 100%)',
           }}
         >
           <img
             src={teamBanner}
             alt=""
             aria-hidden="true"
-            className="logo-color w-full h-full object-cover object-center brightness-125 contrast-110 saturate-140"
+            className="logo-color w-full h-full object-cover object-center brightness-125 saturate-125"
           />
           <div
             className="absolute inset-0 mix-blend-screen"
             style={{
               background: lightPos.active
-                ? `radial-gradient(220px circle at ${lightPos.x}px ${lightPos.y}px, rgba(251,191,36,0.42) 0%, rgba(220,38,38,0.2) 55%, transparent 100%)`
-                : 'radial-gradient(260px circle at 50% 52%, rgba(251,191,36,0.2) 0%, transparent 100%)',
+                ? `radial-gradient(210px circle at ${lightPos.x}px ${lightPos.y}px, rgba(251,191,36,0.38) 0%, rgba(220,38,38,0.16) 55%, transparent 100%)`
+                : 'radial-gradient(250px circle at 50% 50%, rgba(251,191,36,0.16) 0%, transparent 100%)',
             }}
           />
         </div>
 
-        {/* Centered Editorial Overlay Matching Reference 2 Fonts + Ultra-Bright Glowing Crowns */}
-        <div className="relative z-20 max-w-4xl mx-auto px-6 text-center pointer-events-none -mt-12 sm:-mt-8">
-          {/* Two Bright Continuously Glowing Hand-Drawn Crowns Positioned Over Center Couple */}
-          <div className="flex items-center justify-center gap-10 sm:gap-20 mb-1">
-            {[-7, 8].map((tilt, ci) => (
-              <motion.svg
-                key={ci}
-                viewBox="0 0 96 54"
-                className="w-16 sm:w-22 h-11 sm:h-14"
-                style={{ rotate: `${tilt}deg` }}
-                animate={{
-                  opacity: [0.85, 1, 0.85],
-                  scale: [1, 1.04, 1],
-                  filter: [
-                    'drop-shadow(0 0 10px rgba(254,240,138,0.85)) drop-shadow(0 0 24px rgba(245,158,11,0.75))',
-                    'drop-shadow(0 0 18px rgba(254,240,138,1)) drop-shadow(0 0 42px rgba(251,191,36,0.98))',
-                    'drop-shadow(0 0 10px rgba(254,240,138,0.85)) drop-shadow(0 0 24px rgba(245,158,11,0.75))',
-                  ],
-                }}
-                transition={{
-                  repeat: Infinity,
-                  duration: 2.2,
-                  delay: ci * 0.35,
-                  ease: 'easeInOut',
-                }}
-                aria-hidden="true"
-              >
-                <path
-                  d="M12 44 L5 14 L29 29 L48 5 L67 29 L91 14 L84 44 Z"
-                  fill="rgba(251,191,36,0.16)"
-                  stroke="#fef08a"
-                  strokeWidth="2.8"
-                  strokeLinejoin="round"
-                />
-                <circle cx="5" cy="12" r="3.2" fill="#ffffff" />
-                <circle cx="48" cy="4" r="3.8" fill="#ffffff" />
-                <circle cx="91" cy="12" r="3.2" fill="#ffffff" />
-                <path d="M16 37 H80" stroke="#fde047" strokeWidth="1.8" />
-              </motion.svg>
-            ))}
-          </div>
-
+        {/* Exact Matching Center Overlay Fonts (Great Vibes Script + Stylized Display LEADER + Gold Pill) */}
+        <div className="relative z-20 max-w-4xl mx-auto px-6 text-center pointer-events-none pt-14 sm:pt-16">
           <div
-            className="text-5xl sm:text-7xl md:text-8xl text-white -mb-3 sm:-mb-5 drop-shadow-[0_6px_28px_rgba(0,0,0,0.92)] relative z-10"
-            style={{ fontFamily: "'Dancing Script', cursive", fontWeight: 700 }}
+            className="text-5xl sm:text-7xl md:text-[5.2rem] text-white -mb-3 sm:-mb-5 drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] relative z-10 italic"
+            style={{ fontFamily: "'Great Vibes', 'Dancing Script', cursive" }}
           >
             Code Dynamos
           </div>
           <h1
-            className="uppercase text-5xl sm:text-8xl md:text-[7.2rem] tracking-[0.12em] text-white leading-none drop-shadow-[0_14px_45px_rgba(0,0,0,0.96)]"
-            style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 900 }}
+            className="uppercase text-5xl sm:text-8xl md:text-[6.8rem] tracking-[0.14em] text-white leading-[0.95] drop-shadow-[0_12px_38px_rgba(0,0,0,0.92)]"
+            style={{ fontFamily: "'Cinzel', 'Outfit', sans-serif", fontWeight: 900 }}
           >
             LEADER
           </h1>
           <p
-            className="uppercase tracking-[0.2em] text-xs sm:text-base md:text-lg text-[#F4F1EA] mt-3 drop-shadow"
+            className="uppercase tracking-[0.16em] text-xs sm:text-base md:text-lg text-[#F4F1EA] mt-2.5 drop-shadow-[0_3px_12px_rgba(0,0,0,0.9)]"
             style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700 }}
           >
             LEAD THE CHARGE, SHAPE THE LEGACY!
           </p>
 
-          <div className="mt-8 pointer-events-auto">
+          <div className="mt-6 pointer-events-auto">
             <button
               type="button"
               onClick={() =>
                 profilesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }
-              className="inline-flex items-center gap-2.5 bg-gradient-to-r from-[#fcd34d] to-[#d97706] text-[#111318] font-['Outfit'] font-bold text-xs sm:text-sm px-8 py-3.5 rounded-full shadow-[0_0_32px_rgba(245,158,11,0.5)] hover:brightness-110 active:scale-95 transition-all"
+              className="inline-flex items-center gap-2.5 bg-gradient-to-b from-[#facc15] via-[#eab308] to-[#ca8a04] text-[#1c1306] font-['Outfit'] font-bold text-xs sm:text-sm px-8 py-3 rounded-full shadow-[0_8px_28px_rgba(234,179,8,0.5)] hover:brightness-110 active:scale-95 transition-all"
             >
-              <span>Meet Our Team</span>
+              <span>Become a Code Dynamo</span>
               <ArrowDown className="w-4 h-4" />
             </button>
           </div>
