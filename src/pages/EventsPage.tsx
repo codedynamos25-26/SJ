@@ -129,7 +129,7 @@ const EventsPage = () => {
         />
         <div className="max-w-[1440px] mx-auto relative z-10">
           <div className="text-[10.5px] font-black tracking-[0.42em] text-[#ef4444] uppercase mb-3 font-['Space_Mono']">
-            SCHEDULED OPERATIONS // CMRU
+            UPCOMING &amp; PAST EVENTS // CMRU
           </div>
           <h1 className="text-4xl md:text-6xl lg:text-7xl font-black uppercase tracking-tight mb-4 font-['Montserrat'] text-[#F4F1EA]">
             Event Queue
@@ -179,7 +179,7 @@ const EventsPage = () => {
         <div className="max-w-[1440px] mx-auto">
           {isLoading ? (
             <div className="flex items-center justify-center h-64">
-              <span className="font-pixel text-primary text-sm animate-pulse">LOADING OPERATIONS...</span>
+              <span className="font-pixel text-primary text-sm animate-pulse">LOADING EVENTS...</span>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -252,8 +252,8 @@ function EventCard({ ev, user, handleRsvp, rsvpMutation, onFullscreen }: { ev: E
               {ev.platform ? 'terminal' : 'event'}
             </span>
             <div className="text-[7px] text-white/20 uppercase tracking-[0.4em] space-y-1 w-full text-center opacity-50">
-              <div>EVENT_NODE_{ev.id.slice(0,4)}</div>
-              <div className={accentText}>LOC: {ev.location.toUpperCase()}</div>
+              <div>CMRU // EVENT #{ev.id.slice(0,4).toUpperCase()}</div>
+              <div className={accentText}>{ev.location.toUpperCase()}</div>
             </div>
           </div>
         )}

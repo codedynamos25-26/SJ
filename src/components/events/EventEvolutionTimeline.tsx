@@ -182,11 +182,11 @@ const EventEvolutionTimeline = ({
                 1954 VACUUM TUBE → 2026 NEURAL CORE // SCROLL TO TRACE
               </div>
               <h2 className="font-['Montserrat'] font-black uppercase text-3xl sm:text-5xl tracking-tight text-[#F4F1EA]">
-                Event Signal Evolution
+                Event Timeline
               </h2>
             </div>
             <div className="font-mono text-xs text-white/60 uppercase tracking-widest">
-              Era Node 0{activeIdx + 1} / 0{items.length}
+              Era 0{activeIdx + 1} / 0{items.length}
             </div>
           </div>
         </div>
@@ -280,7 +280,7 @@ const EventEvolutionTimeline = ({
 
         {/* Bottom Progress Indicator */}
         <div className="relative z-10 max-w-[1440px] w-full mx-auto px-6 md:px-10 flex items-center justify-between font-mono text-[10px] text-white/55">
-          <span>SIGNAL PROGRESS // {pct}%</span>
+          <span>TIMELINE PROGRESS // {pct}%</span>
           <span>KEEP SCROLLING ↓</span>
         </div>
       </div>

@@ -241,8 +241,8 @@ function ChallengeCard({
               {style.icon}
             </span>
             <div className="text-[7px] text-white/20 uppercase tracking-[0.4em] space-y-1 w-full text-center opacity-50">
-              <div>CHALLENGE_NODE_{c.id.slice(0, 4).toUpperCase()}</div>
-              <div className={style.text}>DIFF: {c.difficulty.toUpperCase()}</div>
+              <div>CHALLENGE #{c.id.slice(0, 4).toUpperCase()}</div>
+              <div className={style.text}>LEVEL: {c.difficulty.toUpperCase()}</div>
             </div>
           </div>
         )}
@@ -287,14 +287,14 @@ function ChallengeCard({
           }`}
         >
           {isPending
-            ? 'PROCESSING...'
+            ? 'ENROLLING...'
             : isClosed
             ? 'SPRINT CLOSED'
             : c.enrolledByMe
             ? 'ENROLLED'
             : user
-            ? 'INITIALIZE SPRINT'
-            : 'LOGIN TO INITIALIZE'}
+            ? 'JOIN CHALLENGE'
+            : 'LOGIN TO JOIN'}
           {!isClosed && !c.enrolledByMe && <span className="w-6 h-[1px] bg-current inline-block" />}
         </button>
       </div>

@@ -10,9 +10,11 @@ import logoImg from '../../assets/logo.jpeg'
 const PublicLayout = ({
   children,
   fullBleed = false,
+  noTopPadding = false,
 }: {
   children: ReactNode
   fullBleed?: boolean
+  noTopPadding?: boolean
 }) => {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
@@ -130,7 +132,7 @@ const PublicLayout = ({
       </header>
 
       {/* Page Content */}
-      <div className={fullBleed ? '' : 'pt-24 md:pt-28 pb-8'}>{children}</div>
+      <div className={fullBleed || noTopPadding ? '' : 'pt-24 md:pt-28 pb-8'}>{children}</div>
 
       {/* Homepage: Notched Cyber Footer | Other Pages: Full-Width Bottom-Anchored "Code Dynamos" Footer */}
       {fullBleed ? (

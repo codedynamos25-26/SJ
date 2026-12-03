@@ -154,7 +154,7 @@ const HomePage = () => {
               </h2>
               <div className="font-mono text-[9px] text-primary uppercase tracking-[0.3em] mt-2 flex items-center gap-2">
                 <span className="w-1.5 h-1.5 bg-primary rounded-full animate-pulse" />
-                System Initializing
+                CMR University • Code Dynamos
               </div>
             </motion.div>
           </motion.div>
@@ -186,7 +186,7 @@ const HomePage = () => {
               >
                 <div>
                   <div className="text-[10px] font-mono tracking-[0.45em] text-primary uppercase mb-3">
-                    ACTIVE OPERATIONS // ACCEPT THE CHALLENGE
+                    CURRENT SPRINTS // ACCEPT THE CHALLENGE
                   </div>
                   <h2 className="font-['Orbitron'] text-4xl md:text-5xl font-black italic uppercase tracking-tight text-white">
                     Current Sprints

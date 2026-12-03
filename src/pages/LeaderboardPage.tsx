@@ -150,7 +150,7 @@ const LeaderboardPage = () => {
       {isLoading ? (
         <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
           <div className="w-16 h-16 border-t-2 border-primary rounded-full animate-spin" />
-          <span className="font-pixel text-primary text-xs tracking-widest animate-pulse">RECONSTRUCTING_RANKINGS...</span>
+          <span className="font-pixel text-primary text-xs tracking-widest animate-pulse">LOADING LEADERBOARD...</span>
         </div>
       ) : filteredAndSorted.length === 0 ? (
         <section className="py-24 px-8">
@@ -158,7 +158,7 @@ const LeaderboardPage = () => {
             <span className="material-symbols-outlined text-6xl text-white/10">radar</span>
             <h3 className="text-2xl font-black uppercase tracking-widest text-white/40">No records found</h3>
             <p className="text-sm text-on-surface-variant max-w-md mx-auto leading-relaxed">
-              Our sensors didn't find any operators matching your search or criteria. Keep building to make your mark.
+              No club members matched your search yet. Keep building to climb the board.
             </p>
           </div>
         </section>
@@ -226,7 +226,7 @@ const LeaderboardPage = () => {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-white/[0.02] border-b border-white/5">
-                      {['Rank', 'Operator', 'Semester', 'Department', view === 'club' ? 'Club XP' : 'LeetCode Solved', 'Status'].map(h => (
+                      {['Rank', 'Member', 'Semester', 'Department', view === 'club' ? 'Club XP' : 'LeetCode Solved', 'Status'].map(h => (
                         <th key={h} className="px-8 py-6 font-mono text-[10px] uppercase tracking-[0.3em] text-white/40">{h}</th>
                       ))}
                     </tr>
@@ -298,7 +298,7 @@ const LeaderboardPage = () => {
             
             {filteredAndSorted.length > 50 && (
               <div className="mt-8 text-center text-[10px] font-mono text-white/20 uppercase tracking-widest animate-pulse">
-                Showing top 50 operators. Search to find specific records.
+                Showing top 50 members. Search to find specific records.
               </div>
             )}
           </section>

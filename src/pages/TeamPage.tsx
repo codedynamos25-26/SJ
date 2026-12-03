@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowDown, ExternalLink, Shield, Sparkles, UserCheck, X } from 'lucide-react'
+import { ArrowDown, ExternalLink, X } from 'lucide-react'
 import { api } from '../lib/api'
 import PublicLayout from '../components/layouts/PublicLayout'
 import teamBanner from '../assets/team-leadership.jpg'
@@ -18,25 +18,15 @@ interface TeamMember {
 }
 
 const FALLBACK_TEAM: TeamMember[] = [
-  { id: 'f1', name: 'Dr. G. Sharmila', role: 'Faculty Coordinator', dept: 'Computer Science & Engineering', tier: 'Faculty' },
-  { id: 'c1', name: 'Sujal Jondhale', role: 'Co-Founder & Lead Architect', dept: 'CSE • 2025 Batch', tier: 'Core' },
-  { id: 'c2', name: 'Jayaduran T', role: 'Co-Founder & Systems Lead', dept: 'CSE • 2025 Batch', tier: 'Core' },
-  { id: 's1', name: 'Sai Niranjanaa D', role: 'Student Coordinator', dept: 'CSE • Operations', tier: 'Student Coordinators' },
-  { id: 't1', name: 'Abhishek C K', role: 'Technical & Algorithms Lead', dept: 'CSE • Competitive', tier: 'Technical' },
-  { id: 't2', name: 'Sidhant Saswat', role: 'Full-Stack & Arena Lead', dept: 'CSE • Engineering', tier: 'Technical' },
-  { id: 'm1', name: 'Kavin', role: 'Community & Growth Lead', dept: 'Marketing & Outreach', tier: 'Marketing' },
-  { id: 'cr1', name: 'Dikshith', role: 'Design & Media Lead', dept: 'Creative Studio', tier: 'Creative' },
+  { id: 'f1', name: 'Dr. G. Sharmila', role: 'Faculty Coordinator', dept: 'CSE Department', tier: 'Faculty' },
+  { id: 'c1', name: 'Sujal Jondhale', role: 'Co-Founder & Lead', dept: 'CSE • 2025 Batch', tier: 'Core' },
+  { id: 'c2', name: 'Jayaduran T', role: 'Co-Founder & Systems', dept: 'CSE • 2025 Batch', tier: 'Core' },
+  { id: 's1', name: 'Sai Niranjanaa D', role: 'Student Coordinator', dept: 'CSE • Club Operations', tier: 'Student Coordinators' },
+  { id: 't1', name: 'Abhishek C K', role: 'Technical Lead', dept: 'CSE • Algorithms', tier: 'Technical' },
+  { id: 't2', name: 'Sidhant Saswat', role: 'Full-Stack Lead', dept: 'CSE • Engineering', tier: 'Technical' },
+  { id: 'm1', name: 'Kavin', role: 'Community Lead', dept: 'Marketing & Growth', tier: 'Marketing' },
+  { id: 'cr1', name: 'Dikshith', role: 'Creative & Design Lead', dept: 'Design Studio', tier: 'Creative' },
 ]
-
-const TIER_PALETTE: Record<string, { color: string; pill: string; bar: string }> = {
-  Faculty: { color: '#fbbf24', pill: 'border-amber-400/40 bg-amber-400/10 text-amber-300', bar: 'from-amber-400 to-amber-600' },
-  'Student Coordinators': { color: '#F4F1EA', pill: 'border-white/35 bg-white/10 text-[#F4F1EA]', bar: 'from-[#F4F1EA] to-stone-400' },
-  Core: { color: '#ef4444', pill: 'border-red-500/45 bg-red-500/15 text-red-300', bar: 'from-[#ef4444] to-[#991b1b]' },
-  Technical: { color: '#fbbf24', pill: 'border-amber-400/40 bg-amber-400/10 text-amber-300', bar: 'from-amber-400 to-[#ef4444]' },
-  Marketing: { color: '#ef4444', pill: 'border-rose-400/40 bg-rose-500/15 text-rose-300', bar: 'from-rose-500 to-amber-500' },
-  Creative: { color: '#F4F1EA', pill: 'border-white/35 bg-white/10 text-[#F4F1EA]', bar: 'from-[#F4F1EA] to-[#ef4444]' },
-  Operator: { color: '#9ca3af', pill: 'border-white/25 bg-white/5 text-white/75', bar: 'from-white/50 to-white/10' },
-}
 
 const ensureAbsoluteUrl = (url?: string) => {
   if (!url) return undefined
@@ -44,7 +34,11 @@ const ensureAbsoluteUrl = (url?: string) => {
   return `https://${url}`
 }
 
-function DossierMemberCard({
+/**
+ * 3D Crimson Neon Glass Holographic Profile Card (Reference Image 1 UI)
+ * Displays only genuine member details with smooth 3D tilt & neon rim lighting.
+ */
+function CrimsonHologramProfileCard({
   m,
   idx,
   onProfileClick,
@@ -55,7 +49,9 @@ function DossierMemberCard({
   onProfileClick: (m: TeamMember) => void
   onImageClick: (m: TeamMember) => void
 }) {
-  const pal = TIER_PALETTE[m.tier] || TIER_PALETTE.Operator
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 })
+  const cardRef = useRef<HTMLDivElement | null>(null)
+
   const initials = m.name
     .split(' ')
     .map((n) => n[0])
@@ -65,126 +61,155 @@ function DossierMemberCard({
 
   return (
     <motion.div
+      ref={cardRef}
       layout
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: Math.min(idx * 0.04, 0.25) }}
+      initial={{ opacity: 0, y: 24, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.4, delay: Math.min(idx * 0.05, 0.3) }}
+      onMouseMove={(e) => {
+        const rect = cardRef.current?.getBoundingClientRect()
+        if (!rect) return
+        const px = (e.clientX - rect.left) / rect.width - 0.5
+        const py = (e.clientY - rect.top) / rect.height - 0.5
+        setTilt({ rx: -py * 10, ry: px * 10 })
+      }}
+      onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
       whileHover={{ y: -6 }}
       onClick={() => onProfileClick(m)}
-      className="group relative cursor-pointer bg-[#0c0f17] border border-white/10 hover:border-[#fbbf24]/50 transition-all duration-300 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.65)] flex flex-col"
       style={{
-        clipPath: 'polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px))',
+        transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+        transition: 'transform 0.2s ease-out',
       }}
+      className="group relative cursor-pointer rounded-2xl p-[1.5px] bg-gradient-to-br from-[#ef4444] via-[#991b1b]/70 to-[#ef4444]/85 shadow-[0_0_26px_rgba(239,68,68,0.28)] hover:shadow-[0_0_46px_rgba(239,68,68,0.58)]"
     >
-      {/* Top Tier Accent Bar */}
-      <div className={`h-1 w-full bg-gradient-to-r ${pal.bar}`} />
-
-      {/* Portrait Bay (Grayscale -> Full Color & Warm Rim Lighting on Hover) */}
-      <div className="relative h-56 sm:h-60 bg-[#07090d] overflow-hidden border-b border-white/10">
-        {m.image ? (
-          <>
-            <img
-              src={m.image}
-              alt={m.name}
-              className="logo-color w-full h-full object-cover object-top grayscale contrast-125 group-hover:grayscale-0 group-hover:contrast-100 group-hover:scale-105 transition-all duration-700"
-            />
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                onImageClick(m)
-              }}
-              aria-label={`Fullscreen photo of ${m.name}`}
-              className="absolute top-3 right-3 z-20 w-8 h-8 rounded-lg bg-black/70 border border-white/20 flex items-center justify-center text-white/75 opacity-0 group-hover:opacity-100 hover:border-[#fbbf24] hover:text-[#fbbf24] transition-all"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-            </button>
-          </>
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.14)_0%,#07090d_70%)] relative">
-            <div
-              className="w-24 h-24 rounded-2xl rotate-45 border border-white/15 flex items-center justify-center bg-black/50 group-hover:border-[#fbbf24]/60 transition-colors"
-            >
-              <span
-                className="-rotate-45 font-['Montserrat'] font-black text-3xl tracking-tighter"
-                style={{ color: pal.color }}
-              >
-                {initials}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Warm Amber Rim Wash on Hover */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0c0f17] via-black/20 to-transparent opacity-80" />
+      {/* Translucent Dark Crimson Obsidian Glass Interior */}
+      <div className="relative h-full rounded-[15px] bg-[#0a0709]/94 backdrop-blur-xl p-5 flex flex-col justify-between overflow-hidden">
+        {/* Subtle Glass Grid + Moving Crimson Light Sheen on Hover */}
         <div
-          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+          className="absolute inset-0 pointer-events-none opacity-25"
           style={{
-            background:
-              'radial-gradient(circle at 80% 18%, rgba(251,191,36,0.22) 0%, transparent 55%)',
+            backgroundImage:
+              'linear-gradient(rgba(239,68,68,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(239,68,68,0.12) 1px, transparent 1px)',
+            backgroundSize: '26px 26px',
           }}
         />
+        <div className="absolute -top-12 -right-12 w-36 h-36 rounded-full bg-[#ef4444]/15 blur-2xl group-hover:bg-[#ef4444]/30 transition-colors pointer-events-none" />
 
-        {/* Serial ID + Tier Pill */}
-        <div className="absolute top-3 left-3 flex items-center gap-2">
-          <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-widest border backdrop-blur-md ${pal.pill}`}>
-            {m.tier}
-          </span>
-        </div>
-        <div className="absolute bottom-3 left-4 font-mono text-[9px] uppercase tracking-[0.26em] text-white/45">
-          OP // #{String(idx + 1).padStart(2, '0')}
-        </div>
-      </div>
-
-      {/* Dossier Metadata */}
-      <div className="p-5 sm:p-6 flex flex-col flex-1 justify-between">
-        <div>
-          <h3 className="font-['Montserrat'] font-black text-lg sm:text-xl uppercase tracking-tight text-[#F4F1EA] group-hover:text-[#fbbf24] transition-colors">
-            {m.name}
-          </h3>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-[#ef4444] font-bold mt-1">
-            {m.role}
-          </p>
-          <p className="font-body text-xs text-white/55 mt-2">
-            {m.dept}
-          </p>
-        </div>
-
-        <div className="mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between gap-3">
+        {/* Top Bar inside Hologram Card */}
+        <div className="relative z-10 flex items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2">
-            {m.linkedinUrl && (
-              <a
-                href={ensureAbsoluteUrl(m.linkedinUrl)}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="px-2.5 py-1 rounded border border-white/15 bg-white/5 hover:border-[#fbbf24] hover:text-[#fbbf24] font-mono text-[9px] uppercase"
-              >
-                IN
-              </a>
-            )}
-            {m.instagramUrl && (
-              <a
-                href={ensureAbsoluteUrl(m.instagramUrl)}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="px-2.5 py-1 rounded border border-white/15 bg-white/5 hover:border-[#ef4444] hover:text-[#ef4444] font-mono text-[9px] uppercase"
-              >
-                IG
-              </a>
-            )}
-            {!m.linkedinUrl && !m.instagramUrl && (
-              <span className="inline-flex items-center gap-1 font-mono text-[9px] text-white/40 uppercase">
-                <Shield className="w-3 h-3 text-[#fbbf24]/70" />
-                Verified
-              </span>
+            <span className="w-2 h-2 rounded-full bg-[#ef4444] shadow-[0_0_8px_#ef4444]" />
+            <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.22em] text-white/80">
+              {m.tier === 'Operator' ? 'Member' : m.tier}
+            </span>
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-white/30" />
+            <span className="w-1.5 h-1.5 rounded-full bg-white/15" />
+          </div>
+        </div>
+
+        {/* Center-Pop Portrait Tile + Side Info Chips (Image 1 Hologram Frame Layout) */}
+        <div className="relative z-10 flex items-center gap-3.5 mb-5">
+          <div className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl border border-white/40 bg-[#120b0f] shadow-[0_12px_28px_rgba(239,68,68,0.3)] overflow-hidden group-hover:border-[#ef4444] group-hover:scale-105 transition-all duration-500">
+            {m.image ? (
+              <>
+                <img
+                  src={m.image}
+                  alt={m.name}
+                  className="logo-color w-full h-full object-cover object-top grayscale group-hover:grayscale-0 transition-all duration-700"
+                />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onImageClick(m)
+                  }}
+                  aria-label={`Fullscreen photo of ${m.name}`}
+                  className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-md bg-black/75 border border-white/25 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 hover:border-[#ef4444] hover:text-[#ef4444] transition-all"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                </button>
+              </>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#dc2626]/25 via-[#0a0709] to-black">
+                <span className="font-['Outfit'] font-black text-3xl text-[#F4F1EA]">
+                  {initials}
+                </span>
+              </div>
             )}
           </div>
 
-          <span className="inline-flex items-center gap-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[#F4F1EA]/70 group-hover:text-[#fbbf24] transition-colors">
-            Dossier →
-          </span>
+          {/* Right Stacked Real Details Badges (matching Reference 1 Side Modules) */}
+          <div className="flex-1 min-w-0 space-y-2">
+            <div className="rounded-lg border border-[#ef4444]/35 bg-[#ef4444]/[0.08] px-2.5 py-1.5 backdrop-blur-md">
+              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-[#fca5a5]">
+                ROLE
+              </div>
+              <div className="font-['Outfit'] font-bold text-xs text-white truncate">
+                {m.role}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 backdrop-blur-md">
+              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-white/50">
+                DEPARTMENT
+              </div>
+              <div className="font-['Outfit'] font-semibold text-xs text-white/90 truncate">
+                {m.dept}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Prominent Centered Member Name + Clean Subtitle */}
+        <div className="relative z-10 text-center my-1">
+          <h3 className="font-['Outfit'] font-black uppercase text-lg sm:text-xl tracking-wider text-white group-hover:text-[#fca5a5] transition-colors truncate">
+            {m.name}
+          </h3>
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/55 truncate mt-0.5">
+            {m.role} • {m.dept}
+          </p>
+        </div>
+
+        {/* Bottom Neon Crimson Outlined Action Row */}
+        <div className="relative z-10 mt-5 pt-3 border-t border-[#ef4444]/20 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            className="flex-1 py-2 px-3 rounded-lg border border-[#ef4444]/75 bg-[#ef4444]/10 text-[#F4F1EA] font-['Outfit'] font-bold text-[10.5px] uppercase tracking-[0.18em] group-hover:bg-[#ef4444] group-hover:text-white transition-all shadow-[0_0_16px_rgba(239,68,68,0.2)]"
+          >
+            View Profile
+          </button>
+
+          {(m.linkedinUrl || m.instagramUrl) && (
+            <div className="flex items-center gap-1.5">
+              {m.linkedinUrl && (
+                <a
+                  href={ensureAbsoluteUrl(m.linkedinUrl)}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-8 h-8 rounded-lg border border-[#ef4444]/40 bg-white/[0.04] flex items-center justify-center font-mono text-[9.5px] font-bold text-white/80 hover:border-white hover:text-white transition-colors"
+                  title="LinkedIn"
+                >
+                  IN
+                </a>
+              )}
+              {m.instagramUrl && (
+                <a
+                  href={ensureAbsoluteUrl(m.instagramUrl)}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-8 h-8 rounded-lg border border-[#ef4444]/40 bg-white/[0.04] flex items-center justify-center font-mono text-[9.5px] font-bold text-white/80 hover:border-white hover:text-white transition-colors"
+                  title="Instagram"
+                >
+                  IG
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </motion.div>
@@ -196,7 +221,6 @@ const TeamPage = () => {
   const [activeCategory, setActiveCategory] = useState<string>('All')
   const [lightbox, setLightbox] = useState<{ img: string; label: string; tag: string; year: string } | null>(null)
 
-  // Interactive Spotlight + Lightning cursor position over the Leadership Hero Banner
   const bannerRef = useRef<HTMLElement | null>(null)
   const profilesRef = useRef<HTMLElement | null>(null)
   const [lightPos, setLightPos] = useState<{ x: number; y: number; active: boolean }>({
@@ -237,9 +261,9 @@ const TeamPage = () => {
       : team.filter((m) => m.tier === activeCategory)
 
   return (
-    <PublicLayout>
+    <PublicLayout noTopPadding>
       {/* ══════════════════════════════════════════════════════════════════
-          1. INTERACTIVE LEADERSHIP HERO BANNER (Hover Reveals Warm Spotlight & Lightning)
+          1. FULL-SCREEN 100vh LEADERSHIP BANNER (Matches Image 2 Exact Style & Font)
       ══════════════════════════════════════════════════════════════════ */}
       <section
         ref={bannerRef}
@@ -251,34 +275,32 @@ const TeamPage = () => {
           setLightPos({ x, y, active: true })
         }}
         onMouseLeave={() => setLightPos((p) => ({ ...p, active: false }))}
-        className="relative h-[70vh] min-h-[480px] max-h-[700px] overflow-hidden bg-[#1a0507] border-b border-white/10 select-none flex items-center justify-center"
+        className="relative w-full h-screen min-h-[100dvh] overflow-hidden bg-[#1e0508] border-b border-white/10 select-none flex items-center justify-center"
       >
-        {/* Base Deep Crimson-Mahogany Tinted Leadership Crowd Layer (matches reference image lighting) */}
+        {/* Full-Screen Illustrated Wall-to-Wall Crowd Artwork */}
         <img
           src={teamBanner}
-          alt="Code Dynamos Builders & Leaders"
-          className="logo-color absolute inset-0 w-full h-full object-cover object-top brightness-[0.65] contrast-125 sepia-[0.38] saturate-[1.8] hue-rotate-[-18deg]"
+          alt="Code Dynamos Team"
+          className="logo-color absolute inset-0 w-full h-full object-cover object-center brightness-[0.82] contrast-115 saturate-125"
         />
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(135deg, rgba(110,12,18,0.72) 0%, rgba(56,6,12,0.56) 50%, rgba(16,4,8,0.88) 100%)',
-            mixBlendMode: 'multiply',
+              'radial-gradient(circle at 50% 48%, rgba(88,10,16,0.32) 0%, rgba(28,4,8,0.72) 100%)',
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#160406]/55 via-transparent to-[#07090d]" />
 
-        {/* Dynamic Golden-Amber Rim Spotlight on Hover */}
+        {/* Subtle Warm Golden Spotlight Reveal Following Pointer Hover */}
         <div
           className="logo-color absolute inset-0 pointer-events-none transition-opacity duration-300"
           style={{
-            opacity: lightPos.active ? 1 : 0.35,
+            opacity: lightPos.active ? 1 : 0.25,
             WebkitMaskImage: lightPos.active
-              ? `radial-gradient(280px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 100%)`
+              ? `radial-gradient(280px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 55%, transparent 100%)`
               : 'radial-gradient(340px circle at 50% 42%, rgba(0,0,0,0.75) 0%, transparent 100%)',
             maskImage: lightPos.active
-              ? `radial-gradient(280px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 100%)`
+              ? `radial-gradient(280px circle at ${lightPos.x}px ${lightPos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 55%, transparent 100%)`
               : 'radial-gradient(340px circle at 50% 42%, rgba(0,0,0,0.75) 0%, transparent 100%)',
           }}
         >
@@ -286,21 +308,21 @@ const TeamPage = () => {
             src={teamBanner}
             alt=""
             aria-hidden="true"
-            className="logo-color w-full h-full object-cover object-top brightness-125 contrast-115 sepia-[0.45] saturate-[2.2] hue-rotate-[-12deg]"
+            className="logo-color w-full h-full object-cover object-center brightness-125 contrast-115 saturate-140"
           />
           <div
             className="absolute inset-0 mix-blend-screen"
             style={{
               background: lightPos.active
-                ? `radial-gradient(240px circle at ${lightPos.x}px ${lightPos.y}px, rgba(251,191,36,0.38) 0%, rgba(220,38,38,0.2) 55%, transparent 100%)`
-                : 'radial-gradient(280px circle at 50% 42%, rgba(251,191,36,0.22) 0%, transparent 100%)',
+                ? `radial-gradient(240px circle at ${lightPos.x}px ${lightPos.y}px, rgba(251,191,36,0.36) 0%, rgba(220,38,38,0.18) 55%, transparent 100%)`
+                : 'radial-gradient(280px circle at 50% 42%, rgba(251,191,36,0.18) 0%, transparent 100%)',
             }}
           />
         </div>
 
-        {/* Continuous Warm Golden Glow ONLY on the Hand-Drawn Center Crowns */}
+        {/* Centered Editorial Overlay Matching Reference 2 Fonts + Continuously Glowing Crowns */}
         <div className="relative z-20 max-w-4xl mx-auto px-6 text-center pointer-events-none">
-          <div className="flex items-center justify-center gap-6 sm:gap-10 -mb-3">
+          <div className="flex items-center justify-center gap-6 sm:gap-12 -mb-2">
             {[-6, 7].map((tilt, ci) => (
               <motion.svg
                 key={ci}
@@ -308,7 +330,7 @@ const TeamPage = () => {
                 className="w-16 sm:w-20 h-10 sm:h-12"
                 style={{ rotate: `${tilt}deg` }}
                 animate={{
-                  opacity: [0.7, 1, 0.7],
+                  opacity: [0.68, 1, 0.68],
                   filter: [
                     'drop-shadow(0 0 6px rgba(251,191,36,0.55))',
                     'drop-shadow(0 0 22px rgba(253,224,71,0.98))',
@@ -333,34 +355,39 @@ const TeamPage = () => {
                 <circle cx="6" cy="12" r="2.5" fill="#fef08a" />
                 <circle cx="45" cy="4" r="3" fill="#fef08a" />
                 <circle cx="84" cy="12" r="2.5" fill="#fef08a" />
-                <path
-                  d="M15 36 H75"
-                  stroke="#f59e0b"
-                  strokeWidth="1.5"
-                />
+                <path d="M15 36 H75" stroke="#f59e0b" strokeWidth="1.5" />
               </motion.svg>
             ))}
           </div>
 
-          <div className="font-serif italic text-3xl sm:text-5xl text-[#F4F1EA] -mb-2 drop-shadow-[0_6px_28px_rgba(0,0,0,0.92)]">
+          <div
+            className="text-5xl sm:text-7xl md:text-8xl text-white -mb-3 sm:-mb-5 drop-shadow-[0_6px_28px_rgba(0,0,0,0.88)] relative z-10"
+            style={{ fontFamily: "'Dancing Script', cursive", fontWeight: 700 }}
+          >
             Code Dynamos
           </div>
-          <h1 className="font-['Montserrat'] font-black uppercase text-5xl sm:text-7xl md:text-8xl tracking-[0.06em] text-white leading-none drop-shadow-[0_14px_45px_rgba(0,0,0,0.95)]">
+          <h1
+            className="uppercase text-5xl sm:text-8xl md:text-[7.2rem] tracking-[0.12em] text-white leading-none drop-shadow-[0_14px_45px_rgba(0,0,0,0.95)]"
+            style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 900 }}
+          >
             LEADER
           </h1>
-          <p className="font-['Space_Grotesk'] font-bold uppercase tracking-[0.2em] text-xs sm:text-sm md:text-base text-[#F4F1EA]/95 mt-3 drop-shadow">
+          <p
+            className="uppercase tracking-[0.2em] text-xs sm:text-base md:text-lg text-[#F4F1EA] mt-3 drop-shadow"
+            style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700 }}
+          >
             LEAD THE CHARGE, SHAPE THE LEGACY!
           </p>
 
-          <div className="mt-7 pointer-events-auto">
+          <div className="mt-8 pointer-events-auto">
             <button
               type="button"
               onClick={() =>
                 profilesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }
-              className="inline-flex items-center gap-2.5 bg-gradient-to-r from-[#fbbf24] to-[#d97706] text-[#07090d] font-['Montserrat'] font-black text-xs sm:text-sm px-7 py-3.5 rounded-full shadow-[0_0_32px_rgba(245,158,11,0.48)] hover:brightness-110 active:scale-95 transition-all"
+              className="inline-flex items-center gap-2.5 bg-gradient-to-r from-[#fcd34d] to-[#d97706] text-[#111318] font-['Outfit'] font-bold text-xs sm:text-sm px-8 py-3.5 rounded-full shadow-[0_0_32px_rgba(245,158,11,0.5)] hover:brightness-110 active:scale-95 transition-all"
             >
-              <span>Meet Our Leaders</span>
+              <span>Meet Our Team</span>
               <ArrowDown className="w-4 h-4" />
             </button>
           </div>
@@ -368,19 +395,17 @@ const TeamPage = () => {
       </section>
 
       {/* ══════════════════════════════════════════════════════════════════
-          2. ARCHITECTURAL DOSSIER TEAM PROFILES
+          2. TEAM PROFILE CARDS (Reference Image 1 Hologram UI)
       ══════════════════════════════════════════════════════════════════ */}
       <section ref={profilesRef} className="py-14 md:py-20 px-6 md:px-10 bg-[#07090d]">
         <div className="max-w-[1440px] mx-auto">
-          {/* Header + Inline Clean Filter Pills */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
             <div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.34em] text-[#ef4444] mb-2 flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-[#fbbf24]" />
-                <span>OPERATOR ROSTER // CMR UNIVERSITY</span>
+              <div className="font-mono text-[10px] uppercase tracking-[0.34em] text-[#ef4444] mb-2">
+                CMR UNIVERSITY • CODE DYNAMOS
               </div>
               <h2 className="font-['Montserrat'] font-black uppercase text-3xl sm:text-4xl text-[#F4F1EA]">
-                Core &amp; Guild Architects
+                Core Team &amp; Faculty
               </h2>
             </div>
 
@@ -393,10 +418,10 @@ const TeamPage = () => {
                   className={`px-4 py-2 rounded-full font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition-all ${
                     activeCategory === cat
                       ? 'bg-[#dc2626] text-white shadow-[0_0_20px_rgba(220,38,38,0.4)]'
-                      : 'border border-white/15 bg-white/[0.03] text-white/65 hover:border-[#fbbf24]/60 hover:text-white'
+                      : 'border border-white/15 bg-white/[0.03] text-white/65 hover:border-[#ef4444]/60 hover:text-white'
                   }`}
                 >
-                  {cat}
+                  {cat === 'Operator' ? 'Members' : cat}
                 </button>
               ))}
             </div>
@@ -404,7 +429,7 @@ const TeamPage = () => {
 
           {isLoading && liveTeam.length === 0 && (
             <div className="mb-6 font-mono text-[10px] uppercase tracking-widest text-white/40">
-              Synchronizing operator roster...
+              Loading team members...
             </div>
           )}
 
@@ -418,7 +443,7 @@ const TeamPage = () => {
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
             >
               {displayedMembers.map((m, idx) => (
-                <DossierMemberCard
+                <CrimsonHologramProfileCard
                   key={m.id}
                   m={m}
                   idx={idx}
@@ -438,17 +463,14 @@ const TeamPage = () => {
         </div>
       </section>
 
-      {/* Profile Modal */}
+      {/* Member Details Modal */}
       {selectedMember && (
         <div
           className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
           onClick={() => setSelectedMember(null)}
         >
           <div
-            className="relative max-w-3xl w-full bg-[#0c0f17] border border-white/15 overflow-hidden flex flex-col md:flex-row shadow-2xl"
-            style={{
-              clipPath: 'polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 28px 100%, 0 calc(100% - 28px))',
-            }}
+            className="relative max-w-3xl w-full rounded-2xl bg-[#0a0709] border-2 border-[#ef4444]/80 overflow-hidden flex flex-col md:flex-row shadow-[0_0_50px_rgba(239,68,68,0.35)]"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -468,7 +490,7 @@ const TeamPage = () => {
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
-                  <span className="font-['Montserrat'] text-7xl font-black text-[#fbbf24]/30">
+                  <span className="font-['Outfit'] text-7xl font-black text-[#ef4444]/40">
                     {selectedMember.name
                       .split(' ')
                       .map((n) => n[0])
@@ -480,11 +502,10 @@ const TeamPage = () => {
             </div>
 
             <div className="w-full md:w-1/2 p-8 flex flex-col justify-center">
-              <div className="inline-flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.25em] text-[#fbbf24] mb-3">
-                <UserCheck className="w-3.5 h-3.5 text-[#ef4444]" />
-                <span>{selectedMember.tier}</span>
+              <div className="font-mono text-[9.5px] uppercase tracking-[0.25em] text-[#fbbf24] mb-3">
+                {selectedMember.tier === 'Operator' ? 'Member' : selectedMember.tier}
               </div>
-              <h2 className="font-['Montserrat'] text-3xl font-black uppercase text-[#F4F1EA]">
+              <h2 className="font-['Outfit'] text-3xl font-black uppercase text-white">
                 {selectedMember.name}
               </h2>
               <p className="font-mono text-sm font-bold text-[#ef4444] uppercase tracking-wider mt-1">
@@ -494,7 +515,7 @@ const TeamPage = () => {
               <div className="mt-6 pt-5 border-t border-white/10 space-y-4">
                 <div>
                   <div className="font-mono text-[9px] uppercase tracking-[0.26em] text-white/40">
-                    Department / Unit
+                    Department
                   </div>
                   <div className="text-sm font-body text-white/90 mt-1">
                     {selectedMember.dept}
@@ -508,7 +529,7 @@ const TeamPage = () => {
                         href={ensureAbsoluteUrl(selectedMember.linkedinUrl)}
                         target="_blank"
                         rel="noreferrer"
-                        className="px-4 py-2 rounded-lg border border-white/20 text-xs font-mono uppercase hover:border-[#fbbf24] hover:text-[#fbbf24] transition-colors"
+                        className="px-4 py-2 rounded-lg border border-[#ef4444]/60 text-xs font-mono uppercase hover:bg-[#ef4444] hover:text-white transition-colors"
                       >
                         LinkedIn ↗
                       </a>
@@ -518,7 +539,7 @@ const TeamPage = () => {
                         href={ensureAbsoluteUrl(selectedMember.instagramUrl)}
                         target="_blank"
                         rel="noreferrer"
-                        className="px-4 py-2 rounded-lg border border-white/20 text-xs font-mono uppercase hover:border-[#ef4444] hover:text-[#ef4444] transition-colors"
+                        className="px-4 py-2 rounded-lg border border-[#ef4444]/60 text-xs font-mono uppercase hover:bg-[#ef4444] hover:text-white transition-colors"
                       >
                         Instagram ↗
                       </a>

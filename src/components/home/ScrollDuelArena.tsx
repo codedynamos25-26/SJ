@@ -887,7 +887,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
                 to={isAuthenticated ? '/dashboard' : '/signup'}
                 className="bg-[#F4F1EA] text-[#090b10] px-7 py-3.5 rounded-lg font-black text-xs md:text-sm uppercase tracking-[0.2em] hover:bg-white active:scale-95 transition-all shadow-[0_8px_28px_rgba(255,255,255,0.18)]"
               >
-                {isAuthenticated ? 'Operator Hub' : 'Join Code Dynamos'}
+                {isAuthenticated ? 'My Profile' : 'Join Code Dynamos'}
               </Link>
               <button
                 type="button"
