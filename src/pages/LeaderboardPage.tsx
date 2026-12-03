@@ -32,6 +32,16 @@ const BADGE_STYLE: Record<string, { text: string; bg: string; border: string }> 
   Member:    { text: 'text-white/40',  bg: 'bg-white/5',      border: 'border-white/10' },
 }
 
+const DEMO_LEADERBOARD: LeaderEntry[] = [
+  { id: 'lb-1', name: 'Abhishek C K', xp: 4850, rank: 1, track: 'Competitive Systems', department: 'CSE', semester: '6', year: '3rd Year', position: 1, badge: 'Legendary', leetcodeSolved: 412, leetcodeRating: 1940, leetcodeProfile: 'codedynamos', githubUrl: 'https://github.com/Jayaduran/SJ-Club' },
+  { id: 'lb-2', name: 'Sujal Jondhale', xp: 4620, rank: 2, track: 'Full-Stack Architecture', department: 'CSE', semester: '6', year: '3rd Year', position: 2, badge: 'Legendary', leetcodeSolved: 365, leetcodeRating: 1860, leetcodeProfile: 'codedynamos', githubUrl: 'https://github.com/Jayaduran/SJ-Club' },
+  { id: 'lb-3', name: 'Jayaduran T', xp: 4410, rank: 3, track: 'Systems & Security', department: 'CSE', semester: '6', year: '3rd Year', position: 3, badge: 'Architect', leetcodeSolved: 340, leetcodeRating: 1810, leetcodeProfile: 'codedynamos', githubUrl: 'https://github.com/Jayaduran/SJ-Club' },
+  { id: 'lb-4', name: 'Sai Niranjanaa D', xp: 3980, rank: 4, track: 'Operations & Cloud', department: 'CSE', semester: '4', year: '2nd Year', position: 4, badge: 'Elite', leetcodeSolved: 280, leetcodeRating: 1715 },
+  { id: 'lb-5', name: 'Sidhant Saswat', xp: 3740, rank: 5, track: 'Full-Stack Engineering', department: 'CSE', semester: '4', year: '2nd Year', position: 5, badge: 'Elite', leetcodeSolved: 245, leetcodeRating: 1680 },
+  { id: 'lb-6', name: 'Kavin', xp: 3290, rank: 6, track: 'Growth & DevRel', department: 'IT', semester: '4', year: '2nd Year', position: 6, badge: 'Expert', leetcodeSolved: 190, leetcodeRating: 1590 },
+  { id: 'lb-7', name: 'Dikshith', xp: 3120, rank: 7, track: 'Creative UI Systems', department: 'CSE', semester: '4', year: '2nd Year', position: 7, badge: 'Expert', leetcodeSolved: 175, leetcodeRating: 1540 },
+]
+
 const LeaderboardPage = () => {
   const [view, setView] = useState<'club' | 'leetcode'>('club')
   const [search, setSearch] = useState('')
@@ -42,9 +52,9 @@ const LeaderboardPage = () => {
     retry: false,
     queryFn: () =>
       api
-        .get('/leaderboard', { timeout: 1500 })
-        .then((r) => r.data)
-        .catch(() => []),
+        .get<LeaderEntry[]>('/leaderboard', { timeout: 1500 })
+        .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_LEADERBOARD))
+        .catch(() => DEMO_LEADERBOARD),
     refetchInterval: 30000,
   })
 

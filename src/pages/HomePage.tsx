@@ -32,6 +32,36 @@ const DIFFICULTY_ACCENT: Record<string, string> = {
   Easy: 'text-tertiary-fixed border-tertiary-fixed/40 bg-tertiary-fixed/10',
 }
 
+const DEMO_SPRINTS: Challenge[] = [
+  {
+    id: 'demo-ch-1',
+    title: 'Zero-Latency Rate Limiter',
+    difficulty: 'Legendary',
+    xp: 2500,
+    participants: 68,
+    pool: 15000,
+    description: 'Architect a distributed token-bucket rate limiter sustaining 100k+ requests/sec with strict memory isolation.',
+  },
+  {
+    id: 'demo-ch-2',
+    title: 'Graph Shortest-Path Engine',
+    difficulty: 'Hard',
+    xp: 1600,
+    participants: 112,
+    pool: 10000,
+    description: 'Optimize multi-source shortest path queries across dense weighted road networks under 200ms.',
+  },
+  {
+    id: 'demo-ch-3',
+    title: 'Realtime Canvas Shader Duel',
+    difficulty: 'Medium',
+    xp: 950,
+    participants: 84,
+    pool: 5000,
+    description: 'Build an interactive fluid-physics cursor & high-FPS procedural shader scene from scratch.',
+  },
+]
+
 const HomePage = () => {
   const { user } = useAuth()
   const sprintsRef = useRef<HTMLElement | null>(null)
@@ -49,10 +79,10 @@ const HomePage = () => {
 
   const {
     data: stats = {
-      totalUsers: 0,
-      totalEvents: 0,
-      totalChallenges: 0,
-      totalProjects: 0,
+      totalUsers: 240,
+      totalEvents: 18,
+      totalChallenges: 32,
+      totalProjects: 24,
     },
   } = useQuery<HomeStats>({
     queryKey: ['homeStats'],
@@ -62,21 +92,21 @@ const HomePage = () => {
         .get<HomeStats>('/stats/home', { timeout: 1500 })
         .then((r) => r.data)
         .catch(() => ({
-          totalUsers: 0,
-          totalEvents: 0,
-          totalChallenges: 0,
-          totalProjects: 0,
+          totalUsers: 240,
+          totalEvents: 18,
+          totalChallenges: 32,
+          totalProjects: 24,
         })),
   })
 
-  const { data: challenges = [], isLoading: isChallengesLoading } = useQuery<Challenge[]>({
+  const { data: challenges = DEMO_SPRINTS, isLoading: isChallengesLoading } = useQuery<Challenge[]>({
     queryKey: ['challenges'],
     retry: false,
     queryFn: () =>
       api
         .get<Challenge[]>('/challenges', { timeout: 1500 })
-        .then((r) => r.data)
-        .catch(() => []),
+        .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_SPRINTS))
+        .catch(() => DEMO_SPRINTS),
   })
 
   const scrollToSprints = () => {
@@ -265,7 +295,7 @@ const HomePage = () => {
                             <span>₹{Math.round(ch.pool / 1000)}K pool</span>
                           </div>
                           <Link
-                            to={`/challenges/${ch.id}`}
+                            to={ch.id.startsWith('demo-') ? '/challenges' : `/challenges/${ch.id}`}
                             className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.22em] text-primary group-hover:gap-3 transition-all"
                           >
                             <span>Accept Challenge</span>

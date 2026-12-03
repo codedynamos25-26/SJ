@@ -39,11 +39,59 @@ const diffStyle: Record<string, { text: string; border: string; bg: string; icon
   Easy:      { text: 'text-[#F4F1EA]', border: 'border-[#F4F1EA]', bg: 'bg-[#F4F1EA] text-[#07090d]', icon: 'code' },
 }
 
+const DEMO_CHALLENGES: Challenge[] = [
+  {
+    id: 'demo-ch-1',
+    title: 'Zero-Latency Rate Limiter',
+    difficulty: 'Legendary',
+    xp: 2500,
+    pool: 15000,
+    completions: 14,
+    tags: ['System Design', 'Distributed', 'Redis'],
+    description: 'Architect a distributed token-bucket rate limiter sustaining 100k+ requests/sec with strict memory isolation.',
+    status: 'Open',
+    endsAt: null,
+    participants: 68,
+    enrolledByMe: false,
+    image: '/demo/scene_2.webp',
+  },
+  {
+    id: 'demo-ch-2',
+    title: 'Graph Shortest-Path Engine',
+    difficulty: 'Hard',
+    xp: 1600,
+    pool: 10000,
+    completions: 29,
+    tags: ['Algorithms', 'C++', 'Rust'],
+    description: 'Optimize multi-source shortest path queries across dense weighted road networks under 200ms.',
+    status: 'Open',
+    endsAt: null,
+    participants: 112,
+    enrolledByMe: false,
+    image: '/demo/scene_1.webp',
+  },
+  {
+    id: 'demo-ch-3',
+    title: 'Realtime Canvas Shader Duel',
+    difficulty: 'Medium',
+    xp: 950,
+    pool: 5000,
+    completions: 46,
+    tags: ['WebGL', 'TypeScript', 'Canvas'],
+    description: 'Build an interactive fluid-physics cursor & high-FPS procedural shader scene from scratch.',
+    status: 'Open',
+    endsAt: null,
+    participants: 84,
+    enrolledByMe: false,
+    image: '/frames/seq_159.webp',
+  },
+]
+
 const fetchChallenges = () =>
   api
     .get<Challenge[]>('/challenges', { timeout: 1500 })
-    .then((r) => r.data)
-    .catch(() => [])
+    .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_CHALLENGES))
+    .catch(() => DEMO_CHALLENGES)
 
 const ChallengesPage = () => {
   const [difficultyFilter, setDifficultyFilter] = useState<Difficulty>('All')
@@ -215,15 +263,15 @@ function ChallengeCard({
   const isPending = enrollMutation.isPending && enrollMutation.variables === c.id
 
   return (
-    <div className={`lab-panel group flex flex-col relative min-h-[450px] border-t-4 ${style.border} transition-all duration-500 ${isClosed ? 'grayscale opacity-80 hover:grayscale-0 hover:opacity-100' : ''}`}>
+    <div className={`rounded-2xl bg-[#0c0f17] border border-white/10 hover:border-[#ef4444]/60 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.65)] group flex flex-col relative min-h-[450px] border-t-4 ${style.border} transition-all duration-500 ${isClosed ? 'opacity-85 hover:opacity-100' : ''}`}>
       {/* Header Area */}
-      <div className="h-48 relative overflow-hidden transition-all duration-500 bg-black/40 border-b border-white/5">
+      <div className="h-52 relative overflow-hidden transition-all duration-500 bg-black/40 border-b border-white/10">
         {c.image ? (
           <div className="w-full h-full relative group/img">
             <img 
               src={c.image} 
               alt={c.title} 
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
+              className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105" 
             />
             {/* Full Image Button */}
             <button 

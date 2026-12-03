@@ -39,11 +39,66 @@ const accentClass: Record<string, string> = {
   '#ffb4ab': 'text-[#ef4444]',
 }
 
+const DEMO_EVENTS: Event[] = [
+  {
+    id: 'demo-ev-1',
+    type: 'Hackathon',
+    date: 'APRIL 8–9, 2026',
+    title: "Web Weave '26",
+    description: 'Two-day hybrid web architecture & creative UI hackathon built for speed, craft, and clean engineering.',
+    slots: 24,
+    total: 120,
+    status: 'Upcoming',
+    location: 'CMR University • Bengaluru',
+    accent: '#d3ef57',
+    image: '/demo/scene_1.webp',
+  },
+  {
+    id: 'demo-ev-2',
+    type: 'Competition',
+    date: 'MAY 16, 2026',
+    title: 'Code Clash Showdown',
+    description: 'Algorithmic knockout rounds testing data structures, dynamic programming, and time-critical logic.',
+    slots: 18,
+    total: 90,
+    status: 'Active',
+    location: 'Main Auditorium',
+    accent: '#ffb4ab',
+    image: '/demo/scene_2.webp',
+  },
+  {
+    id: 'demo-ev-3',
+    type: 'Workshop',
+    date: 'FEB 21, 2026',
+    title: 'Systems Architecture Live',
+    description: 'Deep-dive practical seminar on distributed backends, container scaling, and zero-downtime APIs.',
+    slots: 0,
+    total: 80,
+    status: 'Finished',
+    location: 'Lakeside Seminar Hall',
+    accent: '#74facb',
+    image: '/demo/scene_3.webp',
+  },
+  {
+    id: 'demo-ev-4',
+    type: 'Meetup',
+    date: 'NOV 12, 2025',
+    title: 'Hardware & Embedded Lab',
+    description: 'Hands-on microcontroller interfacing, sensor telemetry, and embedded firmware sprint with live hardware kits.',
+    slots: 0,
+    total: 60,
+    status: 'Finished',
+    location: 'CMRU Innovation Lab',
+    accent: '#d3ef57',
+    image: '/demo/scene_4.webp',
+  },
+]
+
 const fetchEvents = () =>
   api
     .get<Event[]>('/events', { timeout: 1500 })
-    .then((r) => r.data)
-    .catch(() => [])
+    .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_EVENTS))
+    .catch(() => DEMO_EVENTS)
 
 const parseDate = (value?: string | null) => {
   if (!value) return null
@@ -226,15 +281,15 @@ function EventCard({ ev, user, handleRsvp, rsvpMutation, onFullscreen }: { ev: E
   const accentText = accentClass[ev.accent] ?? 'text-primary'
 
   return (
-    <div className={`lab-panel group flex flex-col relative min-h-[450px] transition-all duration-500 ${isFinished ? 'grayscale opacity-80 hover:grayscale-0 hover:opacity-100' : ''}`}>
+    <div className={`rounded-2xl bg-[#0c0f17] border border-white/10 hover:border-[#ef4444]/60 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.65)] group flex flex-col relative min-h-[450px] transition-all duration-500 ${isFinished ? 'opacity-85 hover:opacity-100' : ''}`}>
       {/* Header Area */}
-      <div className={`h-48 relative overflow-hidden transition-all duration-500 bg-black/40 border-b border-white/5`}>
+      <div className={`h-52 relative overflow-hidden transition-all duration-500 bg-black/40 border-b border-white/10`}>
         {ev.image ? (
           <div className="w-full h-full relative group/img">
             <img 
               src={ev.image} 
               alt={ev.title} 
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
+              className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105" 
             />
             {/* Full Image Button */}
             <button 

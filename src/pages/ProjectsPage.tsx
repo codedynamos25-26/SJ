@@ -30,6 +30,53 @@ const GithubIcon = () => (
   </svg>
 )
 
+const DEMO_PROJECTS: Project[] = [
+  {
+    id: 'demo-pr-1',
+    status: 'Live',
+    title: 'Dynamos Arena Platform',
+    description: 'Real-time event orchestration, XP leaderboard engine, and live WebGL duel experience for CMR University builders.',
+    tech: ['React', 'TypeScript', 'Tailwind', 'Prisma'],
+    stars: 148,
+    forks: 34,
+    img: '/demo/scene_1.webp',
+    githubUrl: 'https://github.com/Jayaduran/SJ-Club',
+  },
+  {
+    id: 'demo-pr-2',
+    status: 'Live',
+    title: 'AlgoTrace Visualizer',
+    description: 'Interactive graph, DP, and pathfinding execution analyzer built for competitive programming workshops.',
+    tech: ['TypeScript', 'Canvas 2D', 'Algorithms'],
+    stars: 112,
+    forks: 28,
+    img: '/demo/scene_2.webp',
+    githubUrl: 'https://github.com/Jayaduran/SJ-Club',
+  },
+  {
+    id: 'demo-pr-3',
+    status: 'Beta',
+    title: 'CMRU Hardware Telemetry Node',
+    description: 'Low-latency microcontroller sensor streaming bridge for IoT hackathons and embedded hardware demos.',
+    tech: ['Embedded C', 'ESP32', 'WebSockets'],
+    stars: 86,
+    forks: 19,
+    img: '/demo/scene_4.webp',
+    githubUrl: 'https://github.com/Jayaduran/SJ-Club',
+  },
+  {
+    id: 'demo-pr-4',
+    status: 'Live',
+    title: 'StageCast Slides Engine',
+    description: 'Zero-latency interactive keynote deck & live attendee poll router built during Web Weave sprints.',
+    tech: ['Node.js', 'WebRTC', 'Framer Motion'],
+    stars: 94,
+    forks: 21,
+    img: '/demo/scene_3.webp',
+    githubUrl: 'https://github.com/Jayaduran/SJ-Club',
+  },
+]
+
 const ProjectsPage = () => {
   const [filter, setFilter] = useState<Status>('All')
   const [lightbox, setLightbox] = useState<{ img: string; label: string; tag: string; year: string } | null>(null)
@@ -39,8 +86,8 @@ const ProjectsPage = () => {
     queryFn: () =>
       api
         .get<Project[]>('/projects', { timeout: 1500 })
-        .then((r) => r.data)
-        .catch(() => []),
+        .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_PROJECTS))
+        .catch(() => DEMO_PROJECTS),
   })
   const filtered = filter === 'All' ? projects : projects.filter((p) => p.status === filter)
 
@@ -137,7 +184,7 @@ const ProjectsPage = () => {
 
 function ProjectCard({ p, st, hasRepo, onFullscreen }: { p: Project; st: { text: string; border: string; bg: string }; hasRepo: boolean; onFullscreen: () => void }) {
   return (
-    <div className="lab-panel group flex flex-col overflow-hidden relative min-h-[400px]">
+    <div className="rounded-2xl bg-[#0c0f17] border border-white/10 hover:border-[#fbbf24]/55 shadow-[0_20px_50px_rgba(0,0,0,0.65)] group flex flex-col overflow-hidden relative min-h-[410px] transition-all duration-300 hover:-translate-y-1">
       {/* Header / Image Area */}
       <div className="h-52 relative overflow-hidden bg-black/40 border-b border-white/5">
         {p.img ? (
