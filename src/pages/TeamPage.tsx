@@ -229,10 +229,20 @@ const TeamPage = () => {
     ...CATEGORY_ORDER.filter((c) => team.some((m) => m.tier === c)),
   ]
 
-  const displayedMembers =
+  const CATEGORY_TITLES: Record<string, string> = {
+    Faculty: 'Faculty Mentor',
+    'Student Coordinators': 'Student Coordinators & Mentors',
+    Core: 'Core Leadership',
+    Technical: 'Technical Guild',
+    Marketing: 'Community & Growth',
+    Creative: 'Creative Studio',
+    Operator: 'Club Members',
+  }
+
+  const orderedVisibleTiers =
     activeCategory === 'All'
-      ? team
-      : team.filter((m) => m.tier === activeCategory)
+      ? CATEGORY_ORDER.filter((t) => team.some((m) => m.tier === t))
+      : [activeCategory]
 
   return (
     <PublicLayout noTopPadding>
@@ -398,16 +408,36 @@ const TeamPage = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25 }}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+              className="space-y-16"
             >
-              {displayedMembers.map((m, idx) => (
-                <MinimalCircleProfileCard
-                  key={m.id}
-                  m={m}
-                  idx={idx}
-                  onProfileClick={setSelectedMember}
-                />
-              ))}
+              {orderedVisibleTiers.map((tier) => {
+                const members = team.filter((m) => m.tier === tier)
+                return (
+                  <div key={tier} className="text-center">
+                    <div className="inline-flex flex-col items-center mb-8">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#ef4444] mb-1.5">
+                        {members.length} {members.length === 1 ? 'Member' : 'Members'}
+                      </span>
+                      <h3 className="font-['Outfit'] font-black uppercase text-2xl sm:text-3xl text-[#F4F1EA]">
+                        {CATEGORY_TITLES[tier] || tier}
+                      </h3>
+                      <div className="h-[2px] w-16 bg-gradient-to-r from-transparent via-[#fbbf24] to-transparent mt-2.5" />
+                    </div>
+
+                    <div className="flex flex-wrap justify-center gap-7">
+                      {members.map((m, idx) => (
+                        <div key={m.id} className="w-full max-w-[290px]">
+                          <MinimalCircleProfileCard
+                            m={m}
+                            idx={idx}
+                            onProfileClick={setSelectedMember}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })}
             </motion.div>
           </AnimatePresence>
         </div>
