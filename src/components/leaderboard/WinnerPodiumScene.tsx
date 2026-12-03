@@ -4,6 +4,7 @@ export interface PodiumWinner {
   id: string
   name: string
   xp: number
+  avatar?: string
   department?: string
   year?: string
   semester?: string
@@ -372,10 +373,19 @@ export default function WinnerPodiumScene({
                   </span>
                 </div>
 
-                {/* Winner Name & XP */}
+                {/* Winner Name, Avatar & XP */}
                 <div className="w-full text-center mt-auto pt-1 min-w-0">
-                  <div className="font-['Montserrat'] font-black text-[10px] sm:text-sm text-white group-hover:text-[#fbbf24] transition-colors truncate px-0.5 sm:px-1">
-                    {item.name}
+                  <div className="flex items-center justify-center gap-1.5 px-1">
+                    {item.avatar && (
+                      <img
+                        src={item.avatar}
+                        alt={item.name}
+                        className="w-4 h-4 sm:w-5 sm:h-5 rounded-full object-cover border border-[#fbbf24]/60 shrink-0"
+                      />
+                    )}
+                    <div className="font-['Montserrat'] font-black text-[10px] sm:text-sm text-white group-hover:text-[#fbbf24] transition-colors truncate">
+                      {item.name}
+                    </div>
                   </div>
                   <div className="inline-block max-w-full truncate mt-0.5 sm:mt-1 px-1.5 sm:px-2.5 py-0.5 rounded-full bg-black/55 border border-white/15 font-mono text-[8px] sm:text-[10px] font-bold text-[#fbbf24] group-hover:border-[#fbbf24]/60 transition-colors">
                     {scoreText}

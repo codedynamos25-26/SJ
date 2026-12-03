@@ -92,7 +92,6 @@ export default function AdminLogin() {
               <input
                 className="w-full bg-[#141414] border border-white/10 focus:border-red-500/50 rounded-2xl py-4 px-6 text-white font-mono placeholder-white/10 transition-all text-xs focus:ring-0 focus:outline-none"
                 id="email"
-                placeholder="ADMINSJ@CODEDYNAMOS.CLUB"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -112,7 +111,6 @@ export default function AdminLogin() {
               <input
                 className="w-full bg-[#141414] border border-white/10 focus:border-red-500/50 rounded-2xl py-4 px-6 text-white font-mono placeholder-white/10 transition-all text-xs focus:ring-0 focus:outline-none"
                 id="password"
-                placeholder="ENTER SECURE PASSWORD"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

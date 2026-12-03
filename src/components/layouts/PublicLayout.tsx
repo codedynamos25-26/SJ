@@ -1,11 +1,20 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { Bell, X } from 'lucide-react'
+import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import AnimatedProfileBadge from '../ui/AnimatedProfileBadge'
 import RadialNavMenu from '../ui/RadialNavMenu'
 import CyberFooter from './CyberFooter'
 import logoImg from '../../assets/logo.jpeg'
+
+interface PublicAnnouncement {
+  id: string
+  text: string
+  active: boolean
+}
 
 const PublicLayout = ({
   children,
@@ -20,6 +29,39 @@ const PublicLayout = ({
   const { user, logout } = useAuth()
 
   const [headerVisible, setHeaderVisible] = useState(true)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [seenKey, setSeenKey] = useState(() => localStorage.getItem('cd_seen_ann_key') || '')
+  const notifRef = useRef<HTMLDivElement>(null)
+
+  const { data: announcements = [] } = useQuery<PublicAnnouncement[]>({
+    queryKey: ['announcements'],
+    queryFn: () => api.get('/announcements').then((r) => r.data).catch(() => []),
+    staleTime: 30_000,
+  })
+
+  const latestAnnKey = announcements.map((a) => `${a.id}:${a.text}`).join('|')
+  const hasUnread = announcements.length > 0 && latestAnnKey !== seenKey
+
+  const toggleNotif = () => {
+    setNotifOpen((prev) => {
+      const next = !prev
+      if (next && latestAnnKey) {
+        setSeenKey(latestAnnKey)
+        localStorage.setItem('cd_seen_ann_key', latestAnnKey)
+      }
+      return next
+    })
+  }
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false)
+      }
+    }
+    if (notifOpen) document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [notifOpen])
 
   useEffect(() => {
     let lastY = window.scrollY
@@ -78,8 +120,81 @@ const PublicLayout = ({
             </div>
           </div>
 
-          {/* Top-Right Chamfered Cyber Crimson JOIN US Button / Profile Controls */}
-          <div className="flex items-center gap-3 shrink-0 pointer-events-auto">
+          {/* Top-Right Chamfered Cyber Crimson JOIN US Button / Profile Controls + Notifications */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0 pointer-events-auto" ref={notifRef}>
+            {/* Notification Bell */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={toggleNotif}
+                aria-label="Club Notifications"
+                className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/15 bg-black/55 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-[#fbbf24] hover:border-[#fbbf24]/50 transition-all shadow-lg"
+              >
+                <Bell className={`w-4 h-4 ${hasUnread ? 'text-[#fbbf24]' : ''}`} />
+                {announcements.length > 0 && (
+                  <span
+                    className={`absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full text-[9px] font-mono font-black flex items-center justify-center shadow ${
+                      hasUnread
+                        ? 'bg-[#ef4444] text-white animate-pulse'
+                        : 'bg-[#1f2937] text-white/85 border border-white/20'
+                    }`}
+                  >
+                    {announcements.length}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="fixed sm:absolute top-16 sm:top-12 right-3 sm:right-0 left-3 sm:left-auto sm:w-96 max-h-[70vh] overflow-y-auto rounded-2xl border border-[#ef4444]/35 bg-[#0c0e14]/95 backdrop-blur-xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] z-[95] p-4">
+                  <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-pulse" />
+                      <span className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-[#fbbf24]">
+                        Notifications
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[9px] text-white/70">
+                        {announcements.length}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setNotifOpen(false)}
+                      className="text-white/50 hover:text-white transition-colors"
+                      aria-label="Close notifications"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {announcements.length > 0 ? (
+                    <div className="space-y-2.5">
+                      {announcements.map((ann, idx) => (
+                        <div
+                          key={ann.id}
+                          className="p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-[#fbbf24]/35 transition-colors flex items-start gap-2.5"
+                        >
+                          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#ef4444] shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="font-mono text-[9px] uppercase tracking-widest text-white/40 mb-0.5">
+                              Dispatch #{String(idx + 1).padStart(2, '0')}
+                            </div>
+                            <p className="text-xs sm:text-sm text-[#F4F1EA]/90 leading-relaxed break-words">
+                              {ann.text}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center">
+                      <p className="font-mono text-[10px] uppercase tracking-widest text-white/45">
+                        No active notifications right now.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
             {user ? (
               <>
                 {user.role === 'admin' && (
@@ -99,6 +214,7 @@ const PublicLayout = ({
                 <AnimatedProfileBadge
                   name={user.name}
                   initials={initials}
+                  avatar={user.avatar}
                   to="/dashboard"
                 />
               </>

@@ -131,8 +131,10 @@ router.post('/leetcode', async (req, res): Promise<void> => {
   }
 })
 router.put('/profile', async (req, res): Promise<void> => {
-  const { githubUrl, leetcodeProfile, leetcodeSolved, leetcodeRating, year, semester, track, usn, name, department } = req.body as {
+  const { githubUrl, linkedinUrl, avatar, leetcodeProfile, leetcodeSolved, leetcodeRating, year, semester, track, usn, name, department } = req.body as {
     githubUrl?: string
+    linkedinUrl?: string
+    avatar?: string
     leetcodeProfile?: string
     leetcodeSolved?: number
     leetcodeRating?: number
@@ -146,7 +148,9 @@ router.put('/profile', async (req, res): Promise<void> => {
 
   const updates: Partial<typeof users.$inferInsert> = {}
 
-  if (typeof githubUrl === 'string') updates.githubUrl = githubUrl
+  if (typeof githubUrl === 'string') updates.githubUrl = githubUrl.trim() || null
+  if (typeof linkedinUrl === 'string') updates.linkedinUrl = linkedinUrl.trim() || null
+  if (typeof avatar === 'string') updates.avatar = avatar.trim() || null
   if (typeof leetcodeProfile === 'string') updates.leetcodeProfile = parseLeetCodeUsername(leetcodeProfile)
   if (typeof leetcodeSolved === 'number') updates.leetcodeSolved = Math.max(0, Math.floor(leetcodeSolved))
   if (typeof leetcodeRating === 'number') updates.leetcodeRating = Math.max(0, Math.floor(leetcodeRating))
@@ -188,6 +192,8 @@ router.put('/profile', async (req, res): Promise<void> => {
       year: updated.year,
       semester: updated.semester,
       githubUrl: updated.githubUrl,
+      linkedinUrl: updated.linkedinUrl,
+      avatar: updated.avatar,
       leetcodeProfile: updated.leetcodeProfile,
       leetcodeSolved: updated.leetcodeSolved,
       leetcodeRating: updated.leetcodeRating,

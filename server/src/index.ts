@@ -13,6 +13,7 @@ import authRouter from './routes/auth'
 import eventsRouter from './routes/events'
 import challengesRouter from './routes/challenges'
 import teamRouter from './routes/team'
+import developersRouter from './routes/developers'
 import projectsRouter from './routes/projects'
 import galleryRouter from './routes/gallery'
 import leaderboardRouter from './routes/leaderboard'
@@ -83,6 +84,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/events', eventsRouter)
 app.use('/api/challenges', challengesRouter)
 app.use('/api/team', teamRouter)
+app.use('/api/developers', developersRouter)
 app.use('/api/projects', projectsRouter)
 app.use('/api/gallery', galleryRouter)
 app.use('/api/leaderboard', leaderboardRouter)
@@ -181,8 +183,11 @@ const server = app.listen(PORT, async () => {
         ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "leetcode_solved" integer DEFAULT 0;
         ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "leetcode_url" text;
         ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "github_url" text;
+        ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "linkedin_url" text;
+        ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "avatar" text;
         ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "instagram_url" text;
         ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "linkedin_url" text;
+        ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "year" text NOT NULL DEFAULT '2025-26';
         ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "external_url" text;
         ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "platform" text;
         ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "ends_at" timestamp;
@@ -194,6 +199,20 @@ const server = app.listen(PORT, async () => {
         ALTER TABLE "gallery" ADD COLUMN IF NOT EXISTS "drive_url" text;
         ALTER TABLE "gallery" ADD COLUMN IF NOT EXISTS "event_title" text;
         ALTER TABLE "gallery" ADD COLUMN IF NOT EXISTS "date" text;
+
+        CREATE TABLE IF NOT EXISTS "developers" (
+          "id" serial PRIMARY KEY NOT NULL,
+          "name" text NOT NULL,
+          "role" text NOT NULL,
+          "year" text NOT NULL DEFAULT '2025-26',
+          "bio" text NOT NULL DEFAULT '',
+          "highlights" text[] NOT NULL DEFAULT ARRAY[]::text[],
+          "github_url" text,
+          "linkedin_url" text,
+          "instagram_url" text,
+          "image" text,
+          "is_founder" boolean NOT NULL DEFAULT false
+        );
 
         -- High Performance B-Tree Indexes for Instant Lookups
         CREATE INDEX IF NOT EXISTS "idx_users_xp" ON "users" ("xp" DESC);

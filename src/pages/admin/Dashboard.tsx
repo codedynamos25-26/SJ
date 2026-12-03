@@ -4,15 +4,17 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import { getCategoryColor } from '../../lib/sortByDate'
+import { compressImage, formatDriveImageUrl } from '../../lib/imageUtils'
 
-type Tab = 'members' | 'events' | 'challenges' | 'gallery' | 'projects' | 'announcements' | 'team'
+type Tab = 'members' | 'events' | 'challenges' | 'gallery' | 'projects' | 'announcements' | 'team' | 'developers'
 
 interface Member { id: string; email: string; name: string; role: string; xp: number; track: string; usn?: string; department?: string; year?: string; githubUrl?: string; createdAt: string }
 interface Event { id: string; type: string; date: string; title: string; description: string; slots: number; total: number; status: string; location: string; accent: string; image?: string; benefits?: string[]; schedule?: (string | { time: string; activity: string })[]; requirements?: string[]; enrollmentXp?: number; externalUrl?: string; endsAt?: string | null; closedByTime?: boolean }
 interface Challenge { id: string; title: string; difficulty: string; xp: number; pool: number; completions: number; participants: number; tags: string[]; description: string; status: string; enrollmentXp?: number; externalUrl?: string; endsAt?: string | null; closedByTime?: boolean; requirements?: string[]; timeline?: string[]; prizes?: string[]; image?: string }
 interface GalleryPhoto { id: string; tag: string; year: string; label: string; span: string; img: string; driveUrl?: string | null; eventTitle?: string | null; date?: string | null }
 interface Project { id: string; title: string; description: string; status: string; tech: string[]; stars: number; forks: number; img: string; githubUrl?: string }
-interface TeamMember { id: string; name: string; role: string; dept: string; tier: string; image?: string; instagramUrl?: string; linkedinUrl?: string }
+interface TeamMember { id: string; name: string; role: string; dept: string; tier: string; year?: string; image?: string; instagramUrl?: string; linkedinUrl?: string }
+interface Developer { id: number; name: string; role: string; year: string; bio: string; highlights: string[]; githubUrl?: string | null; linkedinUrl?: string | null; instagramUrl?: string | null; image?: string | null; isFounder: boolean }
 
 const DIFF_COLORS: Record<string, string> = { Legendary: 'text-primary', Hard: 'text-error', Medium: 'text-secondary', Easy: 'text-tertiary-fixed' }
 
@@ -34,83 +36,6 @@ const toLineList = (value: unknown): string[] => {
     return value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)
   }
   return []
-}
-
-/**
- * Fast Client-Side Image Compressor & Converter
- * Resizes and compresses user-uploaded images to lightweight WebP/JPEG format
- * (Shrinks 10MB camera files to ~100KB-150KB before uploading to server/DB).
- */
-const compressImage = (file: File, maxWidth = 1200, maxHeight = 1200, quality = 0.8): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    if (file.size <= 150 * 1024) {
-      const reader = new FileReader()
-      reader.onloadend = () => resolve(reader.result as string)
-      reader.onerror = (err) => reject(err)
-      reader.readAsDataURL(file)
-      return
-    }
-
-    const reader = new FileReader()
-    reader.onload = (event) => {
-      const img = new Image()
-      img.onload = () => {
-        let width = img.width
-        let height = img.height
-
-        if (width > maxWidth || height > maxHeight) {
-          if (width / height > maxWidth / maxHeight) {
-            height = Math.round((height * maxWidth) / width)
-            width = maxWidth
-          } else {
-            width = Math.round((width * maxHeight) / height)
-            height = maxHeight
-          }
-        }
-
-        const canvas = document.createElement('canvas')
-        canvas.width = width
-        canvas.height = height
-        const ctx = canvas.getContext('2d')
-        if (!ctx) {
-          resolve(event.target?.result as string)
-          return
-        }
-
-        ctx.drawImage(img, 0, 0, width, height)
-
-        const compressed = canvas.toDataURL('image/webp', quality)
-        if (compressed && compressed.length > 50 && compressed.startsWith('data:image/webp')) {
-          resolve(compressed)
-        } else {
-          resolve(canvas.toDataURL('image/jpeg', quality))
-        }
-      }
-      img.onerror = () => resolve(event.target?.result as string)
-      img.src = event.target?.result as string
-    }
-    reader.onerror = (err) => reject(err)
-    reader.readAsDataURL(file)
-  })
-}
-
-/**
- * Auto-converts Google Drive file/view links to direct high-speed CDN image URLs.
- */
-const formatDriveImageUrl = (url: string): string => {
-  if (!url) return ''
-  let formatted = url.trim()
-  if (formatted.includes('drive.google.com/file/d/')) {
-    const id = formatted.split('/d/')[1]?.split('/')[0]?.split('?')[0]
-    if (id) return `https://lh3.googleusercontent.com/d/${id}`
-  } else if (formatted.includes('drive.google.com/open?id=')) {
-    const id = formatted.split('id=')[1]?.split('&')[0]
-    if (id) return `https://lh3.googleusercontent.com/d/${id}`
-  } else if (formatted.includes('drive.google.com/uc?id=')) {
-    const id = formatted.split('id=')[1]?.split('&')[0]
-    if (id) return `https://lh3.googleusercontent.com/d/${id}`
-  }
-  return formatted
 }
 
 const toScheduleList = (value: unknown): (string | { time: string; activity: string })[] => {
@@ -180,7 +105,8 @@ const blankChallenge = (): Partial<Challenge> => ({
 })
 const blankPhoto = (): Partial<GalleryPhoto> => ({ tag: 'Workshops', year: String(new Date().getFullYear()), date: new Date().toISOString().slice(0, 10), eventTitle: '', label: '', span: '', img: '', driveUrl: '' })
 const blankProject = (): Partial<Project> => ({ title: '', description: '', status: 'Beta', tech: [], stars: 0, forks: 0, img: '', githubUrl: '' })
-const blankTeamMember = (): Partial<TeamMember> => ({ name: '', role: '', dept: '', tier: 'Operator', image: '', instagramUrl: '', linkedinUrl: '' })
+const blankTeamMember = (): Partial<TeamMember> => ({ name: '', role: '', dept: '', tier: 'Operator', year: '2025-26', image: '', instagramUrl: '', linkedinUrl: '' })
+const blankDeveloper = (): Partial<Developer> => ({ name: '', role: '', year: '2026-27', bio: '', highlights: [], githubUrl: '', linkedinUrl: '', instagramUrl: '', image: '', isFounder: false })
 
 const AdminDashboard = () => {
   const [tab, setTab] = useState<Tab>('members')
@@ -194,7 +120,8 @@ const AdminDashboard = () => {
   const [photoModal, setPhotoModal] = useState<{ open: boolean; data: Partial<GalleryPhoto>; editing: boolean }>({ open: false, data: blankPhoto(), editing: false })
   const [projectModal, setProjectModal] = useState<{ open: boolean; data: Partial<Project>; editing: boolean }>({ open: false, data: blankProject(), editing: false })
   const [teamModal, setTeamModal] = useState<{ open: boolean; data: Partial<TeamMember>; editing: boolean }>({ open: false, data: blankTeamMember(), editing: false })
-  const [deleteConfirm, setDeleteConfirm] = useState<{ type: 'member' | 'event' | 'challenge' | 'photo' | 'project' | 'team'; id: string } | null>(null)
+  const [devModal, setDevModal] = useState<{ open: boolean; data: Partial<Developer>; editing: boolean }>({ open: false, data: blankDeveloper(), editing: false })
+  const [deleteConfirm, setDeleteConfirm] = useState<{ type: 'member' | 'event' | 'challenge' | 'photo' | 'project' | 'team' | 'developer'; id: string } | null>(null)
   const [participantsModal, setParticipantsModal] = useState<{ open: boolean; type: 'event' | 'challenge'; id: string; title: string } | null>(null)
 
   const handleLogout = () => { logout(); navigate('/login') }
@@ -279,97 +206,248 @@ const AdminDashboard = () => {
   const { data: photos = [] } = useQuery<GalleryPhoto[]>({ queryKey: ['admin-gallery'], queryFn: () => api.get('/admin/gallery').then(r => r.data), enabled: tab === 'gallery' })
   const { data: projects = [] } = useQuery<Project[]>({ queryKey: ['admin-projects'], queryFn: () => api.get('/admin/projects').then(r => r.data), enabled: tab === 'projects' })
   const { data: team = [] } = useQuery<TeamMember[]>({ queryKey: ['admin-team'], queryFn: () => api.get('/admin/team').then(r => r.data), enabled: tab === 'team' })
+  const { data: developers = [] } = useQuery<Developer[]>({ queryKey: ['admin-developers'], queryFn: () => api.get('/admin/developers').then(r => r.data), enabled: tab === 'developers' })
 
-  // Member role mutation
+  // Fast optimistic & immediate cache mutations
   const roleMutation = useMutation({
     mutationFn: ({ id, role }: { id: string; role: string }) => api.patch(`/admin/members/${id}/role`, { role }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-members'] }),
+    onMutate: async ({ id, role }) => {
+      await queryClient.cancelQueries({ queryKey: ['admin-members'] })
+      const prev = queryClient.getQueryData<Member[]>(['admin-members'])
+      queryClient.setQueryData<Member[]>(['admin-members'], (old = []) => old.map(m => m.id === id ? { ...m, role } : m))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => { if (ctx?.prev) queryClient.setQueryData(['admin-members'], ctx.prev) },
   })
-  // Member XP mutation (controls leaderboard)
   const xpMutation = useMutation({
     mutationFn: ({ id, xp }: { id: string; xp: number }) => api.patch(`/admin/members/${id}/xp`, { xp }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-members'] }),
+    onMutate: async ({ id, xp }) => {
+      await queryClient.cancelQueries({ queryKey: ['admin-members'] })
+      const prev = queryClient.getQueryData<Member[]>(['admin-members'])
+      queryClient.setQueryData<Member[]>(['admin-members'], (old = []) => old.map(m => m.id === id ? { ...m, xp } : m))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => { if (ctx?.prev) queryClient.setQueryData(['admin-members'], ctx.prev) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['leaderboard'], refetchType: 'none' }),
   })
-  // Member delete mutation
   const deleteMemberMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/members/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-members'] }); setDeleteConfirm(null) },
+    onMutate: async (id) => {
+      setDeleteConfirm(null)
+      await queryClient.cancelQueries({ queryKey: ['admin-members'] })
+      const prev = queryClient.getQueryData<Member[]>(['admin-members'])
+      queryClient.setQueryData<Member[]>(['admin-members'], (old = []) => old.filter(m => m.id !== id))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => { if (ctx?.prev) queryClient.setQueryData(['admin-members'], ctx.prev) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['leaderboard'], refetchType: 'none' }),
   })
 
   // Event mutations
   const createEventMutation = useMutation({
     mutationFn: (data: Partial<Event>) => api.post('/admin/events', data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-events'] }); queryClient.invalidateQueries({ queryKey: ['events'] }); setEventModal({ open: false, data: blankEvent(), editing: false }) },
+    onSuccess: (res) => {
+      queryClient.setQueryData<Event[]>(['admin-events'], (old = []) => [res.data, ...old])
+      queryClient.invalidateQueries({ queryKey: ['events'], refetchType: 'none' })
+      setEventModal({ open: false, data: blankEvent(), editing: false })
+    },
     onError: (err: any) => alert(err.response?.data?.error || 'Failed to create event'),
   })
   const updateEventMutation = useMutation({
     mutationFn: (data: Partial<Event>) => api.patch(`/admin/events/${data.id}`, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-events'] }); queryClient.invalidateQueries({ queryKey: ['events'] }); setEventModal({ open: false, data: blankEvent(), editing: false }) },
-    onError: (err: any) => alert(err.response?.data?.error || 'Failed to update event'),
+    onMutate: async (data) => {
+      await queryClient.cancelQueries({ queryKey: ['admin-events'] })
+      const prev = queryClient.getQueryData<Event[]>(['admin-events'])
+      queryClient.setQueryData<Event[]>(['admin-events'], (old = []) => old.map(e => e.id === data.id ? { ...e, ...data } : e))
+      return { prev }
+    },
+    onSuccess: (res) => {
+      queryClient.setQueryData<Event[]>(['admin-events'], (old = []) => old.map(e => e.id === res.data.id ? res.data : e))
+      queryClient.invalidateQueries({ queryKey: ['events'], refetchType: 'none' })
+      setEventModal({ open: false, data: blankEvent(), editing: false })
+    },
+    onError: (err: any, _vars, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['admin-events'], ctx.prev)
+      alert(err.response?.data?.error || 'Failed to update event')
+    },
   })
   const deleteEventMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/events/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-events'] }); queryClient.invalidateQueries({ queryKey: ['events'] }); setDeleteConfirm(null) },
+    onMutate: async (id) => {
+      setDeleteConfirm(null)
+      await queryClient.cancelQueries({ queryKey: ['admin-events'] })
+      const prev = queryClient.getQueryData<Event[]>(['admin-events'])
+      queryClient.setQueryData<Event[]>(['admin-events'], (old = []) => old.filter(e => e.id !== id))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => { if (ctx?.prev) queryClient.setQueryData(['admin-events'], ctx.prev) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['events'], refetchType: 'none' }),
   })
 
   // Challenge mutations
   const createChallengeMutation = useMutation({
     mutationFn: (data: Partial<Challenge>) => api.post('/admin/challenges', data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-challenges'] }); queryClient.invalidateQueries({ queryKey: ['challenges'] }); setChallengeModal({ open: false, data: blankChallenge(), editing: false }) },
+    onSuccess: (res) => {
+      queryClient.setQueryData<Challenge[]>(['admin-challenges'], (old = []) => [res.data, ...old])
+      queryClient.invalidateQueries({ queryKey: ['challenges'], refetchType: 'none' })
+      setChallengeModal({ open: false, data: blankChallenge(), editing: false })
+    },
     onError: (err: any) => alert(err.response?.data?.error || 'Failed to create challenge'),
   })
   const updateChallengeMutation = useMutation({
     mutationFn: (data: Partial<Challenge>) => api.patch(`/admin/challenges/${data.id}`, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-challenges'] }); queryClient.invalidateQueries({ queryKey: ['challenges'] }); setChallengeModal({ open: false, data: blankChallenge(), editing: false }) },
-    onError: (err: any) => alert(err.response?.data?.error || 'Failed to update challenge'),
+    onMutate: async (data) => {
+      await queryClient.cancelQueries({ queryKey: ['admin-challenges'] })
+      const prev = queryClient.getQueryData<Challenge[]>(['admin-challenges'])
+      queryClient.setQueryData<Challenge[]>(['admin-challenges'], (old = []) => old.map(c => c.id === data.id ? { ...c, ...data } : c))
+      return { prev }
+    },
+    onSuccess: (res) => {
+      queryClient.setQueryData<Challenge[]>(['admin-challenges'], (old = []) => old.map(c => c.id === res.data.id ? res.data : c))
+      queryClient.invalidateQueries({ queryKey: ['challenges'], refetchType: 'none' })
+      setChallengeModal({ open: false, data: blankChallenge(), editing: false })
+    },
+    onError: (err: any, _vars, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['admin-challenges'], ctx.prev)
+      alert(err.response?.data?.error || 'Failed to update challenge')
+    },
   })
   const deleteChallengeMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/challenges/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-challenges'] }); queryClient.invalidateQueries({ queryKey: ['challenges'] }); setDeleteConfirm(null) },
+    onMutate: async (id) => {
+      setDeleteConfirm(null)
+      await queryClient.cancelQueries({ queryKey: ['admin-challenges'] })
+      const prev = queryClient.getQueryData<Challenge[]>(['admin-challenges'])
+      queryClient.setQueryData<Challenge[]>(['admin-challenges'], (old = []) => old.filter(c => c.id !== id))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => { if (ctx?.prev) queryClient.setQueryData(['admin-challenges'], ctx.prev) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['challenges'], refetchType: 'none' }),
   })
 
   // Gallery mutations
   const createPhotoMutation = useMutation({
     mutationFn: (data: Partial<GalleryPhoto>) => api.post('/admin/gallery', data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-gallery'] }); queryClient.invalidateQueries({ queryKey: ['gallery'] }); setPhotoModal({ open: false, data: blankPhoto(), editing: false }) },
+    onSuccess: (res) => {
+      queryClient.setQueryData<GalleryPhoto[]>(['admin-gallery'], (old = []) => [res.data, ...old])
+      queryClient.invalidateQueries({ queryKey: ['gallery'], refetchType: 'none' })
+      setPhotoModal({ open: false, data: blankPhoto(), editing: false })
+    },
     onError: (err: any) => alert(err.response?.data?.error || 'Failed to add photo'),
   })
   const updatePhotoMutation = useMutation({
     mutationFn: (data: Partial<GalleryPhoto>) => api.patch(`/admin/gallery/${data.id}`, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-gallery'] }); queryClient.invalidateQueries({ queryKey: ['gallery'] }); setPhotoModal({ open: false, data: blankPhoto(), editing: false }) },
+    onSuccess: (res) => {
+      queryClient.setQueryData<GalleryPhoto[]>(['admin-gallery'], (old = []) => old.map(p => p.id === res.data.id ? res.data : p))
+      queryClient.invalidateQueries({ queryKey: ['gallery'], refetchType: 'none' })
+      setPhotoModal({ open: false, data: blankPhoto(), editing: false })
+    },
     onError: (err: any) => alert(err.response?.data?.error || 'Failed to update photo'),
   })
   const deletePhotoMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/gallery/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-gallery'] }); queryClient.invalidateQueries({ queryKey: ['gallery'] }); setDeleteConfirm(null) },
+    onMutate: async (id) => {
+      setDeleteConfirm(null)
+      await queryClient.cancelQueries({ queryKey: ['admin-gallery'] })
+      const prev = queryClient.getQueryData<GalleryPhoto[]>(['admin-gallery'])
+      queryClient.setQueryData<GalleryPhoto[]>(['admin-gallery'], (old = []) => old.filter(p => p.id !== id))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => { if (ctx?.prev) queryClient.setQueryData(['admin-gallery'], ctx.prev) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['gallery'], refetchType: 'none' }),
   })
 
   // Project mutations
   const createProjectMutation = useMutation({
     mutationFn: (data: Partial<Project>) => api.post('/admin/projects', data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-projects'] }); queryClient.invalidateQueries({ queryKey: ['projects'] }); setProjectModal({ open: false, data: blankProject(), editing: false }) },
+    onSuccess: (res) => {
+      queryClient.setQueryData<Project[]>(['admin-projects'], (old = []) => [res.data, ...old])
+      queryClient.invalidateQueries({ queryKey: ['projects'], refetchType: 'none' })
+      setProjectModal({ open: false, data: blankProject(), editing: false })
+    },
   })
   const updateProjectMutation = useMutation({
     mutationFn: (data: Partial<Project>) => api.patch(`/admin/projects/${data.id}`, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-projects'] }); queryClient.invalidateQueries({ queryKey: ['projects'] }); setProjectModal({ open: false, data: blankProject(), editing: false }) },
+    onSuccess: (res) => {
+      queryClient.setQueryData<Project[]>(['admin-projects'], (old = []) => old.map(p => p.id === res.data.id ? res.data : p))
+      queryClient.invalidateQueries({ queryKey: ['projects'], refetchType: 'none' })
+      setProjectModal({ open: false, data: blankProject(), editing: false })
+    },
   })
   const deleteProjectMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/projects/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-projects'] }); queryClient.invalidateQueries({ queryKey: ['projects'] }); setDeleteConfirm(null) },
+    onMutate: async (id) => {
+      setDeleteConfirm(null)
+      await queryClient.cancelQueries({ queryKey: ['admin-projects'] })
+      const prev = queryClient.getQueryData<Project[]>(['admin-projects'])
+      queryClient.setQueryData<Project[]>(['admin-projects'], (old = []) => old.filter(p => p.id !== id))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => { if (ctx?.prev) queryClient.setQueryData(['admin-projects'], ctx.prev) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['projects'], refetchType: 'none' }),
   })
 
   // Team mutations
   const createTeamMutation = useMutation({
     mutationFn: (data: Partial<TeamMember>) => api.post('/admin/team', data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-team'] }); queryClient.invalidateQueries({ queryKey: ['team'] }); setTeamModal({ open: false, data: blankTeamMember(), editing: false }) },
+    onSuccess: (res) => {
+      queryClient.setQueryData<TeamMember[]>(['admin-team'], (old = []) => [...old, res.data])
+      queryClient.invalidateQueries({ queryKey: ['team'], refetchType: 'none' })
+      setTeamModal({ open: false, data: blankTeamMember(), editing: false })
+    },
   })
   const updateTeamMutation = useMutation({
     mutationFn: (data: Partial<TeamMember>) => api.patch(`/admin/team/${data.id}`, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-team'] }); queryClient.invalidateQueries({ queryKey: ['team'] }); setTeamModal({ open: false, data: blankTeamMember(), editing: false }) },
+    onSuccess: (res) => {
+      queryClient.setQueryData<TeamMember[]>(['admin-team'], (old = []) => old.map(m => m.id === res.data.id ? res.data : m))
+      queryClient.invalidateQueries({ queryKey: ['team'], refetchType: 'none' })
+      setTeamModal({ open: false, data: blankTeamMember(), editing: false })
+    },
   })
   const deleteTeamMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/team/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-team'] }); queryClient.invalidateQueries({ queryKey: ['team'] }); setDeleteConfirm(null) },
+    onMutate: async (id) => {
+      setDeleteConfirm(null)
+      await queryClient.cancelQueries({ queryKey: ['admin-team'] })
+      const prev = queryClient.getQueryData<TeamMember[]>(['admin-team'])
+      queryClient.setQueryData<TeamMember[]>(['admin-team'], (old = []) => old.filter(m => m.id !== id))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => { if (ctx?.prev) queryClient.setQueryData(['admin-team'], ctx.prev) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['team'], refetchType: 'none' }),
+  })
+
+  // Developer mutations
+  const createDevMutation = useMutation({
+    mutationFn: (data: Partial<Developer>) => api.post('/admin/developers', data),
+    onSuccess: (res) => {
+      queryClient.setQueryData<Developer[]>(['admin-developers'], (old = []) => [...old, res.data])
+      queryClient.invalidateQueries({ queryKey: ['developers'], refetchType: 'none' })
+      setDevModal({ open: false, data: blankDeveloper(), editing: false })
+    },
+    onError: (err: any) => alert(err.response?.data?.error || 'Failed to add developer'),
+  })
+  const updateDevMutation = useMutation({
+    mutationFn: (data: Partial<Developer>) => api.patch(`/admin/developers/${data.id}`, data),
+    onSuccess: (res) => {
+      queryClient.setQueryData<Developer[]>(['admin-developers'], (old = []) => old.map(d => d.id === res.data.id ? res.data : d))
+      queryClient.invalidateQueries({ queryKey: ['developers'], refetchType: 'none' })
+      setDevModal({ open: false, data: blankDeveloper(), editing: false })
+    },
+    onError: (err: any) => alert(err.response?.data?.error || 'Failed to update developer'),
+  })
+  const deleteDevMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/admin/developers/${id}`),
+    onMutate: async (id) => {
+      setDeleteConfirm(null)
+      const numId = Number(id)
+      await queryClient.cancelQueries({ queryKey: ['admin-developers'] })
+      const prev = queryClient.getQueryData<Developer[]>(['admin-developers'])
+      queryClient.setQueryData<Developer[]>(['admin-developers'], (old = []) => old.filter(d => d.id !== numId))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => { if (ctx?.prev) queryClient.setQueryData(['admin-developers'], ctx.prev) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['developers'], refetchType: 'none' }),
   })
 
   const winnersMutation = useMutation({
@@ -391,6 +469,7 @@ const AdminDashboard = () => {
     { id: 'gallery', icon: 'photo_library', label: 'Gallery' },
     { id: 'projects', icon: 'science', label: 'Projects' },
     { id: 'team', icon: 'badge', label: 'Team' },
+    { id: 'developers', icon: 'code_blocks', label: 'Developers' },
     { id: 'announcements', icon: 'campaign', label: 'Announcements' },
   ]
 
@@ -872,6 +951,16 @@ const AdminDashboard = () => {
           />
         )}
 
+        {/* ── DEVELOPERS ── */}
+        {tab === 'developers' && (
+          <DevelopersTab
+            developers={developers}
+            onEdit={(d) => setDevModal({ open: true, data: d, editing: true })}
+            onDelete={(id) => setDeleteConfirm({ type: 'developer', id: String(id) })}
+            onNew={() => setDevModal({ open: true, data: blankDeveloper(), editing: false })}
+          />
+        )}
+
         {/* ── ANNOUNCEMENTS ── */}
         {tab === 'announcements' && <AnnouncementsTab />}
 
@@ -904,9 +993,10 @@ const AdminDashboard = () => {
                   else if (deleteConfirm.type === 'challenge') deleteChallengeMutation.mutate(deleteConfirm.id)
                   else if (deleteConfirm.type === 'photo') deletePhotoMutation.mutate(deleteConfirm.id)
                   else if (deleteConfirm.type === 'team') deleteTeamMutation.mutate(deleteConfirm.id)
+                  else if (deleteConfirm.type === 'developer') deleteDevMutation.mutate(deleteConfirm.id)
                   else deleteProjectMutation.mutate(deleteConfirm.id)
                 }}
-                disabled={deleteMemberMutation.isPending || deleteEventMutation.isPending || deleteChallengeMutation.isPending || deletePhotoMutation.isPending || deleteProjectMutation.isPending || deleteTeamMutation.isPending}
+                disabled={deleteMemberMutation.isPending || deleteEventMutation.isPending || deleteChallengeMutation.isPending || deletePhotoMutation.isPending || deleteProjectMutation.isPending || deleteTeamMutation.isPending || deleteDevMutation.isPending}
                 className="px-4 py-2 text-xs font-mono uppercase bg-error text-white hover:brightness-110 disabled:opacity-50 font-black transition-colors"
               >
                 Delete
@@ -1512,6 +1602,7 @@ const AdminDashboard = () => {
                 { field: 'role', label: 'Role Title (e.g. Student Coordinator)', type: 'text' },
                 { field: 'dept', label: 'Department (e.g. B.Tech CSE)', type: 'text' },
                 { field: 'tier', label: 'Category / Tier', type: 'select', options: ['Faculty', 'Student Coordinators', 'Core', 'Technical', 'Marketing', 'Creative', 'Operator'] },
+                { field: 'year', label: 'Academic Year (e.g. 2025-26, 2026-27)', type: 'text' },
                 { field: 'instagramUrl', label: 'Instagram URL', type: 'text' },
                 { field: 'linkedinUrl', label: 'LinkedIn URL', type: 'text' },
               ] as Array<{ field: keyof TeamMember; label: string; type: string; options?: string[] }>).map(({ field, label, type, options }) => (
@@ -1599,6 +1690,112 @@ const AdminDashboard = () => {
           </div>
         </div>
       )}
+
+      {/* ── DEVELOPER MODAL ── */}
+      {devModal.open && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-center justify-center p-6">
+          <div className="bg-[#151c24] border border-outline-variant/20 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-outline-variant/10 flex justify-between items-center bg-[#192028]">
+              <h3 className="font-mono font-black uppercase text-sm">{devModal.editing ? 'Edit Developer' : 'New Developer'}</h3>
+              <button onClick={() => setDevModal({ open: false, data: blankDeveloper(), editing: false })} className="text-on-surface-variant hover:text-white transition-colors">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              {([
+                { field: 'name', label: 'Developer Name' },
+                { field: 'role', label: 'Role / Title (e.g. Lead Platform Developer)' },
+                { field: 'year', label: 'Academic Year (e.g. 2026-27, 2027-28)' },
+                { field: 'githubUrl', label: 'GitHub URL' },
+                { field: 'linkedinUrl', label: 'LinkedIn URL' },
+                { field: 'instagramUrl', label: 'Instagram URL' },
+              ] as Array<{ field: keyof Developer; label: string }>).map(({ field, label }) => (
+                <div key={field}>
+                  <label className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant block mb-1">{label}</label>
+                  <input
+                    type="text"
+                    value={(devModal.data[field] as string) ?? ''}
+                    onChange={(e) => setDevModal(s => ({ ...s, data: { ...s.data, [field]: e.target.value } }))}
+                    className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none"
+                  />
+                </div>
+              ))}
+              <div>
+                <label className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant block mb-1">Bio / Contributions Summary</label>
+                <textarea
+                  rows={3}
+                  value={devModal.data.bio ?? ''}
+                  onChange={(e) => setDevModal(s => ({ ...s, data: { ...s.data, bio: e.target.value } }))}
+                  className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant block mb-1">Key Features / Highlights (One per line)</label>
+                <textarea
+                  rows={3}
+                  placeholder="Built UI architecture&#10;Maintained backend APIs"
+                  value={Array.isArray(devModal.data.highlights) ? devModal.data.highlights.join('\n') : (devModal.data.highlights ?? '')}
+                  onChange={(e) => setDevModal(s => ({ ...s, data: { ...s.data, highlights: toLineList(e.target.value) } }))}
+                  className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant block mb-1">Photo</label>
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    placeholder="Paste image or Google Drive URL..."
+                    value={devModal.data.image ?? ''}
+                    onChange={(e) => setDevModal(s => ({ ...s, data: { ...s.data, image: formatDriveImageUrl(e.target.value) } }))}
+                    className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none"
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0]
+                      if (file) {
+                        const compressed = await compressImage(file)
+                        setDevModal(s => ({ ...s, data: { ...s.data, image: compressed } }))
+                      }
+                    }}
+                    className="w-full text-xs text-on-surface-variant file:mr-4 file:py-2 file:px-4 file:rounded-sm file:border-0 file:text-[10px] file:font-mono file:font-black file:uppercase file:bg-primary/20 file:text-primary hover:file:bg-primary/30 transition-all cursor-pointer"
+                  />
+                  {devModal.data.image && (
+                    <div className="mt-2 flex items-center gap-3">
+                      <img src={devModal.data.image} alt="Preview" className="w-16 h-16 object-cover rounded-lg border border-primary/40" />
+                      <span className="text-[10px] font-mono text-primary">Photo ready</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-xs font-mono text-on-surface-variant cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(devModal.data.isFounder)}
+                  onChange={(e) => setDevModal(s => ({ ...s, data: { ...s.data, isFounder: e.target.checked } }))}
+                />
+                Pin as Founding Developer (Always Top)
+              </label>
+            </div>
+            <div className="p-6 border-t border-outline-variant/10 flex gap-3 justify-end bg-[#192028]">
+              <button onClick={() => setDevModal({ open: false, data: blankDeveloper(), editing: false })} className="px-4 py-2 text-xs font-mono uppercase text-on-surface-variant hover:text-white border border-outline-variant/30 hover:border-white/30 transition-colors">
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  const sanitized = { ...devModal.data }
+                  devModal.editing ? updateDevMutation.mutate(sanitized) : createDevMutation.mutate(sanitized)
+                }}
+                disabled={createDevMutation.isPending || updateDevMutation.isPending}
+                className="px-4 py-2 text-xs font-mono uppercase bg-primary text-on-primary hover:bg-white disabled:opacity-50 transition-colors font-black"
+              >
+                {devModal.editing ? 'Save Changes' : 'Create Developer'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {participantsModal?.open && (
         <ParticipantsModal
           {...participantsModal}
@@ -1614,9 +1811,13 @@ const AdminDashboard = () => {
 
 /* ─── Team Tab Sub-component ────────────────────────────────────────────── */
 function TeamTab({ team, onEdit, onDelete, onNew }: { team: TeamMember[], onEdit: (m: TeamMember) => void, onDelete: (id: string) => void, onNew: () => void }) {
+  const [yearFilter, setYearFilter] = useState<string>('ALL')
+  const years = Array.from(new Set(team.map(m => m.year || '2025-26'))).sort().reverse()
+  const visibleTeam = yearFilter === 'ALL' ? team : team.filter(m => (m.year || '2025-26') === yearFilter)
+
   return (
     <div>
-      <div className="mb-8 flex justify-between items-end">
+      <div className="mb-6 flex flex-wrap justify-between items-end gap-4">
         <div>
           <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-on-surface-variant mb-2">TEAM ROSTER</div>
           <h2 className="text-4xl font-black tracking-tighter">Team Operator Hub</h2>
@@ -1626,22 +1827,43 @@ function TeamTab({ team, onEdit, onDelete, onNew }: { team: TeamMember[], onEdit
         </button>
       </div>
 
+      {years.length > 0 && (
+        <div className="flex flex-wrap gap-2 mb-6">
+          <button
+            onClick={() => setYearFilter('ALL')}
+            className={`px-3 py-1.5 text-[10px] font-mono uppercase border transition-colors ${yearFilter === 'ALL' ? 'bg-primary text-on-primary border-primary font-black' : 'border-outline-variant/30 text-on-surface-variant hover:text-white'}`}
+          >
+            All Years ({team.length})
+          </button>
+          {years.map((yr) => (
+            <button
+              key={yr}
+              onClick={() => setYearFilter(yr)}
+              className={`px-3 py-1.5 text-[10px] font-mono uppercase border transition-colors ${yearFilter === yr ? 'bg-primary text-on-primary border-primary font-black' : 'border-outline-variant/30 text-on-surface-variant hover:text-white'}`}
+            >
+              {yr} ({team.filter(m => (m.year || '2025-26') === yr).length})
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="bg-surface-container rounded-xl overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left order-collapse">
             <thead className="bg-surface-container-high">
               <tr>
-                {['Name', 'Role', 'Department', 'Category', 'Socials', 'Actions'].map(h => (
+                {['Name', 'Role', 'Department', 'Year', 'Category', 'Socials', 'Actions'].map(h => (
                   <th key={h} className="px-4 py-4 font-mono text-[10px] uppercase tracking-widest text-on-surface-variant">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10">
-              {team.map((m) => (
+              {visibleTeam.map((m) => (
                 <tr key={m.id} className="hover:bg-surface-bright/20 transition-colors">
                   <td className="px-4 py-4 font-bold text-sm text-white">{m.name}</td>
                   <td className="px-4 py-4 font-mono text-xs text-on-surface-variant">{m.role}</td>
                   <td className="px-4 py-4 font-mono text-xs text-on-surface-variant">{m.dept}</td>
+                  <td className="px-4 py-4 font-mono text-xs text-secondary">{m.year || '2025-26'}</td>
                   <td className="px-4 py-4">
                     <span className="text-[9px] font-mono font-black px-2 py-0.5 border border-primary/30 text-primary uppercase">{m.tier}</span>
                   </td>
@@ -1680,6 +1902,71 @@ function TeamTab({ team, onEdit, onDelete, onNew }: { team: TeamMember[], onEdit
   )
 }
 
+/* ─── Developers Tab Sub-component ──────────────────────────────────────── */
+function DevelopersTab({ developers, onEdit, onDelete, onNew }: { developers: Developer[], onEdit: (d: Developer) => void, onDelete: (id: number) => void, onNew: () => void }) {
+  return (
+    <div>
+      <div className="mb-8 flex flex-wrap justify-between items-end gap-4">
+        <div>
+          <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-on-surface-variant mb-2">PLATFORM ARCHITECTS</div>
+          <h2 className="text-4xl font-black tracking-tighter">Developers Registry</h2>
+          <p className="text-xs text-on-surface-variant font-mono mt-1">Founders Sujal Jondhale & Jayaduran T are permanently pinned on the public page; add new-year developers below.</p>
+        </div>
+        <button onClick={onNew} className="px-6 py-3 text-xs font-mono uppercase bg-primary text-on-primary hover:bg-white transition-colors font-black">
+          Add Developer
+        </button>
+      </div>
+
+      <div className="bg-surface-container rounded-xl overflow-hidden shadow-xl">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left order-collapse">
+            <thead className="bg-surface-container-high">
+              <tr>
+                {['Name', 'Role', 'Year', 'Pinned', 'Actions'].map(h => (
+                  <th key={h} className="px-4 py-4 font-mono text-[10px] uppercase tracking-widest text-on-surface-variant">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/10">
+              {developers.map((d) => (
+                <tr key={d.id} className="hover:bg-surface-bright/20 transition-colors">
+                  <td className="px-4 py-4 font-bold text-sm text-white">{d.name}</td>
+                  <td className="px-4 py-4 font-mono text-xs text-on-surface-variant">{d.role}</td>
+                  <td className="px-4 py-4 font-mono text-xs text-secondary">{d.year}</td>
+                  <td className="px-4 py-4">
+                    {d.isFounder ? (
+                      <span className="text-[9px] font-mono font-black px-2 py-0.5 border border-primary/40 text-primary uppercase">Founder Top</span>
+                    ) : (
+                      <span className="text-[9px] font-mono px-2 py-0.5 border border-white/10 text-on-surface-variant uppercase">Yearly</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-4">
+                    <div className="flex gap-2">
+                      <button onClick={() => onEdit(d)} className="p-1.5 text-on-surface-variant hover:text-primary transition-all">
+                        <span className="material-symbols-outlined text-lg">edit</span>
+                      </button>
+                      <button onClick={() => onDelete(d.id)} className="p-1.5 text-on-surface-variant hover:text-error transition-all">
+                        <span className="material-symbols-outlined text-lg">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {developers.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-xs font-mono text-on-surface-variant">
+                    No additional developers added yet. Founding cards are active automatically on /developers.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /* ─── Announcements Sub-component ─────────────────────────────────────────── */
 interface Ann { id: string; text: string; active: boolean }
 
@@ -1691,15 +1978,33 @@ function AnnouncementsTab() {
 
   const createMut = useMutation({
     mutationFn: (text: string) => api.post('/admin/announcements', { text }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-announcements'] }); setNewText('') },
+    onSuccess: (res) => {
+      queryClient.setQueryData<Ann[]>(['admin-announcements'], (old = []) => [...old, res.data])
+      queryClient.invalidateQueries({ queryKey: ['announcements'], refetchType: 'none' })
+      setNewText('')
+    },
   })
   const toggleMut = useMutation({
     mutationFn: (a: Ann) => api.patch(`/admin/announcements/${a.id}`, { active: !a.active }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-announcements'] }),
+    onMutate: async (a) => {
+      await queryClient.cancelQueries({ queryKey: ['admin-announcements'] })
+      const prev = queryClient.getQueryData<Ann[]>(['admin-announcements'])
+      queryClient.setQueryData<Ann[]>(['admin-announcements'], (old = []) => old.map(item => item.id === a.id ? { ...item, active: !item.active } : item))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => { if (ctx?.prev) queryClient.setQueryData(['admin-announcements'], ctx.prev) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['announcements'], refetchType: 'none' }),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/announcements/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-announcements'] }),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['admin-announcements'] })
+      const prev = queryClient.getQueryData<Ann[]>(['admin-announcements'])
+      queryClient.setQueryData<Ann[]>(['admin-announcements'], (old = []) => old.filter(item => item.id !== id))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => { if (ctx?.prev) queryClient.setQueryData(['admin-announcements'], ctx.prev) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['announcements'], refetchType: 'none' }),
   })
 
   return (

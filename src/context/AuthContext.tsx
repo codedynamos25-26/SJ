@@ -13,7 +13,9 @@ export interface AuthUser {
   department?: string
   year?: string
   semester?: string
+  avatar?: string
   githubUrl?: string
+  linkedinUrl?: string
   leetcodeProfile?: string
   leetcodeSolved?: number
   track: string

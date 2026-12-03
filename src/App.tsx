@@ -17,6 +17,7 @@ const EventDetailPage = lazy(() => import('./pages/EventDetailPage'))
 const ChallengesPage = lazy(() => import('./pages/ChallengesPage'))
 const ChallengeDetailPage = lazy(() => import('./pages/ChallengeDetailPage'))
 const TeamPage = lazy(() => import('./pages/TeamPage'))
+const DevelopersPage = lazy(() => import('./pages/DevelopersPage'))
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
 const GalleryPage = lazy(() => import('./pages/GalleryPage'))
 const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage'))
@@ -70,6 +71,7 @@ function App() {
               <Route path="/challenges" element={<ChallengesPage />} />
               <Route path="/challenges/:id" element={<ChallengeDetailPage />} />
               <Route path="/team" element={<TeamPage />} />
+              <Route path="/developers" element={<DevelopersPage />} />
               <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/gallery" element={<GalleryPage />} />
               <Route path="/leaderboard" element={<LeaderboardPage />} />

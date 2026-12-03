@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { eq, sql, and } from 'drizzle-orm'
-import { db, users, events, challenges, projects, gallery, announcements, teamMembers, userActiveChallenges, userEnrolledEvents } from '../db'
+import { db, users, events, challenges, projects, gallery, announcements, teamMembers, developers, userActiveChallenges, userEnrolledEvents } from '../db'
 import { authenticate, adminOnly } from '../middleware/auth'
 import { cacheDel } from '../lib/cache'
 import { createAutoBackup, getLatestSnapshot } from '../lib/autoBackup'
@@ -9,11 +9,16 @@ import type { Event, Challenge, Project, GalleryPhoto } from '../types'
 
 const invalidateAppCaches = async () => {
   try {
-    await Promise.all([
-      cacheDel('leaderboard:all'),
-      cacheDel('stats:home')
+    // Non-blocking / bounded wait so slow external caches never stall admin CRUD operations
+    await Promise.race([
+      Promise.allSettled([
+        cacheDel('leaderboard:all'),
+        cacheDel('stats:home'),
+        cacheDel('developers:all'),
+      ]),
+      new Promise<void>((resolve) => setTimeout(resolve, 150)),
     ])
-    // Trigger background auto backup on changes
+    // Trigger background auto backup on changes without blocking response
     createAutoBackup().catch(() => {})
   } catch (err) {
     console.warn('[Cache] Invalidation error:', err)
@@ -241,6 +246,7 @@ router.get('/backup', async (_req, res) => {
     const allEvents = await db.select().from(events)
     const allChallenges = await db.select().from(challenges)
     const allTeam = await db.select().from(teamMembers)
+    const allDevelopers = await db.select().from(developers).catch(() => [])
     const allGallery = await db.select().from(gallery)
     const allProjects = await db.select().from(projects)
     const allAnnouncements = await db.select().from(announcements)
@@ -256,6 +262,7 @@ router.get('/backup', async (_req, res) => {
         events: allEvents.length,
         challenges: allChallenges.length,
         teamMembers: allTeam.length,
+        developers: allDevelopers.length,
         gallery: allGallery.length,
         projects: allProjects.length,
         announcements: allAnnouncements.length,
@@ -267,6 +274,7 @@ router.get('/backup', async (_req, res) => {
         events: allEvents,
         challenges: allChallenges,
         teamMembers: allTeam,
+        developers: allDevelopers,
         gallery: allGallery,
         projects: allProjects,
         announcements: allAnnouncements,
@@ -395,7 +403,10 @@ router.post('/restore', async (req, res) => {
     if (Array.isArray(data.teamMembers) && data.teamMembers.length > 0) {
       for (const t of data.teamMembers) {
         if (!t.id || !t.name) continue
-        await db.insert(teamMembers).values(t).onConflictDoUpdate({
+        await db.insert(teamMembers).values({
+          ...t,
+          year: t.year || '2025-26',
+        }).onConflictDoUpdate({
           target: teamMembers.id,
           set: {
             name: t.name,
@@ -404,9 +415,38 @@ router.post('/restore', async (req, res) => {
             instagramUrl: t.instagramUrl,
             linkedinUrl: t.linkedinUrl,
             tier: t.tier ?? 'Core',
+            year: t.year ?? '2025-26',
             image: t.image,
           }
         })
+        restoredCount++
+      }
+    }
+
+    // 4b. Restore Developers
+    if (Array.isArray(data.developers) && data.developers.length > 0) {
+      for (const d of data.developers) {
+        if (!d.name) continue
+        const devPayload = {
+          name: d.name,
+          role: d.role ?? 'Developer',
+          year: d.year ?? '2025-26',
+          bio: d.bio ?? '',
+          highlights: Array.isArray(d.highlights) ? d.highlights : [],
+          githubUrl: d.githubUrl ?? null,
+          linkedinUrl: d.linkedinUrl ?? null,
+          instagramUrl: d.instagramUrl ?? null,
+          image: d.image ?? null,
+          isFounder: Boolean(d.isFounder),
+        }
+        if (typeof d.id === 'number') {
+          await db.insert(developers).values({ id: d.id, ...devPayload }).onConflictDoUpdate({
+            target: developers.id,
+            set: devPayload,
+          })
+        } else {
+          await db.insert(developers).values(devPayload)
+        }
         restoredCount++
       }
     }
@@ -639,7 +679,10 @@ router.post('/restore/auto', async (_req, res) => {
     if (Array.isArray(data.teamMembers)) {
       for (const t of data.teamMembers) {
         if (!t.id || !t.name) continue
-        await db.insert(teamMembers).values(t).onConflictDoUpdate({
+        await db.insert(teamMembers).values({
+          ...t,
+          year: t.year || '2025-26',
+        }).onConflictDoUpdate({
           target: teamMembers.id,
           set: {
             name: t.name,
@@ -648,9 +691,38 @@ router.post('/restore/auto', async (_req, res) => {
             instagramUrl: t.instagramUrl,
             linkedinUrl: t.linkedinUrl,
             tier: t.tier ?? 'Core',
+            year: t.year ?? '2025-26',
             image: t.image,
           }
         })
+        restoredCount++
+      }
+    }
+
+    // 4b. Developers
+    if (Array.isArray(data.developers)) {
+      for (const d of data.developers) {
+        if (!d.name) continue
+        const devPayload = {
+          name: d.name,
+          role: d.role ?? 'Developer',
+          year: d.year ?? '2025-26',
+          bio: d.bio ?? '',
+          highlights: Array.isArray(d.highlights) ? d.highlights : [],
+          githubUrl: d.githubUrl ?? null,
+          linkedinUrl: d.linkedinUrl ?? null,
+          instagramUrl: d.instagramUrl ?? null,
+          image: d.image ?? null,
+          isFounder: Boolean(d.isFounder),
+        }
+        if (typeof d.id === 'number') {
+          await db.insert(developers).values({ id: d.id, ...devPayload }).onConflictDoUpdate({
+            target: developers.id,
+            set: devPayload,
+          })
+        } else {
+          await db.insert(developers).values(devPayload)
+        }
         restoredCount++
       }
     }
@@ -837,23 +909,99 @@ router.get('/team', async (_req, res) => {
 })
 
 router.post('/team', async (req, res): Promise<void> => {
-  const { name, role, dept, instagramUrl, linkedinUrl, tier, image } = req.body
+  const { name, role, dept, instagramUrl, linkedinUrl, tier, year, image } = req.body
   if (!name || !role || !dept) { res.status(400).json({ error: 'name, role, dept are required' }); return }
   const [member] = await db.insert(teamMembers).values({
-    id: `tm${Date.now()}`, name, role, dept, instagramUrl: instagramUrl ?? null, linkedinUrl: linkedinUrl ?? null, tier: tier ?? 'Core', image: image ?? null
+    id: `tm${Date.now()}`,
+    name,
+    role,
+    dept,
+    instagramUrl: instagramUrl ?? null,
+    linkedinUrl: linkedinUrl ?? null,
+    tier: tier ?? 'Core',
+    year: typeof year === 'string' && year.trim() ? year.trim() : '2025-26',
+    image: image ?? null,
   }).returning()
+  await invalidateAppCaches()
   res.status(201).json(member)
 })
 
 router.patch('/team/:id', async (req, res): Promise<void> => {
-  const [updated] = await db.update(teamMembers).set(req.body).where(eq(teamMembers.id, req.params.id)).returning()
+  const fields = { ...req.body }
+  if (typeof fields.year === 'string') {
+    fields.year = fields.year.trim() || '2025-26'
+  }
+  const [updated] = await db.update(teamMembers).set(fields).where(eq(teamMembers.id, req.params.id)).returning()
   if (!updated) { res.status(404).json({ error: 'Team member not found' }); return }
+  await invalidateAppCaches()
   res.json(updated)
 })
 
 router.delete('/team/:id', async (req, res): Promise<void> => {
   const [deleted] = await db.delete(teamMembers).where(eq(teamMembers.id, req.params.id)).returning()
   if (!deleted) { res.status(404).json({ error: 'Team member not found' }); return }
+  await invalidateAppCaches()
+  res.json({ message: 'Deleted' })
+})
+
+// ── Developers CRUD ────────────────────────────────────────────────────────
+router.get('/developers', async (_req, res) => {
+  try {
+    res.json(await db.select().from(developers))
+  } catch (err) {
+    console.warn('Admin developers fetch error:', (err as Error)?.message)
+    res.json([])
+  }
+})
+
+router.post('/developers', async (req, res): Promise<void> => {
+  const { name, role, year, bio, highlights, githubUrl, linkedinUrl, instagramUrl, image, isFounder } = req.body
+  if (!name || !role) { res.status(400).json({ error: 'name and role are required' }); return }
+  const parsedHighlights = toLineArray(highlights)
+  const [dev] = await db.insert(developers).values({
+    name: String(name).trim(),
+    role: String(role).trim(),
+    year: typeof year === 'string' && year.trim() ? year.trim() : '2025-26',
+    bio: typeof bio === 'string' ? bio.trim() : '',
+    highlights: parsedHighlights,
+    githubUrl: githubUrl ? String(githubUrl).trim() : null,
+    linkedinUrl: linkedinUrl ? String(linkedinUrl).trim() : null,
+    instagramUrl: instagramUrl ? String(instagramUrl).trim() : null,
+    image: image ? String(image).trim() : null,
+    isFounder: Boolean(isFounder),
+  }).returning()
+  await invalidateAppCaches()
+  res.status(201).json(dev)
+})
+
+router.patch('/developers/:id', async (req, res): Promise<void> => {
+  const devId = Number(req.params.id)
+  if (!Number.isFinite(devId)) { res.status(400).json({ error: 'Invalid developer ID' }); return }
+  const { name, role, year, bio, highlights, githubUrl, linkedinUrl, instagramUrl, image, isFounder } = req.body
+  const fields: Partial<typeof developers.$inferInsert> = {}
+  if (typeof name === 'string') fields.name = name.trim()
+  if (typeof role === 'string') fields.role = role.trim()
+  if (typeof year === 'string') fields.year = year.trim() || '2025-26'
+  if (typeof bio === 'string') fields.bio = bio.trim()
+  if (highlights !== undefined) fields.highlights = toLineArray(highlights)
+  if (githubUrl !== undefined) fields.githubUrl = githubUrl ? String(githubUrl).trim() : null
+  if (linkedinUrl !== undefined) fields.linkedinUrl = linkedinUrl ? String(linkedinUrl).trim() : null
+  if (instagramUrl !== undefined) fields.instagramUrl = instagramUrl ? String(instagramUrl).trim() : null
+  if (image !== undefined) fields.image = image ? String(image).trim() : null
+  if (typeof isFounder === 'boolean') fields.isFounder = isFounder
+
+  const [updated] = await db.update(developers).set(fields).where(eq(developers.id, devId)).returning()
+  if (!updated) { res.status(404).json({ error: 'Developer not found' }); return }
+  await invalidateAppCaches()
+  res.json(updated)
+})
+
+router.delete('/developers/:id', async (req, res): Promise<void> => {
+  const devId = Number(req.params.id)
+  if (!Number.isFinite(devId)) { res.status(400).json({ error: 'Invalid developer ID' }); return }
+  const [deleted] = await db.delete(developers).where(eq(developers.id, devId)).returning()
+  if (!deleted) { res.status(404).json({ error: 'Developer not found' }); return }
+  await invalidateAppCaches()
   res.json({ message: 'Deleted' })
 })
 
@@ -1172,7 +1320,8 @@ router.post('/projects', async (req, res): Promise<void> => {
       const match = githubUrl.match(/github\.com\/([^/]+)\/([^/]+)/)
       if (match) {
         const ghRes = await fetch(`https://api.github.com/repos/${match[1]}/${match[2]}`, {
-          headers: { 'User-Agent': 'code-dynamos-app' }
+          headers: { 'User-Agent': 'code-dynamos-app' },
+          signal: AbortSignal.timeout(2000),
         })
         if (ghRes.ok) {
           const ghData = await ghRes.json() as { stargazers_count: number; forks_count: number }
@@ -1201,7 +1350,8 @@ router.patch('/projects/:id', async (req, res): Promise<void> => {
       const match = body.githubUrl.match(/github\.com\/([^/]+)\/([^/]+)/)
       if (match) {
         const ghRes = await fetch(`https://api.github.com/repos/${match[1]}/${match[2]}`, {
-          headers: { 'User-Agent': 'code-dynamos-app' }
+          headers: { 'User-Agent': 'code-dynamos-app' },
+          signal: AbortSignal.timeout(2000),
         })
         if (ghRes.ok) {
           const ghData = await ghRes.json() as { stargazers_count: number; forks_count: number }

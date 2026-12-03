@@ -164,10 +164,26 @@ router.get('/:id', optionalAuth, async (req, res): Promise<void> => {
   }
 
   // Fetch winners if Closed
-  let winners: Array<{ id: string; name: string; position: number | null; awardXp: number }> = []
+  let winners: Array<{
+    id: string; name: string; position: number | null; awardXp: number;
+    avatar?: string | null; githubUrl?: string | null; linkedinUrl?: string | null;
+    leetcodeProfile?: string | null; department?: string | null; year?: string | null;
+    track?: string | null; xp?: number;
+  }> = []
   if (challenge.status === 'Closed') {
     winners = await db.select({
-      id: users.id, name: users.name, position: userActiveChallenges.position, awardXp: userActiveChallenges.awardXp
+      id: users.id,
+      name: users.name,
+      avatar: users.avatar,
+      githubUrl: users.githubUrl,
+      linkedinUrl: users.linkedinUrl,
+      leetcodeProfile: users.leetcodeProfile,
+      department: users.department,
+      year: users.year,
+      track: users.track,
+      xp: users.xp,
+      position: userActiveChallenges.position,
+      awardXp: userActiveChallenges.awardXp,
     }).from(userActiveChallenges)
       .innerJoin(users, eq(userActiveChallenges.userId, users.id))
       .where(and(eq(userActiveChallenges.challengeId, challenge.id), sql`${userActiveChallenges.position} IS NOT NULL`))

@@ -1,4 +1,4 @@
-import { pgTable, text, integer, timestamp, boolean } from 'drizzle-orm/pg-core'
+import { pgTable, serial, text, integer, timestamp, boolean } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
@@ -14,6 +14,8 @@ export const users = pgTable('users', {
   year: text('year'),
   semester: text('semester'),
   githubUrl: text('github_url'),
+  linkedinUrl: text('linkedin_url'),
+  avatar: text('avatar'),
   // Map to existing production columns to avoid destructive migration
   leetcodeProfile: text('leetcode_url'),
   leetcodeSolved: integer('leetcode_solved').notNull().default(0),
@@ -39,7 +41,22 @@ export const teamMembers = pgTable('team_members', {
   instagramUrl: text('instagram_url'),
   linkedinUrl: text('linkedin_url'),
   tier: text('category').notNull().default('Core'),
+  year: text('year').notNull().default('2025-26'),
   image: text('image'),
+})
+
+export const developers = pgTable('developers', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  role: text('role').notNull(),
+  year: text('year').notNull().default('2025-26'),
+  bio: text('bio').notNull().default(''),
+  highlights: text('highlights').array().notNull().default([]),
+  githubUrl: text('github_url'),
+  linkedinUrl: text('linkedin_url'),
+  instagramUrl: text('instagram_url'),
+  image: text('image'),
+  isFounder: boolean('is_founder').notNull().default(false),
 })
 
 export const events = pgTable('events', {

@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import PublicLayout from '../components/layouts/PublicLayout'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
+import WinnerShowcase, { type WinnerItem } from '../components/ui/WinnerShowcase'
 
 interface ChallengeDetail {
   id: string; title: string; difficulty: string; xp: number
@@ -14,7 +15,7 @@ interface ChallengeDetail {
   status: string
   externalUrl?: string
   image?: string | null
-  winners?: Array<{ id: string; name: string; position: number; awardXp: number }>
+  winners?: WinnerItem[]
 }
 
 const ensureAbsoluteUrl = (url?: string | null) => {
@@ -185,25 +186,12 @@ const ChallengeDetailPage = () => {
             </div>
 
             {challenge.winners && challenge.winners.length > 0 && (
-              <div className="bg-primary/5 border border-primary/20 p-8 relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-4 opacity-10">
-                  <span className="material-symbols-outlined text-6xl text-primary">workspace_premium</span>
-                </div>
-                <h2 className="text-[10px] font-mono uppercase tracking-[0.4em] text-primary mb-6">Sprint Finalists / Winners</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {challenge.winners.map((w) => (
-                    <div key={w.id} className="flex items-center gap-4 bg-black/40 p-4 border border-white/5 group hover:border-primary/40 transition-all">
-                      <div className="w-10 h-10 bg-primary text-on-primary rounded-full flex items-center justify-center font-black shadow-lg shadow-primary/20">
-                        {w.position}
-                      </div>
-                      <div className="flex-1">
-                        <div className="text-sm font-black text-white group-hover:text-primary transition-colors">{w.name}</div>
-                        <div className="text-[9px] font-mono text-on-surface-variant uppercase">Claimed +{w.awardXp} XP</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <WinnerShowcase
+                title="Sprint Finalists / Winners"
+                subPrefix="Claimed"
+                icon="workspace_premium"
+                winners={challenge.winners}
+              />
             )}
 
             <div>

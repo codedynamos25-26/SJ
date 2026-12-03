@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { ExternalLink, Search, Trophy, X } from 'lucide-react'
 import PublicLayout from '../components/layouts/PublicLayout'
 import WinnerPodiumScene from '../components/leaderboard/WinnerPodiumScene'
@@ -10,6 +10,7 @@ interface LeaderEntry {
   id: string
   name: string
   email?: string
+  avatar?: string
   xp: number
   rank: number
   track: string
@@ -23,6 +24,7 @@ interface LeaderEntry {
   leetcodeRating?: number
   leetcodeProfile?: string
   githubUrl?: string
+  linkedinUrl?: string
 }
 
 const BADGE_STYLE: Record<string, { text: string; bg: string; border: string }> = {
@@ -124,9 +126,18 @@ const LeaderboardPage = () => {
                 />
                 PERFORMANCE OF DYNAMITES
               </div>
-              <h1 className="text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight mb-3 font-['Montserrat'] text-[#F4F1EA]">
-                {view === 'club' ? 'Elite Ranks' : 'LeetCode'}
-              </h1>
+              <AnimatePresence mode="wait">
+                <motion.h1
+                  key={view}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22, ease: 'easeOut' }}
+                  className="text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight mb-3 font-['Montserrat'] text-[#F4F1EA]"
+                >
+                  {view === 'club' ? 'Elite Ranks' : 'LeetCode'}
+                </motion.h1>
+              </AnimatePresence>
               <div
                 className={`h-1 w-28 bg-gradient-to-r transition-all duration-500 ${
                   view === 'club' ? 'from-[#fbbf24] via-[#dc2626]' : 'from-[#ef4444] via-[#fbbf24]'
@@ -134,31 +145,39 @@ const LeaderboardPage = () => {
               />
             </div>
 
-            {/* View Toggles */}
+            {/* View Toggles with Smooth Spring Indicator */}
             <div className="flex items-center gap-3 self-start md:self-auto">
-              <div className="flex p-1 bg-white/5 rounded-full border border-white/15 backdrop-blur-xl">
-                <button
-                  type="button"
-                  onClick={() => setView('club')}
-                  className={`px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
-                    view === 'club'
-                      ? 'bg-[#fbbf24] text-[#07090d] shadow-[0_0_20px_rgba(251,191,36,0.35)]'
-                      : 'text-white/55 hover:text-white'
-                  }`}
-                >
-                  Club XP
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setView('leetcode')}
-                  className={`px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
-                    view === 'leetcode'
-                      ? 'bg-[#dc2626] text-white shadow-[0_0_20px_rgba(220,38,38,0.35)]'
-                      : 'text-white/55 hover:text-white'
-                  }`}
-                >
-                  LeetCode
-                </button>
+              <div className="relative flex p-1 bg-white/5 rounded-full border border-white/15 backdrop-blur-xl">
+                {(['club', 'leetcode'] as const).map((tabKey) => {
+                  const active = view === tabKey
+                  return (
+                    <button
+                      key={tabKey}
+                      type="button"
+                      onClick={() => setView(tabKey)}
+                      className={`relative px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-colors duration-200 z-10 ${
+                        active
+                          ? tabKey === 'club'
+                            ? 'text-[#07090d]'
+                            : 'text-white'
+                          : 'text-white/55 hover:text-white'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="leaderboard-view-pill"
+                          transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                          className={`absolute inset-0 rounded-full -z-10 ${
+                            tabKey === 'club'
+                              ? 'bg-[#fbbf24] shadow-[0_0_20px_rgba(251,191,36,0.35)]'
+                              : 'bg-[#dc2626] shadow-[0_0_20px_rgba(220,38,38,0.35)]'
+                          }`}
+                        />
+                      )}
+                      {tabKey === 'club' ? 'Club XP' : 'LeetCode'}
+                    </button>
+                  )
+                })}
               </div>
             </div>
           </div>
@@ -178,14 +197,24 @@ const LeaderboardPage = () => {
               No ranked winners available yet.
             </div>
           ) : (
-            <WinnerPodiumScene
-              winners={top3}
-              view={view}
-              onSelectWinner={(w) => {
-                const match = rankedAll.find((e) => e.id === w.id)
-                if (match) setSelectedStudent(match)
-              }}
-            />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={view}
+                initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -12, scale: 0.985 }}
+                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <WinnerPodiumScene
+                  winners={top3}
+                  view={view}
+                  onSelectWinner={(w) => {
+                    const match = rankedAll.find((e) => e.id === w.id)
+                    if (match) setSelectedStudent(match)
+                  }}
+                />
+              </motion.div>
+            </AnimatePresence>
           )}
         </div>
 
@@ -312,24 +341,64 @@ const LeaderboardPage = () => {
                           </td>
                           <td className="px-6 md:px-8 py-5">
                             <div className="flex items-center gap-4">
-                              <div
-                                className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs border ${
-                                  e.dynamicPos <= 3
-                                    ? view === 'club'
-                                      ? 'border-[#fbbf24]/50 bg-[#fbbf24]/10 text-[#fbbf24]'
-                                      : 'border-[#ef4444]/50 bg-[#ef4444]/10 text-[#ef4444]'
-                                    : 'border-white/10 text-white/45'
-                                }`}
-                              >
-                                {e.name
-                                  .split(' ')
-                                  .map((n) => n[0])
-                                  .join('')
-                                  .slice(0, 2)}
-                              </div>
+                              {e.avatar ? (
+                                <img
+                                  src={e.avatar}
+                                  alt={e.name}
+                                  className={`w-10 h-10 rounded-full object-cover border ${
+                                    e.dynamicPos <= 3
+                                      ? view === 'club'
+                                        ? 'border-[#fbbf24]/70'
+                                        : 'border-[#ef4444]/70'
+                                      : 'border-white/20'
+                                  }`}
+                                />
+                              ) : (
+                                <div
+                                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs border ${
+                                    e.dynamicPos <= 3
+                                      ? view === 'club'
+                                        ? 'border-[#fbbf24]/50 bg-[#fbbf24]/10 text-[#fbbf24]'
+                                        : 'border-[#ef4444]/50 bg-[#ef4444]/10 text-[#ef4444]'
+                                      : 'border-white/10 text-white/45'
+                                  }`}
+                                >
+                                  {e.name
+                                    .split(' ')
+                                    .map((n) => n[0])
+                                    .join('')
+                                    .slice(0, 2)}
+                                </div>
+                              )}
                               <div>
-                                <div className="font-bold text-white group-hover:text-[#fbbf24] transition-colors">
-                                  {e.name}
+                                <div className="flex items-center gap-2">
+                                  <span className="font-bold text-white group-hover:text-[#fbbf24] transition-colors">
+                                    {e.name}
+                                  </span>
+                                  {e.githubUrl && (
+                                    <a
+                                      href={e.githubUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      onClick={(ev) => ev.stopPropagation()}
+                                      className="text-[9px] font-mono px-1.5 py-0.5 rounded border border-white/15 bg-white/5 text-white/70 hover:text-white hover:border-white/40 transition-colors"
+                                      title="GitHub"
+                                    >
+                                      GH
+                                    </a>
+                                  )}
+                                  {e.linkedinUrl && (
+                                    <a
+                                      href={e.linkedinUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      onClick={(ev) => ev.stopPropagation()}
+                                      className="text-[9px] font-mono px-1.5 py-0.5 rounded border border-[#0a66c2]/40 bg-[#0a66c2]/15 text-sky-300 hover:bg-[#0a66c2] hover:text-white transition-colors"
+                                      title="LinkedIn"
+                                    >
+                                      IN
+                                    </a>
+                                  )}
                                 </div>
                                 <div className="text-[10px] font-mono text-white/40">
                                   {e.track}
@@ -421,19 +490,29 @@ const LeaderboardPage = () => {
             </button>
 
             <div className="flex flex-col items-center mb-6">
-              <div
-                className={`w-24 h-24 rounded-full flex items-center justify-center font-black text-3xl border-2 mb-4 ${
-                  view === 'club'
-                    ? 'border-[#fbbf24]/60 bg-[#fbbf24]/10 text-[#fbbf24]'
-                    : 'border-[#ef4444]/60 bg-[#ef4444]/10 text-[#ef4444]'
-                }`}
-              >
-                {selectedStudent.name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .join('')
-                  .slice(0, 2)}
-              </div>
+              {selectedStudent.avatar ? (
+                <img
+                  src={selectedStudent.avatar}
+                  alt={selectedStudent.name}
+                  className={`w-24 h-24 rounded-full object-cover border-2 mb-4 ${
+                    view === 'club' ? 'border-[#fbbf24]/70' : 'border-[#ef4444]/70'
+                  }`}
+                />
+              ) : (
+                <div
+                  className={`w-24 h-24 rounded-full flex items-center justify-center font-black text-3xl border-2 mb-4 ${
+                    view === 'club'
+                      ? 'border-[#fbbf24]/60 bg-[#fbbf24]/10 text-[#fbbf24]'
+                      : 'border-[#ef4444]/60 bg-[#ef4444]/10 text-[#ef4444]'
+                  }`}
+                >
+                  {selectedStudent.name
+                    .split(' ')
+                    .map((n) => n[0])
+                    .join('')
+                    .slice(0, 2)}
+                </div>
+              )}
               <h2 className="text-2xl font-black text-white text-center font-['Montserrat']">
                 {selectedStudent.name}
               </h2>
@@ -483,6 +562,20 @@ const LeaderboardPage = () => {
                     target="_blank"
                     rel="noreferrer"
                     className="text-sm text-sky-400 hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>View Profile</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+              {selectedStudent.linkedinUrl && (
+                <div className="flex justify-between items-center pb-2 border-b border-white/10">
+                  <span className="text-xs font-mono text-white/45 uppercase">LinkedIn</span>
+                  <a
+                    href={selectedStudent.linkedinUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm text-[#38bdf8] hover:underline inline-flex items-center gap-1"
                   >
                     <span>View Profile</span>
                     <ExternalLink className="w-3.5 h-3.5" />

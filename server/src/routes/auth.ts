@@ -68,7 +68,7 @@ router.post('/login', authRateLimiter, async (req, res): Promise<void> => {
 
     res.cookie('token', token, cookieOptions).json({
       token,
-      user: { id: user.id, email: user.email, name: user.name, role: user.role, xp: user.xp + leetcodeScore, rank: user.rank, usn: user.usn, department: user.department, year: user.year, semester: user.semester, githubUrl: user.githubUrl, leetcodeProfile: user.leetcodeProfile, leetcodeSolved: user.leetcodeSolved, track: user.track },
+      user: { id: user.id, email: user.email, name: user.name, role: user.role, xp: user.xp + leetcodeScore, rank: user.rank, usn: user.usn, department: user.department, year: user.year, semester: user.semester, githubUrl: user.githubUrl, linkedinUrl: user.linkedinUrl, avatar: user.avatar, leetcodeProfile: user.leetcodeProfile, leetcodeSolved: user.leetcodeSolved, track: user.track },
     })
   } catch (err) {
     console.error('Admin login error:', err)
@@ -126,7 +126,7 @@ router.post('/signup', authRateLimiter, async (req, res): Promise<void> => {
 
     res.status(201).cookie('token', token, cookieOptions).json({
       token,
-      user: { id: newUser.id, email: newUser.email, name: newUser.name, role: newUser.role, xp: newUser.xp, rank: newUser.rank, usn: newUser.usn, department: newUser.department, year: newUser.year, semester: newUser.semester, githubUrl: newUser.githubUrl, leetcodeProfile: newUser.leetcodeProfile, leetcodeSolved: newUser.leetcodeSolved, track: newUser.track },
+      user: { id: newUser.id, email: newUser.email, name: newUser.name, role: newUser.role, xp: newUser.xp, rank: newUser.rank, usn: newUser.usn, department: newUser.department, year: newUser.year, semester: newUser.semester, githubUrl: newUser.githubUrl, linkedinUrl: newUser.linkedinUrl, avatar: newUser.avatar, leetcodeProfile: newUser.leetcodeProfile, leetcodeSolved: newUser.leetcodeSolved, track: newUser.track },
     })
   } catch (err) {
     console.error('Signup error:', err)
@@ -145,7 +145,7 @@ router.get('/me', authenticate, async (req, res): Promise<void> => {
 
     const leetcodeScore = Math.floor((user.leetcodeSolved ?? 0) * 0.4 + (user.leetcodeRating ?? 0) * 0.6)
 
-    res.json({ id: user.id, email: user.email, name: user.name, role: user.role, xp: user.xp + leetcodeScore, rank: user.rank, usn: user.usn, department: user.department, year: user.year, semester: user.semester, githubUrl: user.githubUrl, leetcodeProfile: user.leetcodeProfile, leetcodeSolved: user.leetcodeSolved, track: user.track, createdAt: user.createdAt })
+    res.json({ id: user.id, email: user.email, name: user.name, role: user.role, xp: user.xp + leetcodeScore, rank: user.rank, usn: user.usn, department: user.department, year: user.year, semester: user.semester, githubUrl: user.githubUrl, linkedinUrl: user.linkedinUrl, avatar: user.avatar, leetcodeProfile: user.leetcodeProfile, leetcodeSolved: user.leetcodeSolved, track: user.track, createdAt: user.createdAt })
   } catch (err) {
     console.error('Auth me error:', err)
     res.status(503).json({ error: 'Failed to load user profile' })
@@ -309,6 +309,8 @@ router.post('/google', authRateLimiter, async (req, res): Promise<void> => {
           year: user.year, 
           semester: user.semester, 
           githubUrl: user.githubUrl, 
+          linkedinUrl: user.linkedinUrl,
+          avatar: user.avatar,
           leetcodeProfile: user.leetcodeProfile, 
           leetcodeSolved: user.leetcodeSolved, 
           track: user.track 
@@ -350,6 +352,8 @@ router.post('/google', authRateLimiter, async (req, res): Promise<void> => {
         year: newUser.year, 
         semester: newUser.semester, 
         githubUrl: newUser.githubUrl, 
+        linkedinUrl: newUser.linkedinUrl,
+        avatar: newUser.avatar,
         leetcodeProfile: newUser.leetcodeProfile, 
         leetcodeSolved: newUser.leetcodeSolved, 
         track: newUser.track 

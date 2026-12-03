@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowDown, ArrowUpRight, ExternalLink, X } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, Code2, ExternalLink, X } from 'lucide-react'
 import { api } from '../lib/api'
 import PublicLayout from '../components/layouts/PublicLayout'
 import teamBanner from '../assets/team-leadership.jpg'
@@ -12,6 +13,7 @@ interface TeamMember {
   role: string
   dept: string
   tier: string
+  year?: string
   image?: string
   instagramUrl?: string
   linkedinUrl?: string
@@ -24,6 +26,7 @@ const FALLBACK_TEAM: TeamMember[] = [
     role: 'Faculty Coordinator',
     dept: 'CSE Department • CMRU',
     tier: 'Faculty',
+    year: '2025-26',
     image: '/demo/member_1.webp',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
   },
@@ -33,6 +36,7 @@ const FALLBACK_TEAM: TeamMember[] = [
     role: 'Club Mentors & Coordinator',
     dept: 'CSE • Guidance & Operations',
     tier: 'Student Coordinators',
+    year: '2025-26',
     image: '/demo/member_4.webp',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
@@ -43,6 +47,7 @@ const FALLBACK_TEAM: TeamMember[] = [
     role: 'Co-Founder & Lead',
     dept: 'CSE • 2025 Batch',
     tier: 'Core',
+    year: '2025-26',
     image: '/demo/member_2.webp',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
@@ -53,6 +58,7 @@ const FALLBACK_TEAM: TeamMember[] = [
     role: 'Co-Founder & Systems',
     dept: 'CSE • 2025 Batch',
     tier: 'Core',
+    year: '2025-26',
     image: '/demo/member_3.webp',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
@@ -63,6 +69,7 @@ const FALLBACK_TEAM: TeamMember[] = [
     role: 'Technical Core Lead',
     dept: 'CSE • Algorithms',
     tier: 'Technical',
+    year: '2025-26',
     image: '/demo/member_5.webp',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
   },
@@ -72,6 +79,7 @@ const FALLBACK_TEAM: TeamMember[] = [
     role: 'Engineering Core Lead',
     dept: 'CSE • Full-Stack',
     tier: 'Technical',
+    year: '2025-26',
     image: '/demo/member_6.webp',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
   },
@@ -81,6 +89,7 @@ const FALLBACK_TEAM: TeamMember[] = [
     role: 'Community & Marketing Lead',
     dept: 'Marketing & Growth',
     tier: 'Marketing',
+    year: '2025-26',
     image: '/demo/member_7.webp',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
   },
@@ -90,6 +99,7 @@ const FALLBACK_TEAM: TeamMember[] = [
     role: 'Creative Core Lead',
     dept: 'Design Studio',
     tier: 'Creative',
+    year: '2025-26',
     image: '/demo/member_8.webp',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
   },
@@ -247,6 +257,7 @@ function MinimalHudProfileCard({
 const TeamPage = () => {
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null)
   const [activeCategory, setActiveCategory] = useState<string>('All')
+  const [selectedYear, setSelectedYear] = useState<string>('LATEST')
   const [lightbox, setLightbox] = useState<{ img: string; label: string; tag: string; year: string } | null>(null)
 
   const bannerRef = useRef<HTMLElement | null>(null)
@@ -267,10 +278,27 @@ const TeamPage = () => {
         .catch(() => []),
   })
 
-  const team = (liveTeam.length > 0 ? liveTeam : FALLBACK_TEAM).map((m) => ({
+  const allTeam = (liveTeam.length > 0 ? liveTeam : FALLBACK_TEAM).map((m) => ({
     ...m,
+    year: m.year || '2025-26',
     normalizedTier: normalizeTier(m.tier),
   }))
+
+  const availableYears = useMemo(() => {
+    const parseStart = (yr: string) => {
+      const match = yr.match(/\d{4}/)
+      return match ? parseInt(match[0], 10) : 0
+    }
+    return Array.from(new Set(allTeam.map((m) => m.year))).sort((a, b) => parseStart(b) - parseStart(a))
+  }, [allTeam])
+
+  const effectiveYear =
+    selectedYear === 'LATEST' ? (availableYears[0] || '2025-26') : selectedYear
+
+  const team = useMemo(() => {
+    if (effectiveYear === 'ALL') return allTeam
+    return allTeam.filter((m) => m.year === effectiveYear)
+  }, [allTeam, effectiveYear])
 
   // Preserve full ordered team categories (All, Faculty, Student Coordinators, Core, Technical, Marketing, Creative, Operator)
   const BASE_CATEGORIES = [
@@ -429,14 +457,53 @@ const TeamPage = () => {
       ══════════════════════════════════════════════════════════════════ */}
       <section ref={profilesRef} className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 md:px-10 bg-[#07090d]">
         <div className="max-w-[1440px] mx-auto">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.34em] text-[#ef4444] mb-2">
-                CMR UNIVERSITY • CODE DYNAMOS
+          <div className="flex flex-col gap-6 mb-14">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div>
+                <div className="font-mono text-[10px] uppercase tracking-[0.34em] text-[#ef4444] mb-2">
+                  CMR UNIVERSITY • CODE DYNAMOS
+                </div>
+                <h2 className="font-['Outfit'] font-black uppercase text-3xl sm:text-4xl text-[#F4F1EA]">
+                  Our Lead Dynamites
+                </h2>
               </div>
-              <h2 className="font-['Outfit'] font-black uppercase text-3xl sm:text-4xl text-[#F4F1EA]">
-                Our Lead Dynamites
-              </h2>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {availableYears.map((yr) => (
+                  <button
+                    key={yr}
+                    type="button"
+                    onClick={() => setSelectedYear(yr)}
+                    className={`px-3.5 py-1.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition-all ${
+                      effectiveYear === yr
+                        ? 'bg-[#fbbf24] text-[#07090d] shadow-[0_0_18px_rgba(251,191,36,0.35)]'
+                        : 'border border-white/15 bg-white/[0.03] text-white/65 hover:border-[#fbbf24]/60 hover:text-white'
+                    }`}
+                  >
+                    {yr}
+                  </button>
+                ))}
+                {availableYears.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedYear('ALL')}
+                    className={`px-3.5 py-1.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition-all ${
+                      effectiveYear === 'ALL'
+                        ? 'bg-[#fbbf24] text-[#07090d] shadow-[0_0_18px_rgba(251,191,36,0.35)]'
+                        : 'border border-white/15 bg-white/[0.03] text-white/65 hover:border-[#fbbf24]/60 hover:text-white'
+                    }`}
+                  >
+                    All Years
+                  </button>
+                )}
+                <Link
+                  to="/developers"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#ef4444]/45 bg-[#ef4444]/10 text-[#F4F1EA] hover:bg-[#ef4444] font-mono text-[10px] font-bold uppercase tracking-[0.16em] transition-all"
+                >
+                  <Code2 className="w-3.5 h-3.5" />
+                  <span>Developers</span>
+                </Link>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -465,7 +532,7 @@ const TeamPage = () => {
 
           <AnimatePresence mode="wait">
             <motion.div
-              key={activeCategory}
+              key={`${effectiveYear}-${activeCategory}`}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}

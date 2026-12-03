@@ -265,7 +265,7 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
 
               <div className="flex flex-wrap gap-3">
                 <Link
-                  to="/team"
+                  to="/developers"
                   className="px-5 py-2.5 rounded-full border border-[#fbbf24]/40 bg-[#fbbf24]/10 hover:bg-[#fbbf24] hover:text-[#07090d] text-xs font-bold text-[#F4F1EA] transition-all"
                 >
                   Meet Our Developers
