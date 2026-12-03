@@ -534,12 +534,6 @@ const DevelopersPage = () => {
                   </div>
                 </div>
 
-                {selectedDev.bio && (
-                  <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
-                    {selectedDev.bio}
-                  </p>
-                )}
-
                 {(selectedDev.githubUrl || selectedDev.linkedinUrl || selectedDev.instagramUrl) && (
                   <div>
                     <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/45 mb-2.5">
