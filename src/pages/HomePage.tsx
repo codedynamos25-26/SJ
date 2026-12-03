@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import { api } from '../lib/api'
+import { sortNewestFirst } from '../lib/sortByDate'
 import PublicLayout from '../components/layouts/PublicLayout'
 import { useAuth } from '../context/AuthContext'
 import ScrollDuelArena from '../components/home/ScrollDuelArena'
@@ -99,7 +100,7 @@ const HomePage = () => {
         })),
   })
 
-  const { data: challenges = DEMO_SPRINTS, isLoading: isChallengesLoading } = useQuery<Challenge[]>({
+  const { data: rawChallenges = DEMO_SPRINTS, isLoading: isChallengesLoading } = useQuery<Challenge[]>({
     queryKey: ['challenges'],
     retry: false,
     queryFn: () =>
@@ -108,6 +109,7 @@ const HomePage = () => {
         .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_SPRINTS))
         .catch(() => DEMO_SPRINTS),
   })
+  const challenges = sortNewestFirst(rawChallenges)
 
   const scrollToSprints = () => {
     sprintsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })

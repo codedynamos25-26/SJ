@@ -192,6 +192,8 @@ const server = app.listen(PORT, async () => {
         ALTER TABLE "challenges" ADD COLUMN IF NOT EXISTS "enrollment_xp" integer DEFAULT 0;
         ALTER TABLE "challenges" ADD COLUMN IF NOT EXISTS "participants" integer DEFAULT 0;
         ALTER TABLE "gallery" ADD COLUMN IF NOT EXISTS "drive_url" text;
+        ALTER TABLE "gallery" ADD COLUMN IF NOT EXISTS "event_title" text;
+        ALTER TABLE "gallery" ADD COLUMN IF NOT EXISTS "date" text;
 
         -- High Performance B-Tree Indexes for Instant Lookups
         CREATE INDEX IF NOT EXISTS "idx_users_xp" ON "users" ("xp" DESC);

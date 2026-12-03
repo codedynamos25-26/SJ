@@ -3,6 +3,7 @@ import { eq, and, sql } from 'drizzle-orm'
 import { db, events, userEnrolledEvents, users } from '../db'
 import { authenticate, optionalAuth } from '../middleware/auth'
 import { cacheDel } from '../lib/cache'
+import { sortNewestFirst } from '../lib/sortByDate'
 
 const router = Router()
 
@@ -20,8 +21,7 @@ const checkExpiration = (e: any) => {
 router.get('/', optionalAuth, async (req, res) => {
   try {
     const allEvents = await db.select().from(events)
-    const processed = allEvents.map(checkExpiration)
-    processed.sort((a, b) => b.id.localeCompare(a.id))
+    const processed = sortNewestFirst(allEvents.map(checkExpiration), (e) => e.date)
     
     if (req.user) {
       const enrolledIds = await db

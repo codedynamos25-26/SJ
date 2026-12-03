@@ -6,6 +6,7 @@ import AnimatedDropdown from '../components/ui/AnimatedDropdown'
 import EventEvolutionTimeline from '../components/events/EventEvolutionTimeline'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
+import { getCategoryColor, sortNewestFirst } from '../lib/sortByDate'
 
 const FILTERS = ['All', 'Workshop', 'Hackathon', 'Meetup', 'Competition'] as const
 type Filter = typeof FILTERS[number]
@@ -28,8 +29,8 @@ interface Event {
 const typeColor: Record<string, string> = {
   Workshop: 'bg-[#fbbf24] text-[#07090d]',
   Hackathon: 'bg-[#dc2626] text-white',
-  Meetup: 'bg-[#F4F1EA] text-[#07090d]',
-  Competition: 'bg-[#ef4444] text-white',
+  Meetup: 'bg-[#10b981] text-[#07090d]',
+  Competition: 'bg-[#0ea5e9] text-[#07090d]',
 }
 
 const accentClass: Record<string, string> = {
@@ -130,11 +131,13 @@ const EventsPage = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
-  const { data: events = [], isLoading } = useQuery({
+  const { data: rawEvents = [], isLoading } = useQuery({
     queryKey: ['events'],
     retry: false,
     queryFn: fetchEvents,
   })
+
+  const events = sortNewestFirst(rawEvents, (e) => e.date)
 
   const rsvpMutation = useMutation({
     mutationFn: (eventId: string) => api.post(`/events/${eventId}/rsvp`),
@@ -280,6 +283,8 @@ function EventCard({ ev, user, handleRsvp, rsvpMutation, onFullscreen }: { ev: E
   const isPending = rsvpMutation.isPending && rsvpMutation.variables === ev.id
   const accentText = accentClass[ev.accent] ?? 'text-primary'
 
+  const catColor = getCategoryColor(ev.type)
+
   return (
     <div className={`rounded-2xl bg-[#0c0f17] border border-white/10 hover:border-[#ef4444]/60 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.65)] group flex flex-col relative min-h-[450px] transition-all duration-500 ${isFinished ? 'opacity-85 hover:opacity-100' : ''}`}>
       {/* Header Area */}
@@ -319,8 +324,10 @@ function EventCard({ ev, user, handleRsvp, rsvpMutation, onFullscreen }: { ev: E
       </div>
 
       <div className="p-8 flex flex-col flex-1 border-t border-white/5">
-        <div className={`text-[10px] font-mono font-bold tracking-[0.3em] mb-3 ${accentText}`}>
-          {ev.date} · {ev.location} {ev.platform && `· ${ev.platform.toUpperCase()}`}
+        <div className="text-[10px] font-mono font-bold tracking-[0.26em] mb-3 flex flex-wrap items-center gap-1.5">
+          <span className={catColor.textDarkBg}>{ev.type.toUpperCase()}</span>
+          <span className="text-white/35">·</span>
+          <span className={accentText}>{ev.date} · {ev.location} {ev.platform && `· ${ev.platform.toUpperCase()}`}</span>
         </div>
         <Link to={`/events/${ev.id}`} className="after:absolute after:inset-0">
           <h3 className="text-xl font-black uppercase mb-3 leading-tight group-hover:text-primary transition-colors">

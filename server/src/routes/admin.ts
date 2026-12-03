@@ -4,6 +4,7 @@ import { db, users, events, challenges, projects, gallery, announcements, teamMe
 import { authenticate, adminOnly } from '../middleware/auth'
 import { cacheDel } from '../lib/cache'
 import { createAutoBackup, getLatestSnapshot } from '../lib/autoBackup'
+import { sortNewestFirst } from '../lib/sortByDate'
 import type { Event, Challenge, Project, GalleryPhoto } from '../types'
 
 const invalidateAppCaches = async () => {
@@ -423,6 +424,8 @@ router.post('/restore', async (req, res) => {
             span: g.span,
             img: g.img,
             driveUrl: g.driveUrl,
+            eventTitle: g.eventTitle ?? null,
+            date: g.date ?? null,
           }
         })
         restoredCount++
@@ -665,6 +668,8 @@ router.post('/restore/auto', async (_req, res) => {
             span: g.span,
             img: g.img,
             driveUrl: g.driveUrl,
+            eventTitle: g.eventTitle ?? null,
+            date: g.date ?? null,
           }
         })
         restoredCount++
@@ -800,8 +805,7 @@ router.delete('/members/:id', async (req, res): Promise<void> => {
 
 // ── Announcements CRUD ───────────────────────────────────────────────────────
 router.get('/announcements', async (_req, res) => {
-  const all = await db.select().from(announcements)
-  all.sort((a, b) => b.id.localeCompare(a.id))
+  const all = sortNewestFirst(await db.select().from(announcements), (a) => a.createdAt)
   res.json(all)
 })
 
@@ -854,8 +858,7 @@ router.delete('/team/:id', async (req, res): Promise<void> => {
 // ── Events CRUD ────────────────────────────────────────────────────────────
 router.get('/events', async (_req, res) => {
   const all = await db.select().from(events)
-  const processed = all.map(applyExpirationStatus)
-  processed.sort((a, b) => b.id.localeCompare(a.id))
+  const processed = sortNewestFirst(all.map(applyExpirationStatus), (e) => e.date)
   res.json(processed)
 })
 
@@ -947,8 +950,7 @@ router.get('/challenges', async (_req, res) => {
       endsAt: challenges.endsAt,
       image: challenges.image,
     }).from(challenges)
-    const processed = all.map(applyExpirationStatus)
-    processed.sort((a, b) => b.id.localeCompare(a.id))
+    const processed = sortNewestFirst(all.map(applyExpirationStatus))
     res.json(processed)
   } catch (error) {
     if (!isLegacyChallengeSchemaError(error)) throw error
@@ -967,8 +969,7 @@ router.get('/challenges', async (_req, res) => {
       endsAt: challenges.endsAt,
       image: challenges.image,
     }).from(challenges)
-    const processed = all.map((item) => applyExpirationStatus({ ...item, requirements: [], timeline: [], prizes: [] }))
-    processed.sort((a, b) => b.id.localeCompare(a.id))
+    const processed = sortNewestFirst(all.map((item) => applyExpirationStatus({ ...item, requirements: [], timeline: [], prizes: [] })))
     res.json(processed)
   }
 })
@@ -1070,35 +1071,71 @@ router.delete('/challenges/:id', async (req, res): Promise<void> => {
 // ── Gallery CRUD ───────────────────────────────────────────────────────────
 router.get('/gallery', async (_req, res) => {
   const all = await db.select().from(gallery)
-  all.sort((a, b) => b.id.localeCompare(a.id))
-  res.json(all)
+  res.json(sortNewestFirst(all, (g) => g.date, (g) => g.year))
 })
 
 router.post('/gallery', async (req, res): Promise<void> => {
-  const { tag, year, label, span, img, driveUrl } = req.body as {
-    tag?: string; year?: string; label?: string; span?: string; img?: string; driveUrl?: string
+  const { tag, year, label, span, img, driveUrl, eventTitle, date } = req.body as {
+    tag?: string; year?: string; label?: string; span?: string; img?: string; driveUrl?: string; eventTitle?: string; date?: string
   }
   const imageInput = typeof img === 'string' ? img.trim() : ''
+  const derivedYear = (year || '').trim() || (date?.match(/\b(20\d{2}|19\d{2})\b/)?.[1] ?? String(new Date().getFullYear()))
 
-  if (!tag || !year || !label) {
+  if (!tag || !derivedYear || !label) {
     res.status(400).json({ error: 'tag, year, label are required' }); return
   }
 
-  // Drive link card: needs an img (thumbnail) + driveUrl
-  if (driveUrl) {
-    if (!imageInput) { res.status(400).json({ error: 'img (thumbnail) is required for Drive link cards' }); return }
-    const [photo] = await db.insert(gallery).values({
-      id: `g${Date.now()}`, tag, year, label, span: span ?? '', img: imageInput, driveUrl
-    }).returning()
-    res.status(201).json(photo); return
+  const normalizedDrive = typeof driveUrl === 'string' && driveUrl.trim() ? driveUrl.trim() : null
+  if (!imageInput) {
+    res.status(400).json({ error: normalizedDrive ? 'img (thumbnail) is required for Drive link cards' : 'img is required' })
+    return
   }
 
-  // Regular image upload
-  if (!imageInput) { res.status(400).json({ error: 'img is required' }); return }
   const [photo] = await db.insert(gallery).values({
-    id: `g${Date.now()}`, tag, year, label, span: span ?? '', img: imageInput, driveUrl: null
+    id: `g${Date.now()}`,
+    tag,
+    year: derivedYear,
+    label: label.trim(),
+    span: span ?? '',
+    img: imageInput,
+    driveUrl: normalizedDrive,
+    eventTitle: typeof eventTitle === 'string' && eventTitle.trim() ? eventTitle.trim() : null,
+    date: typeof date === 'string' && date.trim() ? date.trim() : null,
   }).returning()
   res.status(201).json(photo)
+})
+
+router.patch('/gallery/:id', async (req, res): Promise<void> => {
+  const input = req.body as Record<string, unknown>
+  const fields: Record<string, unknown> = {}
+
+  if ('tag' in input && typeof input.tag === 'string') fields.tag = input.tag.trim()
+  if ('label' in input && typeof input.label === 'string') fields.label = input.label.trim()
+  if ('span' in input && typeof input.span === 'string') fields.span = input.span
+  if ('img' in input && typeof input.img === 'string' && input.img.trim()) fields.img = input.img.trim()
+  if ('driveUrl' in input) {
+    fields.driveUrl = typeof input.driveUrl === 'string' && input.driveUrl.trim() ? input.driveUrl.trim() : null
+  }
+  if ('eventTitle' in input) {
+    fields.eventTitle = typeof input.eventTitle === 'string' && input.eventTitle.trim() ? input.eventTitle.trim() : null
+  }
+  if ('date' in input) {
+    fields.date = typeof input.date === 'string' && input.date.trim() ? input.date.trim() : null
+  }
+  if ('year' in input && typeof input.year === 'string' && input.year.trim()) {
+    fields.year = input.year.trim()
+  } else if (typeof fields.date === 'string') {
+    const yr = fields.date.match(/\b(20\d{2}|19\d{2})\b/)?.[1]
+    if (yr) fields.year = yr
+  }
+
+  if (Object.keys(fields).length === 0) {
+    res.status(400).json({ error: 'No valid fields to update' }); return
+  }
+
+  const [updated] = await db.update(gallery).set(fields).where(eq(gallery.id, req.params.id)).returning()
+  if (!updated) { res.status(404).json({ error: 'Photo not found' }); return }
+  res.json(updated)
 })
 
 router.delete('/gallery/:id', async (req, res): Promise<void> => {
@@ -1110,8 +1147,7 @@ router.delete('/gallery/:id', async (req, res): Promise<void> => {
 // ── Projects CRUD ──────────────────────────────────────────────────────────
 router.get('/projects', async (_req, res) => {
   const all = await db.select().from(projects)
-  all.sort((a, b) => b.id.localeCompare(a.id))
-  res.json(all)
+  res.json(sortNewestFirst(all))
 })
 
 router.post('/projects', async (req, res): Promise<void> => {

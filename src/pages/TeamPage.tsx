@@ -32,7 +32,7 @@ const FALLBACK_TEAM: TeamMember[] = [
     name: 'Dr. Rubini P & Sai Niranjanaa D',
     role: 'Club Mentors & Coordinator',
     dept: 'CSE • Guidance & Operations',
-    tier: 'Mentor',
+    tier: 'Student Coordinators',
     image: '/demo/member_4.webp',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
@@ -62,7 +62,7 @@ const FALLBACK_TEAM: TeamMember[] = [
     name: 'Abhishek C K',
     role: 'Technical Core Lead',
     dept: 'CSE • Algorithms',
-    tier: 'Core',
+    tier: 'Technical',
     image: '/demo/member_5.webp',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
   },
@@ -71,16 +71,16 @@ const FALLBACK_TEAM: TeamMember[] = [
     name: 'Sidhant Saswat',
     role: 'Engineering Core Lead',
     dept: 'CSE • Full-Stack',
-    tier: 'Core',
+    tier: 'Technical',
     image: '/demo/member_6.webp',
     linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
   },
   {
     id: 'c5',
     name: 'Kavin',
-    role: 'Community Core Lead',
+    role: 'Community & Marketing Lead',
     dept: 'Marketing & Growth',
-    tier: 'Core',
+    tier: 'Marketing',
     image: '/demo/member_7.webp',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
   },
@@ -89,7 +89,7 @@ const FALLBACK_TEAM: TeamMember[] = [
     name: 'Dikshith',
     role: 'Creative Core Lead',
     dept: 'Design Studio',
-    tier: 'Core',
+    tier: 'Creative',
     image: '/demo/member_8.webp',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
   },
@@ -102,14 +102,21 @@ const ensureAbsoluteUrl = (url?: string) => {
 }
 
 /**
- * Normalize raw tier values (from DB or fallback) strictly into the 3 clean vertical tiers:
- * Faculty | Mentor | Core
+ * Preserve all real club categories (Faculty, Student Coordinators, Core, Technical, Marketing, Creative, Operator)
+ * while cleanly grouping any "Mentor" label under "Student Coordinators".
  */
-function normalizeTier(raw: string): 'Faculty' | 'Mentor' | 'Core' {
-  const lower = (raw || '').toLowerCase()
-  if (lower.includes('faculty')) return 'Faculty'
-  if (lower.includes('mentor') || lower.includes('coordinator')) return 'Mentor'
-  return 'Core'
+function normalizeTier(raw: string): string {
+  const trimmed = (raw || '').trim()
+  if (!trimmed) return 'Core'
+  const lower = trimmed.toLowerCase()
+  if (lower === 'faculty') return 'Faculty'
+  if (lower.includes('mentor') || lower.includes('coordinator')) return 'Student Coordinators'
+  if (lower === 'core') return 'Core'
+  if (lower === 'technical') return 'Technical'
+  if (lower === 'marketing') return 'Marketing'
+  if (lower === 'creative') return 'Creative'
+  if (lower === 'operator') return 'Operator'
+  return trimmed
 }
 
 /**
@@ -265,18 +272,39 @@ const TeamPage = () => {
     normalizedTier: normalizeTier(m.tier),
   }))
 
-  // Strictly Faculty, Mentor, and Core hierarchical vertical tiers
-  const TIER_ORDER: Array<'Faculty' | 'Mentor' | 'Core'> = ['Faculty', 'Mentor', 'Core']
-  const TIER_TITLES: Record<'Faculty' | 'Mentor' | 'Core', string> = {
+  // Preserve full ordered team categories (All, Faculty, Student Coordinators, Core, Technical, Marketing, Creative, Operator)
+  const BASE_CATEGORIES = [
+    'Faculty',
+    'Student Coordinators',
+    'Core',
+    'Technical',
+    'Marketing',
+    'Creative',
+    'Operator',
+  ]
+  const extraCategories = Array.from(
+    new Set(team.map((m) => m.normalizedTier).filter((t) => !BASE_CATEGORIES.includes(t))),
+  )
+  const ALL_CATEGORIES = [...BASE_CATEGORIES, ...extraCategories]
+  const FILTER_BUTTONS = ['All', ...ALL_CATEGORIES]
+
+  const HEADER_TIERS = ['Faculty', 'Student Coordinators', 'Core'] as const
+  const TIER_TITLES: Record<string, string> = {
     Faculty: 'Faculty',
-    Mentor: 'Mentors',
+    'Student Coordinators': 'Mentors',
     Core: 'Core Team',
   }
 
+  // In "All" view, only show Faculty, Mentors, and Core sections (with non-Faculty/non-Mentor wings grouped inside Core Team).
+  // When a specific filter button (e.g. Marketing, Technical, Creative) is clicked, filter to that category WITHOUT rendering that section header.
   const orderedVisibleTiers =
     activeCategory === 'All'
-      ? TIER_ORDER.filter((t) => team.some((m) => m.normalizedTier === t))
-      : TIER_ORDER.filter((t) => t === activeCategory)
+      ? HEADER_TIERS.filter((t) =>
+          t === 'Core'
+            ? team.some((m) => m.normalizedTier !== 'Faculty' && m.normalizedTier !== 'Student Coordinators')
+            : team.some((m) => m.normalizedTier === t),
+        )
+      : [activeCategory]
 
   return (
     <PublicLayout noTopPadding>
@@ -412,7 +440,7 @@ const TeamPage = () => {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {['All', ...TIER_ORDER].map((cat) => (
+              {FILTER_BUTTONS.map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -423,7 +451,7 @@ const TeamPage = () => {
                       : 'border border-white/15 bg-white/[0.03] text-white/65 hover:border-[#ef4444]/60 hover:text-white'
                   }`}
                 >
-                  {cat === 'Mentor' ? 'Mentors' : cat === 'Core' ? 'Core' : cat}
+                  {cat === 'Student Coordinators' ? 'Mentors' : cat}
                 </button>
               ))}
             </div>
@@ -445,30 +473,48 @@ const TeamPage = () => {
               className="space-y-16"
             >
               {orderedVisibleTiers.map((tier) => {
-                const members = team.filter((m) => m.normalizedTier === tier)
+                const members =
+                  activeCategory === 'All' && tier === 'Core'
+                    ? team.filter(
+                        (m) =>
+                          m.normalizedTier !== 'Faculty' &&
+                          m.normalizedTier !== 'Student Coordinators',
+                      )
+                    : team.filter((m) => m.normalizedTier === tier)
+                const showTierHeader =
+                  tier === 'Faculty' || tier === 'Student Coordinators' || tier === 'Core'
+
                 return (
                   <div key={tier} className="text-center">
-                    <div className="inline-flex flex-col items-center mb-8">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#ef4444] mb-1.5">
-                        {members.length} {members.length === 1 ? 'Member' : 'Members'}
-                      </span>
-                      <h3 className="font-['Outfit'] font-black uppercase text-2xl sm:text-3xl text-[#F4F1EA]">
-                        {TIER_TITLES[tier]}
-                      </h3>
-                      <div className="h-[2px] w-16 bg-gradient-to-r from-transparent via-[#fbbf24] to-transparent mt-2.5" />
-                    </div>
+                    {showTierHeader && (
+                      <div className="inline-flex flex-col items-center mb-8">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#ef4444] mb-1.5">
+                          {members.length} {members.length === 1 ? 'Member' : 'Members'}
+                        </span>
+                        <h3 className="font-['Outfit'] font-black uppercase text-2xl sm:text-3xl text-[#F4F1EA]">
+                          {TIER_TITLES[tier] || tier}
+                        </h3>
+                        <div className="h-[2px] w-16 bg-gradient-to-r from-transparent via-[#fbbf24] to-transparent mt-2.5" />
+                      </div>
+                    )}
 
-                    <div className="flex flex-wrap justify-center gap-8">
-                      {members.map((m, idx) => (
-                        <div key={m.id} className="w-full max-w-[300px]">
-                          <MinimalHudProfileCard
-                            m={m}
-                            idx={idx}
-                            onProfileClick={setSelectedMember}
-                          />
-                        </div>
-                      ))}
-                    </div>
+                    {members.length === 0 ? (
+                      <div className="py-10 px-6 rounded-2xl border border-white/10 bg-white/[0.02] max-w-md mx-auto font-mono text-xs text-white/50">
+                        No members assigned to {tier} yet.
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap justify-center gap-8">
+                        {members.map((m, idx) => (
+                          <div key={m.id} className="w-full max-w-[300px]">
+                            <MinimalHudProfileCard
+                              m={m}
+                              idx={idx}
+                              onProfileClick={setSelectedMember}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )
               })}

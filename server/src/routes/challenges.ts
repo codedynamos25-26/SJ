@@ -3,6 +3,7 @@ import { eq, and, sql } from 'drizzle-orm'
 import { db, challenges, userActiveChallenges, users } from '../db'
 import { authenticate, optionalAuth } from '../middleware/auth'
 import { cacheDel } from '../lib/cache'
+import { sortNewestFirst } from '../lib/sortByDate'
 
 const router = Router()
 
@@ -46,8 +47,7 @@ router.get('/', optionalAuth, async (req, res) => {
     .leftJoin(userActiveChallenges, eq(challenges.id, userActiveChallenges.challengeId))
     .groupBy(challenges.id)
 
-    const processed = all.map(checkExpiration)
-    processed.sort((a, b) => b.id.localeCompare(a.id))
+    const processed = sortNewestFirst(all.map(checkExpiration))
     res.json(processed)
   } catch (error) {
     if (!isLegacyChallengeSchemaError(error)) throw error
@@ -74,8 +74,9 @@ router.get('/', optionalAuth, async (req, res) => {
     .leftJoin(userActiveChallenges, eq(challenges.id, userActiveChallenges.challengeId))
     .groupBy(challenges.id)
 
-    const processed = all.map((item) => checkExpiration({ ...item, requirements: [], timeline: [], prizes: [] }))
-    processed.sort((a, b) => b.id.localeCompare(a.id))
+    const processed = sortNewestFirst(
+      all.map((item) => checkExpiration({ ...item, requirements: [], timeline: [], prizes: [] }))
+    )
     res.json(processed)
   }
 })

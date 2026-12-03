@@ -103,6 +103,8 @@ export const gallery = pgTable('gallery', {
   span: text('span').notNull().default(''),
   img: text('img').notNull(),
   driveUrl: text('drive_url'),   // if set, card opens Drive link instead of lightbox
+  eventTitle: text('event_title'),
+  date: text('date'),
 })
 
 // Join tables for many-to-many

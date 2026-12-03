@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import PublicLayout from '../components/layouts/PublicLayout'
 import { api } from '../lib/api'
+import { sortNewestFirst } from '../lib/sortByDate'
 
 const STATUSES = ['All', 'Live', 'Beta', 'Archived'] as const
 type Status = typeof STATUSES[number]
@@ -80,7 +81,7 @@ const DEMO_PROJECTS: Project[] = [
 const ProjectsPage = () => {
   const [filter, setFilter] = useState<Status>('All')
   const [lightbox, setLightbox] = useState<{ img: string; label: string; tag: string; year: string } | null>(null)
-  const { data: projects = [], isLoading } = useQuery<Project[]>({
+  const { data: rawProjects = [], isLoading } = useQuery<Project[]>({
     queryKey: ['projects'],
     retry: false,
     queryFn: () =>
@@ -89,6 +90,7 @@ const ProjectsPage = () => {
         .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_PROJECTS))
         .catch(() => DEMO_PROJECTS),
   })
+  const projects = sortNewestFirst(rawProjects)
   const filtered = filter === 'All' ? projects : projects.filter((p) => p.status === filter)
 
   return (

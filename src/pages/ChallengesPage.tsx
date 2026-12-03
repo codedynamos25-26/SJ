@@ -5,6 +5,7 @@ import PublicLayout from '../components/layouts/PublicLayout'
 import AnimatedDropdown from '../components/ui/AnimatedDropdown'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
+import { sortNewestFirst } from '../lib/sortByDate'
 
 const DIFFICULTIES = ['All', 'Easy', 'Medium', 'Hard', 'Legendary'] as const
 type Difficulty = typeof DIFFICULTIES[number]
@@ -101,11 +102,13 @@ const ChallengesPage = () => {
   const queryClient = useQueryClient()
   const [lightbox, setLightbox] = useState<{ img: string; label: string; tag: string; year: string } | null>(null)
 
-  const { data: challenges = [], isLoading } = useQuery({
+  const { data: rawChallenges = [], isLoading } = useQuery({
     queryKey: ['challenges'],
     retry: false,
     queryFn: fetchChallenges,
   })
+
+  const challenges = sortNewestFirst(rawChallenges, (c) => c.endsAt)
 
   const enrollMutation = useMutation({
     mutationFn: (challengeId: string) => api.post(`/challenges/${challengeId}/enroll`),
@@ -134,26 +137,26 @@ const ChallengesPage = () => {
   })
 
   return (
-    <PublicLayout>
-      {/* Header */}
-      <section className="py-10 md:py-14 px-6 md:px-10 bg-[#07090d] border-b border-white/10 relative overflow-hidden">
+    <PublicLayout noTopPadding>
+      {/* Header: Text div aligned straight at top */}
+      <section className="pt-20 md:pt-7 pb-8 md:pb-10 px-6 md:px-10 bg-[#07090d] border-b border-white/10 relative overflow-hidden">
         <div
           className="absolute inset-0 pointer-events-none opacity-45"
           style={{
             background:
-              'radial-gradient(circle at 25% 20%, rgba(245,158,11,0.14) 0%, transparent 55%)',
+              'radial-gradient(circle at 50% 0%, rgba(245,158,11,0.16) 0%, transparent 60%)',
           }}
         />
-        <div className="max-w-[1440px] mx-auto relative z-10">
-          <div className="text-[10.5px] font-black tracking-[0.42em] text-[#fbbf24] uppercase mb-3 font-['Space_Mono']">
+        <div className="max-w-3xl mx-auto relative z-10 text-center">
+          <div className="text-[10px] font-black tracking-[0.42em] text-[#fbbf24] uppercase mb-1.5 font-['Space_Mono']">
             ACTIVE ALGORITHMIC SPRINTS
           </div>
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black uppercase tracking-tight mb-4 font-['Montserrat'] text-[#F4F1EA]">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-black italic uppercase tracking-tighter mb-3 font-['Orbitron'] text-[#F4F1EA]">
             Challenges
           </h1>
-          <div className="h-1 w-28 bg-gradient-to-r from-[#fbbf24] via-[#dc2626] to-transparent mb-5" />
-          <p className="text-white/65 font-body max-w-xl text-sm md:text-base leading-relaxed">
-            Prove your engineering dominance. Compete in timed logic sprints, duel brackets, and architectural build tasks.
+          <div className="h-0.5 w-28 mx-auto bg-gradient-to-r from-transparent via-[#fbbf24] to-transparent mb-3" />
+          <p className="text-white/65 font-body max-w-xl mx-auto text-xs sm:text-sm md:text-base leading-relaxed">
+            Prove your engineering dominance. Participate in sandbox engineering tasks, speed coding tournaments, and structural design sprints.
           </p>
         </div>
       </section>
@@ -263,25 +266,25 @@ function ChallengeCard({
   const isPending = enrollMutation.isPending && enrollMutation.variables === c.id
 
   return (
-    <div className={`rounded-2xl bg-[#0c0f17] border border-white/10 hover:border-[#ef4444]/60 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.65)] group flex flex-col relative min-h-[450px] border-t-4 ${style.border} transition-all duration-500 ${isClosed ? 'opacity-85 hover:opacity-100' : ''}`}>
+    <div className={`lab-panel technical-border group flex flex-col relative min-h-[450px] border-t-4 ${style.border} shadow-[0_22px_55px_rgba(0,0,0,0.65)] transition-all duration-500 hover:-translate-y-1 ${isClosed ? 'grayscale opacity-80 hover:grayscale-0 hover:opacity-100' : ''}`}>
       {/* Header Area */}
-      <div className="h-52 relative overflow-hidden transition-all duration-500 bg-black/40 border-b border-white/10">
+      <div className="h-48 relative overflow-hidden transition-all duration-500 bg-black/40 border-b border-white/5">
         {c.image ? (
           <div className="w-full h-full relative group/img">
             <img 
               src={c.image} 
               alt={c.title} 
-              className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105" 
+              className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-110" 
             />
             {/* Full Image Button */}
             <button 
               onClick={(e) => { e.stopPropagation(); onFullscreen(); }}
-              className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full flex items-center justify-center transition-all border bg-black/60 text-white/40 border-white/10 hover:border-primary hover:text-primary hover:scale-110"
+              className="absolute top-4 left-4 z-20 w-8 h-8 rounded-full flex items-center justify-center transition-all border bg-black/60 text-white/60 border-white/15 hover:border-primary hover:text-primary hover:scale-110"
               title="View Challenge Photo"
             >
               <span className="material-symbols-outlined text-sm">open_in_full</span>
             </button>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent pointer-events-none" />
           </div>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-[#0a0a0a] p-6 font-mono overflow-hidden">
@@ -289,13 +292,13 @@ function ChallengeCard({
               {style.icon}
             </span>
             <div className="text-[7px] text-white/20 uppercase tracking-[0.4em] space-y-1 w-full text-center opacity-50">
-              <div>CHALLENGE #{c.id.slice(0, 4).toUpperCase()}</div>
-              <div className={style.text}>LEVEL: {c.difficulty.toUpperCase()}</div>
+              <div>CHALLENGE_NODE_{c.id.slice(0, 4).toUpperCase()}</div>
+              <div className={style.text}>DIFF: {c.difficulty.toUpperCase()}</div>
             </div>
           </div>
         )}
 
-        <div className={`absolute top-0 right-0 px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-widest ${style.bg} ${style.bg === 'bg-white' ? 'text-black' : 'text-on-primary'}`}>
+        <div className={`absolute top-0 right-0 px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-widest ${style.bg}`}>
           {c.difficulty}
         </div>
       </div>
@@ -310,10 +313,20 @@ function ChallengeCard({
             {c.title}
           </h3>
         </Link>
-        <p className="text-sm text-on-surface-variant mb-6 line-clamp-3 font-body leading-relaxed">{c.description}</p>
+        <p className="text-sm text-on-surface-variant mb-5 line-clamp-3 font-body leading-relaxed">{c.description}</p>
+
+        {c.tags?.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-5">
+            {c.tags.slice(0, 3).map((tag) => (
+              <span key={tag} className="px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider bg-white/5 border border-white/10 text-white/70">
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* Challenge Specs */}
-        <div className="grid grid-cols-2 gap-4 mb-6 border-y border-white/5 py-4">
+        <div className="grid grid-cols-2 gap-4 mb-6 border-y border-white/5 py-4 mt-auto">
           <div>
             <div className="text-[9px] font-mono text-on-surface-variant uppercase tracking-widest">XP Reward</div>
             <div className={`text-sm font-black font-mono ${style.text}`}>+{c.xp.toLocaleString()}</div>
@@ -335,14 +348,14 @@ function ChallengeCard({
           }`}
         >
           {isPending
-            ? 'ENROLLING...'
+            ? 'PROCESSING...'
             : isClosed
             ? 'SPRINT CLOSED'
             : c.enrolledByMe
             ? 'ENROLLED'
             : user
-            ? 'JOIN CHALLENGE'
-            : 'LOGIN TO JOIN'}
+            ? 'INITIALIZE SPRINT'
+            : 'LOGIN TO INITIALIZE'}
           {!isClosed && !c.enrolledByMe && <span className="w-6 h-[1px] bg-current inline-block" />}
         </button>
       </div>

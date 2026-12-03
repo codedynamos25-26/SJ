@@ -110,6 +110,9 @@ export interface GalleryPhoto {
   label: string
   span: string
   img: string
+  driveUrl?: string | null
+  eventTitle?: string | null
+  date?: string | null
 }
 
 // Extend Express Request to include auth user

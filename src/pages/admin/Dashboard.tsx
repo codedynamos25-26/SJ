@@ -3,13 +3,14 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
+import { getCategoryColor } from '../../lib/sortByDate'
 
 type Tab = 'members' | 'events' | 'challenges' | 'gallery' | 'projects' | 'announcements' | 'team'
 
 interface Member { id: string; email: string; name: string; role: string; xp: number; track: string; usn?: string; department?: string; year?: string; githubUrl?: string; createdAt: string }
 interface Event { id: string; type: string; date: string; title: string; description: string; slots: number; total: number; status: string; location: string; accent: string; image?: string; benefits?: string[]; schedule?: (string | { time: string; activity: string })[]; requirements?: string[]; enrollmentXp?: number; externalUrl?: string; endsAt?: string | null; closedByTime?: boolean }
 interface Challenge { id: string; title: string; difficulty: string; xp: number; pool: number; completions: number; participants: number; tags: string[]; description: string; status: string; enrollmentXp?: number; externalUrl?: string; endsAt?: string | null; closedByTime?: boolean; requirements?: string[]; timeline?: string[]; prizes?: string[]; image?: string }
-interface GalleryPhoto { id: string; tag: string; year: string; label: string; span: string; img: string; driveUrl?: string | null }
+interface GalleryPhoto { id: string; tag: string; year: string; label: string; span: string; img: string; driveUrl?: string | null; eventTitle?: string | null; date?: string | null }
 interface Project { id: string; title: string; description: string; status: string; tech: string[]; stars: number; forks: number; img: string; githubUrl?: string }
 interface TeamMember { id: string; name: string; role: string; dept: string; tier: string; image?: string; instagramUrl?: string; linkedinUrl?: string }
 
@@ -177,7 +178,7 @@ const blankChallenge = (): Partial<Challenge> => ({
   externalUrl: '',
   image: '',
 })
-const blankPhoto = (): Partial<GalleryPhoto> => ({ tag: 'Workshops', year: '2026', label: '', span: '', img: '', driveUrl: '' })
+const blankPhoto = (): Partial<GalleryPhoto> => ({ tag: 'Workshops', year: String(new Date().getFullYear()), date: new Date().toISOString().slice(0, 10), eventTitle: '', label: '', span: '', img: '', driveUrl: '' })
 const blankProject = (): Partial<Project> => ({ title: '', description: '', status: 'Beta', tech: [], stars: 0, forks: 0, img: '', githubUrl: '' })
 const blankTeamMember = (): Partial<TeamMember> => ({ name: '', role: '', dept: '', tier: 'Operator', image: '', instagramUrl: '', linkedinUrl: '' })
 
@@ -190,7 +191,7 @@ const AdminDashboard = () => {
   // Modal state
   const [eventModal, setEventModal] = useState<{ open: boolean; data: Partial<Event>; editing: boolean }>({ open: false, data: blankEvent(), editing: false })
   const [challengeModal, setChallengeModal] = useState<{ open: boolean; data: Partial<Challenge>; editing: boolean }>({ open: false, data: blankChallenge(), editing: false })
-  const [photoModal, setPhotoModal] = useState<{ open: boolean; data: Partial<GalleryPhoto> }>({ open: false, data: blankPhoto() })
+  const [photoModal, setPhotoModal] = useState<{ open: boolean; data: Partial<GalleryPhoto>; editing: boolean }>({ open: false, data: blankPhoto(), editing: false })
   const [projectModal, setProjectModal] = useState<{ open: boolean; data: Partial<Project>; editing: boolean }>({ open: false, data: blankProject(), editing: false })
   const [teamModal, setTeamModal] = useState<{ open: boolean; data: Partial<TeamMember>; editing: boolean }>({ open: false, data: blankTeamMember(), editing: false })
   const [deleteConfirm, setDeleteConfirm] = useState<{ type: 'member' | 'event' | 'challenge' | 'photo' | 'project' | 'team'; id: string } | null>(null)
@@ -298,71 +299,77 @@ const AdminDashboard = () => {
   // Event mutations
   const createEventMutation = useMutation({
     mutationFn: (data: Partial<Event>) => api.post('/admin/events', data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-events'] }); setEventModal({ open: false, data: blankEvent(), editing: false }) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-events'] }); queryClient.invalidateQueries({ queryKey: ['events'] }); setEventModal({ open: false, data: blankEvent(), editing: false }) },
     onError: (err: any) => alert(err.response?.data?.error || 'Failed to create event'),
   })
   const updateEventMutation = useMutation({
     mutationFn: (data: Partial<Event>) => api.patch(`/admin/events/${data.id}`, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-events'] }); setEventModal({ open: false, data: blankEvent(), editing: false }) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-events'] }); queryClient.invalidateQueries({ queryKey: ['events'] }); setEventModal({ open: false, data: blankEvent(), editing: false }) },
     onError: (err: any) => alert(err.response?.data?.error || 'Failed to update event'),
   })
   const deleteEventMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/events/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-events'] }); setDeleteConfirm(null) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-events'] }); queryClient.invalidateQueries({ queryKey: ['events'] }); setDeleteConfirm(null) },
   })
 
   // Challenge mutations
   const createChallengeMutation = useMutation({
     mutationFn: (data: Partial<Challenge>) => api.post('/admin/challenges', data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-challenges'] }); setChallengeModal({ open: false, data: blankChallenge(), editing: false }) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-challenges'] }); queryClient.invalidateQueries({ queryKey: ['challenges'] }); setChallengeModal({ open: false, data: blankChallenge(), editing: false }) },
     onError: (err: any) => alert(err.response?.data?.error || 'Failed to create challenge'),
   })
   const updateChallengeMutation = useMutation({
     mutationFn: (data: Partial<Challenge>) => api.patch(`/admin/challenges/${data.id}`, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-challenges'] }); setChallengeModal({ open: false, data: blankChallenge(), editing: false }) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-challenges'] }); queryClient.invalidateQueries({ queryKey: ['challenges'] }); setChallengeModal({ open: false, data: blankChallenge(), editing: false }) },
     onError: (err: any) => alert(err.response?.data?.error || 'Failed to update challenge'),
   })
   const deleteChallengeMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/challenges/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-challenges'] }); setDeleteConfirm(null) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-challenges'] }); queryClient.invalidateQueries({ queryKey: ['challenges'] }); setDeleteConfirm(null) },
   })
 
   // Gallery mutations
   const createPhotoMutation = useMutation({
     mutationFn: (data: Partial<GalleryPhoto>) => api.post('/admin/gallery', data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-gallery'] }); setPhotoModal({ open: false, data: blankPhoto() }) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-gallery'] }); queryClient.invalidateQueries({ queryKey: ['gallery'] }); setPhotoModal({ open: false, data: blankPhoto(), editing: false }) },
+    onError: (err: any) => alert(err.response?.data?.error || 'Failed to add photo'),
+  })
+  const updatePhotoMutation = useMutation({
+    mutationFn: (data: Partial<GalleryPhoto>) => api.patch(`/admin/gallery/${data.id}`, data),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-gallery'] }); queryClient.invalidateQueries({ queryKey: ['gallery'] }); setPhotoModal({ open: false, data: blankPhoto(), editing: false }) },
+    onError: (err: any) => alert(err.response?.data?.error || 'Failed to update photo'),
   })
   const deletePhotoMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/gallery/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-gallery'] }); setDeleteConfirm(null) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-gallery'] }); queryClient.invalidateQueries({ queryKey: ['gallery'] }); setDeleteConfirm(null) },
   })
 
   // Project mutations
   const createProjectMutation = useMutation({
     mutationFn: (data: Partial<Project>) => api.post('/admin/projects', data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-projects'] }); setProjectModal({ open: false, data: blankProject(), editing: false }) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-projects'] }); queryClient.invalidateQueries({ queryKey: ['projects'] }); setProjectModal({ open: false, data: blankProject(), editing: false }) },
   })
   const updateProjectMutation = useMutation({
     mutationFn: (data: Partial<Project>) => api.patch(`/admin/projects/${data.id}`, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-projects'] }); setProjectModal({ open: false, data: blankProject(), editing: false }) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-projects'] }); queryClient.invalidateQueries({ queryKey: ['projects'] }); setProjectModal({ open: false, data: blankProject(), editing: false }) },
   })
   const deleteProjectMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/projects/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-projects'] }); setDeleteConfirm(null) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-projects'] }); queryClient.invalidateQueries({ queryKey: ['projects'] }); setDeleteConfirm(null) },
   })
 
   // Team mutations
   const createTeamMutation = useMutation({
     mutationFn: (data: Partial<TeamMember>) => api.post('/admin/team', data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-team'] }); setTeamModal({ open: false, data: blankTeamMember(), editing: false }) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-team'] }); queryClient.invalidateQueries({ queryKey: ['team'] }); setTeamModal({ open: false, data: blankTeamMember(), editing: false }) },
   })
   const updateTeamMutation = useMutation({
     mutationFn: (data: Partial<TeamMember>) => api.patch(`/admin/team/${data.id}`, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-team'] }); setTeamModal({ open: false, data: blankTeamMember(), editing: false }) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-team'] }); queryClient.invalidateQueries({ queryKey: ['team'] }); setTeamModal({ open: false, data: blankTeamMember(), editing: false }) },
   })
   const deleteTeamMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/team/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-team'] }); setDeleteConfirm(null) },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-team'] }); queryClient.invalidateQueries({ queryKey: ['team'] }); setDeleteConfirm(null) },
   })
 
   const winnersMutation = useMutation({
@@ -747,7 +754,7 @@ const AdminDashboard = () => {
                 <h2 className="text-4xl font-black tracking-tighter">Gallery <span className="text-primary">({photos.length})</span></h2>
               </div>
               <button
-                onClick={() => setPhotoModal({ open: true, data: blankPhoto() })}
+                onClick={() => setPhotoModal({ open: true, data: blankPhoto(), editing: false })}
                 className="flex items-center gap-2 bg-primary text-on-primary px-5 py-2.5 font-mono font-black text-xs uppercase tracking-widest hover:bg-white transition-colors"
               >
                 <span className="material-symbols-outlined text-sm">add</span>
@@ -755,34 +762,52 @@ const AdminDashboard = () => {
               </button>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {photos.map((ph) => (
-                <div key={ph.id} className="bg-surface-container border border-outline-variant/10 overflow-hidden group relative shadow-lg hover:border-primary/30 transition-all">
-                  <div className="relative">
-                    <img src={ph.img} alt={ph.label} className="w-full h-40 object-cover grayscale group-hover:grayscale-0 transition-all duration-300" />
-                    {ph.driveUrl && (
-                      <div className="absolute top-2 left-2 flex items-center gap-1 bg-primary text-on-primary px-1.5 py-0.5 text-[9px] font-mono font-black uppercase tracking-wider">
-                        <span className="material-symbols-outlined text-xs">folder_shared</span>
-                        Drive Link
+              {photos.map((ph) => {
+                const catColor = getCategoryColor(ph.tag)
+                return (
+                  <div key={ph.id} className="bg-surface-container border border-outline-variant/10 overflow-hidden group relative shadow-lg hover:border-primary/30 transition-all">
+                    <div className="relative">
+                      <img src={ph.img} alt={ph.label} className="w-full h-40 object-cover grayscale group-hover:grayscale-0 transition-all duration-300" />
+                      {ph.driveUrl && (
+                        <div className="absolute top-2 left-2 flex items-center gap-1 bg-primary text-on-primary px-1.5 py-0.5 text-[9px] font-mono font-black uppercase tracking-wider">
+                          <span className="material-symbols-outlined text-xs">folder_shared</span>
+                          Drive Link
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-3">
+                      <div className={`text-[10px] font-mono font-bold uppercase tracking-wider ${catColor.textDarkBg}`}>
+                        {ph.tag} · {ph.date || ph.year}
                       </div>
-                    )}
+                      <div className="text-xs font-bold text-white truncate mt-0.5">{ph.label}</div>
+                      {ph.eventTitle && (
+                        <div className="text-[10px] font-mono text-white/50 truncate mt-0.5">{ph.eventTitle}</div>
+                      )}
+                      {ph.driveUrl && (
+                        <a href={ph.driveUrl} target="_blank" rel="noopener noreferrer" className="text-[9px] font-mono text-primary hover:underline mt-1 block truncate">
+                          {ph.driveUrl}
+                        </a>
+                      )}
+                    </div>
+                    <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button
+                        onClick={() => setPhotoModal({ open: true, data: { ...ph }, editing: true })}
+                        className="p-1.5 bg-black/75 text-white/80 hover:text-primary hover:bg-black transition-colors"
+                        title="Edit Photo Details"
+                      >
+                        <span className="material-symbols-outlined text-sm">edit</span>
+                      </button>
+                      <button
+                        onClick={() => setDeleteConfirm({ type: 'photo', id: ph.id })}
+                        className="p-1.5 bg-black/75 text-on-surface-variant hover:text-error hover:bg-error/20 transition-colors"
+                        title="Delete Photo"
+                      >
+                        <span className="material-symbols-outlined text-sm">delete</span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="p-3">
-                    <div className="text-xs font-bold text-white truncate">{ph.label}</div>
-                    <div className="text-[10px] font-mono text-on-surface-variant mt-0.5">{ph.tag} · {ph.year}</div>
-                    {ph.driveUrl && (
-                      <a href={ph.driveUrl} target="_blank" rel="noopener noreferrer" className="text-[9px] font-mono text-primary hover:underline mt-1 block truncate">
-                        {ph.driveUrl}
-                      </a>
-                    )}
-                  </div>
-                  <button
-                    onClick={() => setDeleteConfirm({ type: 'photo', id: ph.id })}
-                    className="absolute top-2 right-2 p-1.5 bg-black/60 text-on-surface-variant hover:text-error hover:bg-error/20 transition-colors opacity-0 group-hover:opacity-100"
-                  >
-                    <span className="material-symbols-outlined text-sm">delete</span>
-                  </button>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         )}
@@ -1239,8 +1264,8 @@ const AdminDashboard = () => {
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-center justify-center p-4 md:p-6">
           <div className="bg-[#151c24] border border-outline-variant/20 w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="p-5 border-b border-outline-variant/10 flex justify-between items-center bg-[#192028]">
-              <h3 className="font-mono font-black uppercase text-sm">Add to Gallery</h3>
-              <button onClick={() => setPhotoModal({ open: false, data: blankPhoto() })} className="text-on-surface-variant hover:text-white transition-colors">
+              <h3 className="font-mono font-black uppercase text-sm">{photoModal.editing ? 'Edit Gallery Photo' : 'Add to Gallery'}</h3>
+              <button onClick={() => setPhotoModal({ open: false, data: blankPhoto(), editing: false })} className="text-on-surface-variant hover:text-white transition-colors">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -1249,7 +1274,7 @@ const AdminDashboard = () => {
               <div className="flex gap-2">
                 <button
                   onClick={() => setPhotoModal(s => ({ ...s, data: { ...s.data, driveUrl: '' } }))}
-                  className={`flex-1 py-2.5 text-[10px] font-mono font-black uppercase tracking-widest border transition-all flex items-center justify-center gap-1.5 ${!photoModal.data.driveUrl && photoModal.data.driveUrl !== undefined && photoModal.data.driveUrl === '' ? 'bg-primary text-on-primary border-primary' : 'border-white/10 text-on-surface-variant hover:border-primary/50'}`}
+                  className={`flex-1 py-2.5 text-[10px] font-mono font-black uppercase tracking-widest border transition-all flex items-center justify-center gap-1.5 ${!photoModal.data.driveUrl ? 'bg-primary text-on-primary border-primary' : 'border-white/10 text-on-surface-variant hover:border-primary/50'}`}
                 >
                   <span className="material-symbols-outlined text-sm">image</span> Direct Image
                 </button>
@@ -1272,14 +1297,19 @@ const AdminDashboard = () => {
                     placeholder="https://drive.google.com/drive/folders/..."
                     className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none"
                   />
-                  <p className="text-[10px] font-mono text-primary mt-1">Students will be taken directly to this Drive link when they click the card.</p>
+                  <p className="text-[10px] font-mono text-primary mt-1">Students will see the Open Drive action inside the photo stamp card.</p>
                 </div>
               )}
 
               {/* Common fields */}
               <div>
                 <label className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant block mb-1">Label / Caption *</label>
-                <input type="text" value={photoModal.data.label ?? ''} onChange={(e) => setPhotoModal(s => ({ ...s, data: { ...s.data, label: e.target.value } }))} className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none" placeholder="e.g. Hackathon 2026 Photos" />
+                <input type="text" value={photoModal.data.label ?? ''} onChange={(e) => setPhotoModal(s => ({ ...s, data: { ...s.data, label: e.target.value } }))} className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none" placeholder="e.g. Web Weave Arena Night Sprint" />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant block mb-1">Event / Details Title</label>
+                <input type="text" value={photoModal.data.eventTitle ?? ''} onChange={(e) => setPhotoModal(s => ({ ...s, data: { ...s.data, eventTitle: e.target.value } }))} className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none" placeholder="e.g. Web Weave '26 // CMRU" />
               </div>
 
               <div>
@@ -1317,12 +1347,25 @@ const AdminDashboard = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant block mb-1">Tag</label>
                   <select value={photoModal.data.tag ?? 'Workshops'} onChange={(e) => setPhotoModal(s => ({ ...s, data: { ...s.data, tag: e.target.value } }))} className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none appearance-none">
                     {['Hackathons', 'Workshops', 'Meetups', 'Competitions'].map(o => <option key={o} value={o}>{o}</option>)}
                   </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant block mb-1">Date (Sort Key)</label>
+                  <input
+                    type="date"
+                    value={photoModal.data.date ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      const yr = val.match(/\b(20\d{2}|19\d{2})\b/)?.[1]
+                      setPhotoModal(s => ({ ...s, data: { ...s.data, date: val, ...(yr ? { year: yr } : {}) } }))
+                    }}
+                    className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body focus:outline-none"
+                  />
                 </div>
                 <div>
                   <label className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant block mb-1">Year</label>
@@ -1331,13 +1374,13 @@ const AdminDashboard = () => {
               </div>
             </div>
             <div className="p-5 border-t border-outline-variant/10 flex gap-3 justify-end bg-[#192028]">
-              <button onClick={() => setPhotoModal({ open: false, data: blankPhoto() })} className="px-4 py-2 text-xs font-mono uppercase text-on-surface-variant hover:text-white border border-outline-variant/30 hover:border-white/30 transition-colors">Cancel</button>
+              <button onClick={() => setPhotoModal({ open: false, data: blankPhoto(), editing: false })} className="px-4 py-2 text-xs font-mono uppercase text-on-surface-variant hover:text-white border border-outline-variant/30 hover:border-white/30 transition-colors">Cancel</button>
               <button
-                onClick={() => createPhotoMutation.mutate(photoModal.data)}
-                disabled={createPhotoMutation.isPending || !photoModal.data.label || !photoModal.data.img}
+                onClick={() => (photoModal.editing ? updatePhotoMutation.mutate(photoModal.data) : createPhotoMutation.mutate(photoModal.data))}
+                disabled={createPhotoMutation.isPending || updatePhotoMutation.isPending || !photoModal.data.label || !photoModal.data.img}
                 className="px-4 py-2 text-xs font-mono uppercase bg-primary text-on-primary hover:bg-white disabled:opacity-50 transition-colors font-black"
               >
-                Add Photo
+                {photoModal.editing ? 'Save Changes' : 'Add Photo'}
               </button>
             </div>
           </div>
