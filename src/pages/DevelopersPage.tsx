@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowDown, ArrowUpRight, CheckCircle2, Maximize2, Users, X } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, CheckCircle2, Users, X } from 'lucide-react'
 import { api } from '../lib/api'
 import PublicLayout from '../components/layouts/PublicLayout'
 import teamBanner from '../assets/team-leadership.jpg'
@@ -25,7 +25,7 @@ const FOUNDING_DEVELOPERS: DeveloperEntry[] = [
   {
     id: 'founder-sujal',
     name: 'Sujal Jondhale',
-    role: 'Co-Founded & Developed Platform',
+    role: 'Co-Founder & Lead Developer',
     year: '2025-26',
     bio: 'Co-founded Code Dynamos at CMRU, developed the club website & introduced campus coding culture.',
     highlights: [
@@ -42,7 +42,7 @@ const FOUNDING_DEVELOPERS: DeveloperEntry[] = [
   {
     id: 'founder-jayaduran',
     name: 'Jayaduran T',
-    role: 'Co-Founded & Systems Developer',
+    role: 'Co-Founder & Systems Developer',
     year: '2025-26',
     bio: 'Co-founded Code Dynamos at CMRU, built backend APIs & shaped the club engineering culture.',
     highlights: [
@@ -95,7 +95,8 @@ function InstagramGlyph() {
 
 /**
  * Developer Card matching Team's exact HUD SVG border & circular portrait design.
- * `large` renders pinned cards ~10% bigger than standard Team cards, minimal info + circular icon links only.
+ * Card shows ONLY photo, Name, Role, and click trigger (batch + social links appear only in modal).
+ * `large` renders pinned cards ~10% bigger than standard Team cards.
  */
 function MinimalDeveloperHudCard({
   dev,
@@ -114,8 +115,6 @@ function MinimalDeveloperHudCard({
     .join('')
     .slice(0, 2)
     .toUpperCase()
-
-  const hasSocials = Boolean(dev.githubUrl || dev.linkedinUrl || dev.instagramUrl)
 
   return (
     <motion.div
@@ -169,6 +168,10 @@ function MinimalDeveloperHudCard({
         aria-hidden="true"
         className="pointer-events-none absolute top-32 left-1/2 -translate-x-1/2 -translate-y-1/2 w-36 h-36 rounded-full bg-[#040406] border border-[#ef4444]/40 scale-0 opacity-0 group-hover:scale-[3.8] group-hover:opacity-100 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] z-0"
       />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-32 left-1/2 -translate-x-1/2 -translate-y-1/2 w-44 h-44 rounded-full border border-white/15 scale-75 opacity-0 group-hover:scale-[1.38] group-hover:opacity-100 transition-all duration-500 delay-75 z-0"
+      />
 
       {/* Centered Circular Portrait Photo */}
       <div
@@ -193,8 +196,8 @@ function MinimalDeveloperHudCard({
         </div>
       </div>
 
-      {/* Minimal Name + Role */}
-      <div className="relative z-10 mt-5 w-full text-center">
+      {/* ONLY Name + Role */}
+      <div className="relative z-10 mt-5 pr-8 w-full text-center">
         <h3
           className={`font-['Outfit'] font-black text-white uppercase tracking-wide group-hover:text-[#F4F1EA] transition-colors truncate ${
             large ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'
@@ -202,65 +205,23 @@ function MinimalDeveloperHudCard({
         >
           {dev.name}
         </h3>
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#ef4444] font-bold mt-1 truncate">
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ef4444] font-bold mt-1 truncate">
           {dev.role}
         </p>
       </div>
 
-      {/* Circular Icon Links Row + Detail Trigger */}
-      <div className="relative z-20 mt-4 flex items-center justify-center gap-2.5">
-        {hasSocials && (
-          <>
-            {dev.githubUrl && (
-              <a
-                href={ensureAbsoluteUrl(dev.githubUrl)}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                aria-label={`${dev.name} GitHub`}
-                className="w-9 h-9 rounded-full border border-white/20 bg-white/5 text-white/80 hover:border-white hover:bg-white hover:text-black flex items-center justify-center transition-all duration-300"
-              >
-                <GithubGlyph />
-              </a>
-            )}
-            {dev.linkedinUrl && (
-              <a
-                href={ensureAbsoluteUrl(dev.linkedinUrl)}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                aria-label={`${dev.name} LinkedIn`}
-                className="w-9 h-9 rounded-full border border-[#0a66c2]/50 bg-[#0a66c2]/15 text-sky-300 hover:border-[#0a66c2] hover:bg-[#0a66c2] hover:text-white flex items-center justify-center transition-all duration-300"
-              >
-                <LinkedInGlyph />
-              </a>
-            )}
-            {dev.instagramUrl && (
-              <a
-                href={ensureAbsoluteUrl(dev.instagramUrl)}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                aria-label={`${dev.name} Instagram`}
-                className="w-9 h-9 rounded-full border border-[#ef4444]/45 bg-[#ef4444]/10 text-[#f87171] hover:border-[#ef4444] hover:bg-[#ef4444] hover:text-white flex items-center justify-center transition-all duration-300"
-              >
-                <InstagramGlyph />
-              </a>
-            )}
-          </>
-        )}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            onSelect(dev)
-          }}
-          aria-label={`View profile for ${dev.name}`}
-          className="w-9 h-9 rounded-full border border-[#fbbf24]/50 bg-[#141016] text-[#fbbf24] hover:bg-[#fbbf24] hover:text-[#07090d] flex items-center justify-center transition-all duration-300 shadow-lg"
-        >
-          <ArrowUpRight className="w-4 h-4" />
-        </button>
-      </div>
+      {/* Circular Side Action Icon Button (opens full profile & links modal) */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          onSelect(dev)
+        }}
+        aria-label={`View profile for ${dev.name}`}
+        className="absolute right-4 bottom-5 z-30 w-10 h-10 rounded-full border border-[#ef4444]/60 bg-[#141016] text-white/85 flex items-center justify-center group-hover:bg-[#ef4444] group-hover:border-[#ef4444] group-hover:text-white group-hover:scale-110 transition-all duration-300 shadow-lg"
+      >
+        <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+      </button>
     </motion.div>
   )
 }
@@ -268,7 +229,6 @@ function MinimalDeveloperHudCard({
 const DevelopersPage = () => {
   const [selectedDev, setSelectedDev] = useState<DeveloperEntry | null>(null)
   const [selectedYear, setSelectedYear] = useState<string>('ALL')
-  const [lightbox, setLightbox] = useState<{ img: string; label: string } | null>(null)
 
   const bannerRef = useRef<HTMLElement | null>(null)
   const foundersRef = useRef<HTMLElement | null>(null)
@@ -398,7 +358,7 @@ const DevelopersPage = () => {
       </section>
 
       {/* ══════════════════════════════════════════════════════════════════
-          2. PINNED CO-FOUNDERS & DEVELOPERS CARDS (10% BIGGER THAN TEAM CARD)
+          2. PINNED FOUNDERS CARDS (10% BIGGER THAN TEAM CARD)
       ══════════════════════════════════════════════════════════════════ */}
       <section ref={foundersRef} className="py-16 sm:py-20 px-4 sm:px-6 md:px-10 bg-[#07090d]">
         <div className="max-w-[1360px] mx-auto">
@@ -508,7 +468,7 @@ const DevelopersPage = () => {
         </div>
       </section>
 
-      {/* Developer Detail Modal */}
+      {/* Developer Details & Links Modal (matching Team modal layout; Founder / Developer) */}
       {selectedDev && (
         <div
           className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
@@ -528,107 +488,119 @@ const DevelopersPage = () => {
               <X className="w-5 h-5" />
             </button>
 
-            <div className="w-full md:w-1/2 h-72 md:h-auto bg-[#07090d] relative shrink-0">
+            <div className="w-full md:w-1/2 h-80 md:h-auto bg-[#07090d] relative group">
               {selectedDev.image ? (
-                <>
-                  <img
-                    src={selectedDev.image}
-                    alt={selectedDev.name}
-                    className="logo-color w-full h-full object-cover object-top"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setLightbox({ img: selectedDev.image!, label: selectedDev.name })}
-                    className="absolute bottom-4 left-4 w-9 h-9 rounded-full bg-black/70 border border-white/25 flex items-center justify-center text-white hover:border-[#fbbf24] hover:text-[#fbbf24] transition-colors"
-                    title="Fullscreen Photo"
-                  >
-                    <Maximize2 className="w-4 h-4" />
-                  </button>
-                </>
+                <img
+                  src={selectedDev.image}
+                  alt={selectedDev.name}
+                  className="logo-color w-full h-full object-cover object-top"
+                />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
-                  <span className="font-['Outfit'] text-6xl font-black text-[#ef4444]/40">
-                    {selectedDev.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
+                  <span className="font-['Outfit'] text-7xl font-black text-[#ef4444]/40">
+                    {selectedDev.name
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('')
+                      .slice(0, 2)}
                   </span>
                 </div>
               )}
             </div>
 
-            <div className="w-full md:w-1/2 p-6 sm:p-8 flex flex-col justify-center">
-              <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#fbbf24] mb-1">
-                Batch {selectedDev.year}
+            <div className="w-full md:w-1/2 p-8 flex flex-col justify-center">
+              <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#fbbf24] mb-2">
+                {selectedDev.isFounder ? 'Founder' : 'Developer'}
               </div>
-              <h3 className="font-['Outfit'] font-black text-2xl sm:text-3xl text-white uppercase">
+              <h2 className="font-['Outfit'] text-3xl font-black uppercase text-white">
                 {selectedDev.name}
-              </h3>
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#ef4444] font-bold mt-1 mb-4">
+              </h2>
+              <p className="font-mono text-sm font-bold text-[#ef4444] uppercase tracking-wider mt-1">
                 {selectedDev.role}
               </p>
-              {selectedDev.bio && (
-                <p className="text-sm text-white/75 leading-relaxed mb-4">{selectedDev.bio}</p>
-              )}
-              {selectedDev.highlights && selectedDev.highlights.length > 0 && (
-                <ul className="space-y-1.5 mb-5">
-                  {selectedDev.highlights.map((h, i) => (
-                    <li key={i} className="flex items-start gap-2 text-xs text-white/80">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#fbbf24] shrink-0 mt-0.5" />
-                      <span>{h}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {(selectedDev.githubUrl || selectedDev.linkedinUrl || selectedDev.instagramUrl) && (
-                <div className="flex flex-wrap gap-3 pt-3 border-t border-white/10">
-                  {selectedDev.githubUrl && (
-                    <a
-                      href={ensureAbsoluteUrl(selectedDev.githubUrl)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label="GitHub"
-                      className="w-10 h-10 rounded-full border border-white/25 bg-white/5 text-white hover:bg-white hover:text-black flex items-center justify-center transition-all"
-                    >
-                      <GithubGlyph />
-                    </a>
-                  )}
-                  {selectedDev.linkedinUrl && (
-                    <a
-                      href={ensureAbsoluteUrl(selectedDev.linkedinUrl)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label="LinkedIn"
-                      className="w-10 h-10 rounded-full border border-[#0a66c2]/50 bg-[#0a66c2]/20 text-white hover:bg-[#0a66c2] flex items-center justify-center transition-all"
-                    >
-                      <LinkedInGlyph />
-                    </a>
-                  )}
-                  {selectedDev.instagramUrl && (
-                    <a
-                      href={ensureAbsoluteUrl(selectedDev.instagramUrl)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label="Instagram"
-                      className="w-10 h-10 rounded-full border border-[#ef4444]/50 bg-[#ef4444]/15 text-white hover:bg-[#ef4444] flex items-center justify-center transition-all"
-                    >
-                      <InstagramGlyph />
-                    </a>
-                  )}
+
+              <div className="mt-6 pt-5 border-t border-white/10 space-y-5">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/45">
+                      Unit
+                    </div>
+                    <div className="text-sm font-body text-white/90 mt-1">
+                      {selectedDev.isFounder ? 'Founder' : 'Developer'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/45">
+                      Batch
+                    </div>
+                    <div className="text-sm font-mono text-[#fbbf24] mt-1">
+                      {selectedDev.year || '2025-26'}
+                    </div>
+                  </div>
                 </div>
-              )}
+
+                {selectedDev.bio && (
+                  <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
+                    {selectedDev.bio}
+                  </p>
+                )}
+
+                {selectedDev.highlights && selectedDev.highlights.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {selectedDev.highlights.map((h, i) => (
+                      <li key={i} className="flex items-start gap-2 text-xs text-white/80">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#fbbf24] shrink-0 mt-0.5" />
+                        <span>{h}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {(selectedDev.githubUrl || selectedDev.linkedinUrl || selectedDev.instagramUrl) && (
+                  <div>
+                    <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/45 mb-2.5">
+                      Connect &amp; Socials
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      {selectedDev.githubUrl && (
+                        <a
+                          href={ensureAbsoluteUrl(selectedDev.githubUrl)}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label="GitHub"
+                          className="w-10 h-10 rounded-full border border-white/25 bg-white/5 text-white hover:bg-white hover:text-black flex items-center justify-center transition-all"
+                        >
+                          <GithubGlyph />
+                        </a>
+                      )}
+                      {selectedDev.linkedinUrl && (
+                        <a
+                          href={ensureAbsoluteUrl(selectedDev.linkedinUrl)}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label="LinkedIn"
+                          className="w-10 h-10 rounded-full border border-[#0a66c2]/50 bg-[#0a66c2]/20 text-white hover:bg-[#0a66c2] flex items-center justify-center transition-all"
+                        >
+                          <LinkedInGlyph />
+                        </a>
+                      )}
+                      {selectedDev.instagramUrl && (
+                        <a
+                          href={ensureAbsoluteUrl(selectedDev.instagramUrl)}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label="Instagram"
+                          className="w-10 h-10 rounded-full border border-[#ef4444]/50 bg-[#ef4444]/15 text-white hover:bg-[#ef4444] flex items-center justify-center transition-all"
+                        >
+                          <InstagramGlyph />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </motion.div>
-        </div>
-      )}
-
-      {lightbox && (
-        <div
-          className="fixed inset-0 z-[220] bg-black/95 flex items-center justify-center p-4"
-          onClick={() => setLightbox(null)}
-        >
-          <img
-            src={lightbox.img}
-            alt={lightbox.label}
-            className="max-w-full max-h-[85vh] object-contain rounded-2xl border border-white/15"
-          />
         </div>
       )}
     </PublicLayout>

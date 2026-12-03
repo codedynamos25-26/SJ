@@ -1610,8 +1610,8 @@ const AdminDashboard = () => {
               {([
                 { field: 'name', label: 'Name', type: 'text' },
                 { field: 'role', label: 'Role Title (e.g. Student Coordinator)', type: 'text' },
-                { field: 'dept', label: 'Department (e.g. B.Tech CSE)', type: 'text' },
-                { field: 'tier', label: 'Category / Tier', type: 'select', options: ['Faculty', 'Student Coordinators', 'Core', 'Technical', 'Marketing', 'Creative', 'Operator'] },
+                { field: 'dept', label: 'Department (e.g. CSE, AIML)', type: 'text' },
+                { field: 'tier', label: 'Unit / Category', type: 'select', options: ['Faculty', 'Student Coordinators', 'Core', 'Technical', 'Marketing', 'Creative', 'Operator'] },
                 { field: 'year', label: 'Academic Year (e.g. 2025-26, 2026-27)', type: 'text' },
                 { field: 'instagramUrl', label: 'Instagram URL', type: 'text' },
                 { field: 'linkedinUrl', label: 'LinkedIn URL', type: 'text' },

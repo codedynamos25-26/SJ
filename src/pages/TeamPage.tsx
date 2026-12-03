@@ -227,16 +227,13 @@ function MinimalHudProfileCard({
         </div>
       </div>
 
-      {/* Name + Role + Batch */}
+      {/* ONLY Name + Role */}
       <div className="relative z-10 mt-5 pr-8 w-full text-center">
         <h3 className="font-['Outfit'] font-black text-lg sm:text-xl text-white uppercase tracking-wide group-hover:text-[#F4F1EA] transition-colors truncate">
           {m.name}
         </h3>
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ef4444] font-bold mt-1 truncate">
           {m.role}
-        </p>
-        <p className="font-mono text-[9.5px] uppercase tracking-[0.22em] text-white/45 mt-1">
-          Batch {m.year || '2025-26'}
         </p>
       </div>
 
@@ -261,7 +258,6 @@ const TeamPage = () => {
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null)
   const [activeCategory, setActiveCategory] = useState<string>('All')
   const [selectedYear, setSelectedYear] = useState<string>('LATEST')
-  const [lightbox, setLightbox] = useState<{ img: string; label: string; tag: string; year: string } | null>(null)
 
   const bannerRef = useRef<HTMLElement | null>(null)
   const profilesRef = useRef<HTMLElement | null>(null)
@@ -323,7 +319,7 @@ const TeamPage = () => {
   const TIER_TITLES: Record<string, string> = {
     Faculty: 'Faculty',
     'Student Coordinators': 'Mentors',
-    Core: 'Core Team',
+    Core: 'Team',
   }
 
   // In "All" view, only show Faculty, Mentors, and Core sections (with non-Faculty/non-Mentor wings grouped inside Core Team).
@@ -615,28 +611,11 @@ const TeamPage = () => {
 
             <div className="w-full md:w-1/2 h-80 md:h-auto bg-[#07090d] relative group">
               {selectedMember.image ? (
-                <>
-                  <img
-                    src={selectedMember.image}
-                    alt={selectedMember.name}
-                    className="logo-color w-full h-full object-cover object-top"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLightbox({
-                        img: selectedMember.image!,
-                        label: selectedMember.name,
-                        tag: selectedMember.tier,
-                        year: selectedMember.dept,
-                      })
-                    }
-                    className="absolute bottom-4 left-4 w-9 h-9 rounded-full bg-black/70 border border-white/25 flex items-center justify-center text-white hover:border-[#fbbf24] hover:text-[#fbbf24] transition-colors"
-                    title="Fullscreen Photo"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                  </button>
-                </>
+                <img
+                  src={selectedMember.image}
+                  alt={selectedMember.name}
+                  className="logo-color w-full h-full object-cover object-top"
+                />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
                   <span className="font-['Outfit'] text-7xl font-black text-[#ef4444]/40">
@@ -652,7 +631,7 @@ const TeamPage = () => {
 
             <div className="w-full md:w-1/2 p-8 flex flex-col justify-center">
               <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#fbbf24] mb-2">
-                {selectedMember.tier} · Batch {selectedMember.year || '2025-26'}
+                {selectedMember.dept || 'CSE'}
               </div>
               <h2 className="font-['Outfit'] text-3xl font-black uppercase text-white">
                 {selectedMember.name}
@@ -665,10 +644,10 @@ const TeamPage = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/45">
-                      Department &amp; Unit
+                      Unit
                     </div>
                     <div className="text-sm font-body text-white/90 mt-1">
-                      {selectedMember.dept}
+                      {selectedMember.tier}
                     </div>
                   </div>
                   <div>
@@ -715,35 +694,6 @@ const TeamPage = () => {
               </div>
             </div>
           </motion.div>
-        </div>
-      )}
-
-      {/* Photo Lightbox */}
-      {lightbox && (
-        <div
-          className="fixed inset-0 z-[300] bg-black/95 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setLightbox(null)}
-        >
-          <button
-            type="button"
-            className="absolute top-6 right-6 w-10 h-10 rounded-full border border-white/20 flex items-center justify-center text-white hover:border-[#ef4444] hover:text-[#ef4444]"
-            onClick={() => setLightbox(null)}
-          >
-            <X className="w-5 h-5" />
-          </button>
-          <div className="max-w-4xl w-full" onClick={(e) => e.stopPropagation()}>
-            <img
-              src={lightbox.img}
-              alt={lightbox.label}
-              className="logo-color w-full max-h-[82vh] object-contain mx-auto"
-            />
-            <div className="mt-4 flex items-center gap-4 font-mono text-xs uppercase">
-              <span className="text-[#ef4444] font-bold">
-                {lightbox.tag} / {lightbox.year}
-              </span>
-              <span className="text-white">{lightbox.label}</span>
-            </div>
-          </div>
         </div>
       )}
     </PublicLayout>
