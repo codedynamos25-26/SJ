@@ -8,7 +8,6 @@ import PublicLayout from '../components/layouts/PublicLayout'
 import { useAuth } from '../context/AuthContext'
 import ScrollDuelArena from '../components/home/ScrollDuelArena'
 import logoImg from '../assets/logo.jpeg'
-import splashBg from '../assets/splash-bg.jpg'
 
 const FALLING_BIT_STREAMS = Array.from({ length: 28 }, (_, i) => {
   const left = 2 + i * 3.55
@@ -146,24 +145,12 @@ const HomePage = () => {
             className={`fixed inset-0 z-[9999] bg-[#07090d] flex flex-col items-center justify-center overflow-hidden ${isZooming ? 'pointer-events-none' : ''
               }`}
           >
-            {/* Infinite Zooming Crimson & Gold Bokeh Image Background */}
-            <motion.div
-              aria-hidden="true"
-              initial={{ scale: 1 }}
-              animate={isZooming ? { scale: 1.55, opacity: 0.35 } : { scale: [1, 1.14, 1], opacity: 0.92 }}
-              transition={
-                isZooming
-                  ? { duration: 0.55, ease: 'easeInOut' }
-                  : { repeat: Infinity, duration: 5.5, ease: 'easeInOut' }
-              }
-              className="absolute inset-0 bg-cover bg-center pointer-events-none will-change-transform"
-              style={{ backgroundImage: `url(${splashBg})` }}
-            />
             <div
-              className="absolute inset-0 pointer-events-none bg-radial from-transparent via-[#07090d]/45 to-[#07090d]/90"
+              className="absolute inset-0 opacity-[0.06] pointer-events-none"
               style={{
-                background:
-                  'radial-gradient(circle at 50% 50%, rgba(7,9,13,0.18) 0%, rgba(7,9,13,0.62) 62%, rgba(7,9,13,0.92) 100%)',
+                backgroundImage:
+                  'linear-gradient(rgba(211,239,87,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(211,239,87,0.14) 1px, transparent 1px)',
+                backgroundSize: '32px 32px',
               }}
             />
             <motion.div

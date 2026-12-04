@@ -14,6 +14,7 @@ import { getCategoryColor, sortNewestFirst } from '../lib/sortByDate'
 import teamBanner from '../assets/team-leadership.jpg'
 import cyberSentinel from '../assets/footer-cyber.png'
 import clubLogo from '../assets/logo.jpeg'
+import infiniteBg from '../assets/splash-bg.jpg'
 
 interface GalleryPhoto {
   id: string
@@ -283,9 +284,11 @@ const GalleryPage = () => {
     let h = 720
     const startMs = performance.now()
 
-    // Pre-rendered static nebula glow on an offscreen canvas to eliminate per-frame gradient allocation
+    // Pre-rendered infinite zoom bokeh image backdrop on an offscreen canvas (zero per-frame allocation)
     const backdropCanvas = document.createElement('canvas')
     const backdropCtx = backdropCanvas.getContext('2d', { alpha: false })
+    const bgImg = new Image()
+    bgImg.decoding = 'async'
 
     const bakeBackdrop = () => {
       if (!backdropCtx) return
@@ -293,6 +296,31 @@ const GalleryPage = () => {
       backdropCanvas.height = h
       backdropCtx.fillStyle = '#050408'
       backdropCtx.fillRect(0, 0, w, h)
+
+      if (bgImg.complete && bgImg.naturalWidth > 0) {
+        const iw = bgImg.naturalWidth
+        const ih = bgImg.naturalHeight
+        const imgRatio = iw / ih
+        const canvasRatio = w / h
+        let dw: number
+        let dh: number
+        if (canvasRatio > imgRatio) {
+          dw = w
+          dh = w / imgRatio
+        } else {
+          dh = h
+          dw = h * imgRatio
+        }
+        backdropCtx.drawImage(bgImg, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh)
+
+        // Subtle atmospheric contrast vignette so floating cards and rings read crisply
+        const vig = backdropCtx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.15, w * 0.5, h * 0.5, Math.max(w, h) * 0.72)
+        vig.addColorStop(0, 'rgba(5, 4, 8, 0.14)')
+        vig.addColorStop(1, 'rgba(5, 4, 8, 0.68)')
+        backdropCtx.fillStyle = vig
+        backdropCtx.fillRect(0, 0, w, h)
+        return
+      }
 
       const cx0 = w * 0.5
       const cy0 = h * 0.48
@@ -303,14 +331,12 @@ const GalleryPage = () => {
       outer.addColorStop(1, 'rgba(5, 4, 8, 0)')
       backdropCtx.fillStyle = outer
       backdropCtx.fillRect(0, 0, w, h)
-
-      const core = backdropCtx.createRadialGradient(cx0, cy0, 4, cx0, cy0, w * 0.22)
-      core.addColorStop(0, 'rgba(255, 251, 235, 0.36)')
-      core.addColorStop(0.35, 'rgba(251, 191, 36, 0.20)')
-      core.addColorStop(1, 'rgba(251, 191, 36, 0)')
-      backdropCtx.fillStyle = core
-      backdropCtx.fillRect(0, 0, w, h)
     }
+
+    bgImg.onload = () => {
+      bakeBackdrop()
+    }
+    bgImg.src = infiniteBg
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
