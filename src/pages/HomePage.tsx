@@ -275,16 +275,9 @@ const HomePage = () => {
                       ARENA OPERATIONS // LIVE SPRINTS
                     </span>
                   </div>
-                  <h2 className="font-['Orbitron'] text-4xl md:text-5xl font-black italic uppercase tracking-tight text-[#F4F1EA]">
-                    Current <span className="text-[#fbbf24]">Sprints</span>
+                  <h2 className="font-['Orbitron'] text-4xl md:text-5xl font-black italic uppercase tracking-tight text-white">
+                    Current <span className="text-primary">Sprints</span>
                   </h2>
-                  <motion.div
-                    initial={{ scaleX: 0 }}
-                    whileInView={{ scaleX: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.6, ease: 'easeOut' }}
-                    className="h-1 w-28 bg-gradient-to-r from-[#fbbf24] via-[#dc2626] to-transparent mt-4 origin-left"
-                  />
                 </div>
                 <p className="text-sm text-on-surface-variant max-w-md leading-relaxed font-body border-l-2 border-[#ef4444]/60 pl-4">
                   Step into the arena. Pick an active sprint, engineer your solution under constraint, and climb the Code Dynamos leaderboard.
@@ -308,7 +301,7 @@ const HomePage = () => {
                   ))}
                 </div>
               ) : challenges.length === 0 ? (
-                <div className="rounded-2xl bg-[#0e131d] p-12 flex flex-col justify-center items-center h-64 border border-white/10 text-center">
+                <div className="rounded-2xl bg-[#0e131d]/90 backdrop-blur-xl p-12 flex flex-col justify-center items-center h-64 border border-white/10 text-center">
                   <span className="material-symbols-outlined text-4xl text-primary/70 mb-3">
                     terminal
                   </span>
@@ -361,7 +354,7 @@ const HomePage = () => {
                           }}
                           className="relative bg-[#0c1018] h-full p-7 flex flex-col justify-between overflow-hidden"
                         >
-                          {/* Subtle Diagonal Circuit Sheen + Katana Slash Gleam */}
+                          {/* Subtle Diagonal Circuit Sheen + Katana Slash Gleam on Hover */}
                           <div
                             className="absolute inset-0 opacity-[0.04] group-hover:opacity-[0.08] transition-opacity pointer-events-none"
                             style={{
@@ -374,10 +367,7 @@ const HomePage = () => {
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-y-0 left-0 w-24 -skew-x-12 bg-gradient-to-r from-transparent via-[#F4F1EA]/20 to-[#fbbf24]/15 -translate-x-[160%] group-hover:translate-x-[480%] transition-transform duration-700 ease-out z-10"
                           />
-                          <div
-                            className="absolute -right-14 -top-14 w-44 h-44 rounded-full pointer-events-none"
-                            style={{ background: 'radial-gradient(circle, rgba(211,239,87,0.10) 0%, transparent 70%)' }}
-                          />
+                          <div className="absolute -right-14 -top-14 w-44 h-44 rounded-full bg-primary/[0.04] group-hover:bg-primary/[0.12] blur-3xl transition-colors pointer-events-none" />
 
                           <div className="relative">
                             {/* Top Telemetry Header */}

@@ -109,10 +109,7 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
             backgroundSize: '42px 42px',
           }}
         />
-        <div
-          className="absolute -bottom-24 left-1/2 -translate-x-1/2 w-[540px] h-[280px] rounded-full pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at center, rgba(220,38,38,0.16) 0%, transparent 70%)' }}
-        />
+        <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 w-[540px] h-[280px] rounded-full bg-[#dc2626]/12 blur-[120px] pointer-events-none" />
 
         <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-10 md:px-14 pt-10 md:pt-12 pb-24 sm:pb-20">
           {/* Top Notch Tag */}

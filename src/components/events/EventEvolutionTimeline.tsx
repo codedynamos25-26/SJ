@@ -122,9 +122,9 @@ const EventEvolutionTimeline = ({
   onSelectFallback: () => void
 }) => {
   const timelineRef = useRef<HTMLElement | null>(null)
-  const pctRef = useRef<HTMLSpanElement | null>(null)
   const navigate = useNavigate()
   const [activeIdx, setActiveIdx] = useState(0)
+  const [pct, setPct] = useState(0)
 
   const items = events.length >= 2 ? events.slice(0, 6) : FALLBACK_EVENTS
 
@@ -145,13 +145,11 @@ const EventEvolutionTimeline = ({
     [0, 1],
     ['4%', `-${Math.max(35, (items.length - 1) * 28)}%`],
   )
-  const busFill = smoothProgress
+  const busFill = useTransform(smoothProgress, [0, 1], ['0%', '100%'])
 
   useMotionValueEvent(smoothProgress, 'change', (v) => {
     const clamped = Math.max(0, Math.min(1, v))
-    if (pctRef.current) {
-      pctRef.current.textContent = `${Math.round(clamped * 100)}%`
-    }
+    setPct(Math.round(clamped * 100))
     const idx = Math.min(
       items.length - 1,
       Math.floor(clamped * items.length * 0.99),
@@ -195,11 +193,11 @@ const EventEvolutionTimeline = ({
 
         {/* Smooth Scroll-Driven Horizontal Evolution Rail */}
         <div className="relative z-10 w-full my-auto py-8 overflow-visible">
-          {/* Continuous Animated Hardware Signal Bus (GPU scaleX) */}
-          <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[3px] bg-white/10 overflow-hidden">
+          {/* Continuous Animated Hardware Signal Bus */}
+          <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[3px] bg-white/10">
             <motion.div
-              style={{ scaleX: busFill }}
-              className="h-full w-full origin-left bg-gradient-to-r from-[#d97706] via-[#ef4444] to-[#fbbf24] shadow-[0_0_20px_rgba(239,68,68,0.65)]"
+              style={{ width: busFill }}
+              className="h-full bg-gradient-to-r from-[#d97706] via-[#ef4444] to-[#fbbf24] shadow-[0_0_20px_rgba(239,68,68,0.65)]"
             />
           </div>
 
@@ -234,47 +232,40 @@ const EventEvolutionTimeline = ({
                       <div className="font-mono text-[9.5px] font-bold uppercase tracking-[0.26em] text-[#fbbf24]">
                         {eraMeta.era}
                       </div>
-                      <div className="font-mono text-[10px] text-white/60 group-hover:text-white/90 transition-colors">
+                      <div className="font-mono text-[10px] text-white/60">
                         {eraMeta.tech}
                       </div>
                     </div>
-                    <div className="transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
-                      <EraHardwareSvg idx={i % COMPUTE_ERAS.length} active={isActive} />
-                    </div>
+                    <EraHardwareSvg idx={i % COMPUTE_ERAS.length} active={isActive} />
                   </div>
 
                   {/* Signal Bus Pin Node */}
                   <div className="flex items-center mb-4">
                     <div
-                      className={`w-4 h-4 rounded-full border-2 transition-all duration-300 ${
+                      className={`w-4 h-4 rounded-full border-2 transition-all ${
                         isActive
                           ? 'bg-[#fbbf24] border-white scale-125 shadow-[0_0_18px_#fbbf24]'
-                          : 'bg-[#07090d] border-white/40 group-hover:border-[#ef4444] group-hover:bg-[#ef4444] group-hover:shadow-[0_0_14px_#ef4444]'
+                          : 'bg-[#07090d] border-white/40'
                       }`}
                     />
-                    <div className="h-[1px] flex-1 border-b border-dashed border-white/25 group-hover:border-[#fbbf24]/60 transition-colors ml-2" />
+                    <div className="h-[1px] flex-1 border-b border-dashed border-white/25 ml-2" />
                   </div>
 
                   {/* Event Card */}
                   <div
-                    className={`relative overflow-hidden rounded-2xl border p-5 sm:p-6 transition-all duration-300 ${
+                    className={`rounded-2xl border p-5 sm:p-6 transition-all backdrop-blur-xl ${
                       isActive
-                        ? 'bg-[#121016] border-[#fbbf24]/70 shadow-[0_24px_70px_rgba(239,68,68,0.25)] group-hover:border-[#ef4444] group-hover:shadow-[0_26px_75px_rgba(220,38,38,0.38)]'
-                        : 'bg-[#0b0e16] border-white/10 group-hover:bg-[#10141f] group-hover:border-[#ef4444]/75 group-hover:shadow-[0_22px_65px_rgba(220,38,38,0.28)]'
+                        ? 'bg-[#121016]/95 border-[#fbbf24]/70 shadow-[0_24px_70px_rgba(239,68,68,0.22)]'
+                        : 'bg-[#0b0e16]/85 border-white/10'
                     }`}
                   >
-                    <div className="absolute top-0 left-0 right-0 h-[2px] group-hover:h-[3px] transition-all duration-300 bg-gradient-to-r from-[#dc2626] via-[#fbbf24] to-transparent z-20" />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 left-0 w-24 -skew-x-12 bg-gradient-to-r from-transparent via-[#F4F1EA]/20 to-[#ef4444]/15 -translate-x-[160%] group-hover:translate-x-[460%] transition-transform duration-700 ease-out z-10"
-                    />
                     <div className="flex items-center justify-between gap-2 mb-3 font-mono text-[9.5px] uppercase tracking-widest">
                       <span className="text-[#ef4444] font-bold">{ev.date}</span>
-                      <span className="px-2 py-0.5 rounded-full border border-white/15 group-hover:border-[#fbbf24]/50 group-hover:text-[#fbbf24] transition-colors text-white/75">
+                      <span className="px-2 py-0.5 rounded-full border border-white/15 text-white/75">
                         {ev.type}
                       </span>
                     </div>
-                    <h3 className="font-['Montserrat'] font-black text-xl text-[#F4F1EA] group-hover:text-[#fbbf24] transition-colors mb-2">
+                    <h3 className="font-['Montserrat'] font-black text-xl text-[#F4F1EA] mb-2">
                       {ev.title}
                     </h3>
                     <p className="text-xs text-white/65 font-body leading-relaxed line-clamp-2 mb-4">
@@ -282,7 +273,7 @@ const EventEvolutionTimeline = ({
                     </p>
                     <div className="flex items-center justify-between pt-3 border-t border-white/10 font-mono text-[9.5px] uppercase tracking-wider text-white/50">
                       <span className="truncate">{ev.location}</span>
-                      <span className="text-[#fbbf24] font-bold shrink-0 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                      <span className="text-[#fbbf24] font-bold shrink-0">
                         {isFallback ? 'Browse Queue ↓' : 'Open Node →'}
                       </span>
                     </div>
@@ -295,9 +286,7 @@ const EventEvolutionTimeline = ({
 
         {/* Bottom Progress Indicator */}
         <div className="relative z-10 max-w-[1440px] w-full mx-auto px-6 md:px-10 flex items-center justify-between font-mono text-[10px] text-white/55">
-          <span>
-            TIMELINE PROGRESS // <span ref={pctRef}>0%</span>
-          </span>
+          <span>TIMELINE PROGRESS // {pct}%</span>
           <span>KEEP SCROLLING ↓</span>
         </div>
       </div>

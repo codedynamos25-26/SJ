@@ -102,7 +102,7 @@ const RadialNavMenu = ({ isAuthenticated, isAdmin }: RadialNavMenuProps) => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22 }}
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-[95] bg-black/85 flex items-end justify-center pb-22 sm:pb-24 px-3 sm:px-4"
+            className="fixed inset-0 z-[95] bg-black/75 backdrop-blur-md flex items-end justify-center pb-22 sm:pb-24 px-3 sm:px-4"
           >
             {/* True Semi-Circle Radial Dome (responsive aspect-[2/1]) */}
             <motion.div
@@ -315,21 +315,29 @@ const RadialNavMenu = ({ isAuthenticated, isAdmin }: RadialNavMenuProps) => {
           aria-expanded={open}
           aria-label={open ? 'Close navigation map' : 'Explore Code Dynamos'}
           title={open ? 'Close Menu' : 'Explore Menu'}
-          className={`group relative w-14 h-14 rounded-full border-2 flex items-center justify-center transition-all duration-300 shadow-[0_12px_40px_rgba(0,0,0,0.75)] active:scale-90 ${
+          className={`group relative w-14 h-14 rounded-full border-2 backdrop-blur-xl flex items-center justify-center transition-all duration-300 shadow-[0_12px_40px_rgba(0,0,0,0.75)] active:scale-90 ${
             open
               ? 'bg-[#dc2626] border-white/80 text-white shadow-[0_0_28px_rgba(220,38,38,0.65)]'
-              : 'bg-[#0b0f17] border-[#F4F1EA]/55 text-[#F4F1EA] hover:scale-105 hover:border-[#ef4444] hover:text-[#ef4444] hover:shadow-[0_0_28px_rgba(239,68,68,0.4)]'
+              : 'bg-[#0b0f17]/92 border-[#F4F1EA]/55 text-[#F4F1EA] hover:scale-105 hover:border-[#ef4444] hover:text-[#ef4444] hover:shadow-[0_0_28px_rgba(239,68,68,0.4)]'
           }`}
         >
           {!open && (
-            <span
-              className="absolute -inset-1.5 rounded-full border-2 border-dashed border-[#ef4444]/65 pointer-events-none animate-[spin_9s_linear_infinite]"
+            <motion.span
+              animate={{ rotate: 360 }}
+              transition={{ repeat: Infinity, duration: 5.5, ease: 'linear' }}
+              className="absolute -inset-1.5 rounded-full border-2 border-dashed border-[#ef4444]/65 pointer-events-none"
             />
           )}
           {open ? (
             <X className="w-6 h-6 stroke-[2.5]" />
           ) : (
-            <Compass className="w-6 h-6 stroke-[2.1] transition-transform duration-500 group-hover:rotate-45" />
+            <motion.span
+              animate={{ rotate: 360 }}
+              transition={{ repeat: Infinity, duration: 8, ease: 'linear' }}
+              className="inline-flex items-center justify-center"
+            >
+              <Compass className="w-6 h-6 stroke-[2.1]" />
+            </motion.span>
           )}
         </button>
       </div>

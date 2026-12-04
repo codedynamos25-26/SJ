@@ -194,13 +194,15 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
   const clashTextScale = useTransform(smoothProgress, [0.80, 0.90, 1], [1.05, 1, 0.99])
   const clashCtaY = useTransform(smoothProgress, [0.82, 0.91], [20, 0])
 
+  const progressBarWidth = useTransform(smoothProgress, [0, 1], ['0%', '100%'])
+
   useMotionValueEvent(smoothProgress, 'change', (v) => {
     const p = clamp01(v)
     const beat = p < 0.15 ? 0 : p < 0.31 ? 1 : p < 0.54 ? 2 : p < 0.81 ? 3 : 4
     setActiveBeat((prev) => (prev !== beat ? beat : prev))
   })
 
-  // Staged image preload + bounded sliding-window ImageBitmap decode (keeps VRAM ~140MB vs ~1.3GB)
+  // Staged preload + GPU ImageBitmap decode across all 159 frames
   useEffect(() => {
     let mounted = true
     const imgs: HTMLImageElement[] = new Array(TOTAL_FRAMES)
@@ -218,18 +220,16 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
             return
           }
           imgs[idx] = img
-          if (idx <= IDLE_MAX_FRAME || idx === 33 || idx === 65 || idx === 158) {
-            try {
-              if (typeof createImageBitmap === 'function') {
-                const bm = await createImageBitmap(img)
-                if (mounted) bitmaps[idx] = bm
-                else bm.close()
-              } else if ('decode' in img) {
-                await img.decode()
-              }
-            } catch {
-              // Fallback to HTMLImageElement
+          try {
+            if (typeof createImageBitmap === 'function') {
+              const bm = await createImageBitmap(img)
+              if (mounted) bitmaps[idx] = bm
+              else bm.close()
+            } else if ('decode' in img) {
+              await img.decode()
             }
+          } catch {
+            // Fallback to HTMLImageElement
           }
           if (mounted && idx === 0) setHeroLoaded(true)
           resolve()
@@ -246,7 +246,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
         loadFrame(158),
       ])
 
-      const batchSize = 8
+      const batchSize = 10
       for (let start = IDLE_MAX_FRAME + 1; start < TOTAL_FRAMES; start += batchSize) {
         if (!mounted) break
         const batch: Promise<void>[] = []
@@ -267,51 +267,27 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
     }
   }, [])
 
-  // Crisp single-frame renderer across all 159 frames (pauses offscreen/hidden tabs, bounded VRAM window)
+  // Crisp single-frame renderer across all 159 frames
   useEffect(() => {
     const canvas = canvasRef.current
-    const container = containerRef.current
-    if (!canvas || !container) return
+    if (!canvas) return
     const ctx = canvas.getContext('2d', { alpha: false })
     if (!ctx) return
 
     let rafId = 0
-    let isVisible = true
-    let isTabVisible = typeof document !== 'undefined' ? !document.hidden : true
     let w = 0
     let h = 0
-    let cachedContainerTop = 0
-    let topGrad: CanvasGradient | null = null
-    let botGrad: CanvasGradient | null = null
-    let lastDrawNow = 0
-    let lastDrawnIdx = -1
-    const MIN_FRAME_MS = 16
-    const MIN_IDLE_MS = 33
-    const BITMAP_WINDOW_RADIUS = 12
-    const pendingDecode = new Set<number>()
     const startTime = performance.now()
     let prevNow = startTime
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
-      cachedContainerTop = window.scrollY + container.getBoundingClientRect().top
-      const dpr = Math.min(window.devicePixelRatio || 1, rect.width >= 1100 ? 1.25 : 1.5)
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
       w = Math.max(1, Math.floor(rect.width))
       h = Math.max(1, Math.floor(rect.height))
       canvas.width = Math.floor(w * dpr)
       canvas.height = Math.floor(h * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.imageSmoothingEnabled = true
-      ctx.imageSmoothingQuality = 'medium'
-      lastDrawnIdx = -1
-
-      topGrad = ctx.createLinearGradient(0, 0, 0, h * 0.22)
-      topGrad.addColorStop(0, 'rgba(7, 9, 13, 0.72)')
-      topGrad.addColorStop(1, 'rgba(7, 9, 13, 0)')
-
-      botGrad = ctx.createLinearGradient(0, h * 0.78, 0, h)
-      botGrad.addColorStop(0, 'rgba(7, 9, 13, 0)')
-      botGrad.addColorStop(1, 'rgba(7, 9, 13, 0.82)')
     }
 
     resize()
@@ -319,64 +295,17 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
     ro?.observe(canvas)
 
-    sparksRef.current = Array.from({ length: 16 }, () => createSpark(w, h, 'ambient'))
-
-    const warmNearbyBitmaps = (centerIdx: number) => {
-      if (typeof createImageBitmap !== 'function') return
-      const imgs = imagesRef.current
-      const bitmaps = bitmapsRef.current
-      const prewarmDuel = centerIdx >= 42 && centerIdx <= 82
-
-      for (let i = 0; i < TOTAL_FRAMES; i++) {
-        if (i <= IDLE_MAX_FRAME || i === 33 || i === 65 || i === 158) continue
-        if (prewarmDuel && i >= 65 && i <= 86) continue
-        if (bitmaps[i] && Math.abs(i - centerIdx) > BITMAP_WINDOW_RADIUS + 8) {
-          bitmaps[i]?.close()
-          bitmaps[i] = null
-        }
-      }
-
-      const lo = Math.max(0, centerIdx - 4)
-      const hi = Math.min(TOTAL_FRAMES - 1, Math.max(centerIdx + BITMAP_WINDOW_RADIUS, prewarmDuel ? 86 : 0))
-      for (let i = lo; i <= hi; i++) {
-        if (bitmaps[i] || pendingDecode.has(i)) continue
-        const im = imgs[i]
-        if (!im || !im.complete || im.naturalWidth === 0) continue
-        pendingDecode.add(i)
-        createImageBitmap(im)
-          .then((bm) => {
-            const nearDuelPrewarm = displayedFrameRef.current >= 42 && displayedFrameRef.current <= 82 && i >= 65 && i <= 86
-            if (Math.abs(i - displayedFrameRef.current) <= BITMAP_WINDOW_RADIUS + 8 || nearDuelPrewarm || i <= IDLE_MAX_FRAME || i === 33 || i === 65 || i === 158) {
-              bitmaps[i] = bm
-            } else {
-              bm.close()
-            }
-          })
-          .catch(() => {})
-          .finally(() => {
-            pendingDecode.delete(i)
-          })
-      }
-    }
+    sparksRef.current = Array.from({ length: 40 }, () => createSpark(w, h, 'ambient'))
 
     const render = (now: number) => {
-      if (!isVisible || !isTabVisible) {
-        rafId = 0
-        return
-      }
-
-      const isIdle = Math.abs(window.scrollY - cachedContainerTop) < 8 && smoothProgress.get() < 0.03
-      if (now - lastDrawNow < (isIdle ? MIN_IDLE_MS : MIN_FRAME_MS)) {
-        rafId = requestAnimationFrame(render)
-        return
-      }
-      lastDrawNow = now
-
       const dt = Math.min(0.05, Math.max(0.001, (now - prevNow) * 0.001))
       prevNow = now
 
       const p = clamp01(smoothProgress.get())
       const imgs = imagesRef.current
+
+      ctx.fillStyle = '#07090d'
+      ctx.fillRect(0, 0, w, h)
 
       if (imgs.length === TOTAL_FRAMES) {
         const tSec = (now - startTime) * 0.001
@@ -402,7 +331,6 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
           TOTAL_FRAMES - 1,
           Math.max(0, Math.round(displayedFrameRef.current))
         )
-        warmNearbyBitmaps(exactIdx)
         const focalX = w < 768 && p > 0.36 && p < 0.56 ? 0.42 : 0.5
 
         const getReadyFrame = (idx: number): FrameSource | undefined => {
@@ -411,33 +339,30 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
           const im = imgs[idx]
           if (im && im.complete && im.naturalWidth > 0) return im
           for (let offset = 1; offset <= 12; offset++) {
-            const backIdx = Math.max(0, idx - offset)
-            const back = bitmapsRef.current[backIdx] || (imgs[backIdx]?.complete && imgs[backIdx]?.naturalWidth > 0 ? imgs[backIdx] : undefined)
+            const back = bitmapsRef.current[Math.max(0, idx - offset)]
             if (back) return back
           }
           return bitmapsRef.current[0] || imgs[0]
         }
 
         const frameObj = getReadyFrame(exactIdx)
-        if (frameObj && (exactIdx !== lastDrawnIdx || !isIdle)) {
-          ctx.fillStyle = '#07090d'
-          ctx.fillRect(0, 0, w, h)
-          drawCoverImage(ctx, frameObj, w, h, 1.0, focalX)
-          lastDrawnIdx = exactIdx
-        }
-      } else {
-        ctx.fillStyle = '#07090d'
-        ctx.fillRect(0, 0, w, h)
+
+        // Clean full-frame render
+        drawCoverImage(ctx, frameObj, w, h, 1.0, focalX)
       }
 
-      if (topGrad) {
-        ctx.fillStyle = topGrad
-        ctx.fillRect(0, 0, w, h * 0.22)
-      }
-      if (botGrad) {
-        ctx.fillStyle = botGrad
-        ctx.fillRect(0, h * 0.78, w, h * 0.22)
-      }
+      // Subtle top & bottom atmospheric vignette
+      const topGrad = ctx.createLinearGradient(0, 0, 0, h * 0.22)
+      topGrad.addColorStop(0, 'rgba(7, 9, 13, 0.72)')
+      topGrad.addColorStop(1, 'rgba(7, 9, 13, 0)')
+      ctx.fillStyle = topGrad
+      ctx.fillRect(0, 0, w, h * 0.22)
+
+      const botGrad = ctx.createLinearGradient(0, h * 0.72, 0, h)
+      botGrad.addColorStop(0, 'rgba(7, 9, 13, 0)')
+      botGrad.addColorStop(1, 'rgba(7, 9, 13, 0.88)')
+      ctx.fillStyle = botGrad
+      ctx.fillRect(0, h * 0.72, w, h * 0.28)
 
       // Ambient drifting embers / clash sparks
       const sparkMode: 'ambient' | 'duel' | 'clash' =
@@ -473,37 +398,11 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
       rafId = requestAnimationFrame(render)
     }
 
-    const startLoop = () => {
-      if (!rafId && isVisible && isTabVisible) {
-        prevNow = performance.now()
-        rafId = requestAnimationFrame(render)
-      }
-    }
-
-    const io = typeof IntersectionObserver !== 'undefined'
-      ? new IntersectionObserver(
-          (entries) => {
-            isVisible = entries[0]?.isIntersecting ?? true
-            if (isVisible) startLoop()
-          },
-          { threshold: 0 }
-        )
-      : null
-    io?.observe(container)
-
-    const onVisibility = () => {
-      isTabVisible = !document.hidden
-      if (isTabVisible) startLoop()
-    }
-    document.addEventListener('visibilitychange', onVisibility)
-
-    startLoop()
+    rafId = requestAnimationFrame(render)
     return () => {
-      if (rafId) cancelAnimationFrame(rafId)
+      cancelAnimationFrame(rafId)
       window.removeEventListener('resize', resize)
-      document.removeEventListener('visibilitychange', onVisibility)
       ro?.disconnect()
-      io?.disconnect()
     }
   }, [smoothProgress])
 
@@ -621,7 +520,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
             style={{ pointerEvents: activeBeat === 0 ? 'auto' : 'none' }}
             className="flex items-end justify-start"
           >
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 md:gap-8 bg-[#07090d]/88 border border-white/10 rounded-2xl px-5 py-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 md:gap-8 bg-black/55 backdrop-blur-md border border-white/10 rounded-2xl px-5 py-4">
               <div>
                 <div className="font-['Poppins'] text-xl md:text-2xl font-black text-white tabular-nums">
                   {stats.totalUsers}+
@@ -670,7 +569,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
         >
           <div
             style={{ pointerEvents: activeBeat === 1 ? 'auto' : 'none' }}
-            className="w-full max-w-[360px] md:max-w-[390px] bg-[#0b0f17]/95 border border-white/15 rounded-2xl p-5 md:p-6 shadow-[0_28px_80px_rgba(0,0,0,0.85)] relative overflow-hidden"
+            className="w-full max-w-[360px] md:max-w-[390px] bg-[#0b0f17]/92 backdrop-blur-xl border border-white/15 rounded-2xl p-5 md:p-6 shadow-[0_28px_80px_rgba(0,0,0,0.85)] relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#dc2626] via-primary to-transparent" />
             <div className="font-mono text-[10px] uppercase tracking-[0.26em] text-primary mb-2">
@@ -707,7 +606,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
         >
           <motion.div
             style={{ x: card2X, pointerEvents: activeBeat === 2 ? 'auto' : 'none' }}
-            className="w-full max-w-[375px] bg-[#0b0f17]/95 border border-primary/25 rounded-2xl p-5 md:p-6 shadow-[0_32px_90px_rgba(0,0,0,0.88)] relative overflow-hidden"
+            className="w-full max-w-[375px] bg-[#0b0f17]/92 backdrop-blur-xl border border-primary/25 rounded-2xl p-5 md:p-6 shadow-[0_32px_90px_rgba(0,0,0,0.88)] relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-primary via-[#dc2626] to-transparent" />
             <div className="rounded-xl overflow-hidden mb-4 aspect-[16/9] max-h-36 sm:max-h-none bg-[#07090d] border border-white/10">
@@ -844,7 +743,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
               <button
                 type="button"
                 onClick={onExploreSprints}
-                className="bg-[#0b0f17]/90 border border-white/25 text-white px-6 py-3.5 rounded-lg font-black text-xs uppercase tracking-[0.2em] hover:border-amber-300/70 hover:text-amber-300 transition-all"
+                className="bg-black/65 backdrop-blur-md border border-white/25 text-white px-6 py-3.5 rounded-lg font-black text-xs uppercase tracking-[0.2em] hover:border-amber-300/70 hover:text-amber-300 transition-all"
               >
                 Active Sprints ↓
               </button>
@@ -852,11 +751,11 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
           </motion.div>
         </motion.div>
 
-        {/* Bottom Scroll Progress Hairline (GPU scaleX, zero layout recalc) */}
-        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/10 z-30 overflow-hidden">
+        {/* Bottom Scroll Progress Hairline */}
+        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/10 z-30">
           <motion.div
-            style={{ scaleX: smoothProgress }}
-            className="h-full w-full origin-left bg-gradient-to-r from-[#ef4444] via-amber-400 to-[#F4F1EA]"
+            style={{ width: progressBarWidth }}
+            className="h-full bg-gradient-to-r from-[#ef4444] via-amber-400 to-[#F4F1EA]"
           />
         </div>
       </div>
