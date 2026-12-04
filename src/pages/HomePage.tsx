@@ -9,6 +9,23 @@ import { useAuth } from '../context/AuthContext'
 import ScrollDuelArena from '../components/home/ScrollDuelArena'
 import logoImg from '../assets/logo.jpeg'
 
+const FALLING_BIT_STREAMS = Array.from({ length: 28 }, (_, i) => {
+  const left = 2 + i * 3.55
+  const duration = 1.15 + (i % 5) * 0.24
+  const delay = -((i * 0.19) % 1.4)
+  const chars = Array.from(
+    { length: 7 },
+    (__, j) => ((i * 7 + j * 3) % 2 === 0 ? '1' : '0')
+  )
+  const tone =
+    i % 7 === 0
+      ? 'text-[#fbbf24]/85'
+      : i % 3 === 0
+        ? 'text-primary/80'
+        : 'text-white/45'
+  return { id: i, left, duration, delay, chars, tone }
+})
+
 interface HomeStats {
   totalUsers: number
   totalEvents: number
@@ -70,8 +87,8 @@ const HomePage = () => {
   const [isZooming, setIsZooming] = useState(false)
 
   useEffect(() => {
-    const zoomTimer = setTimeout(() => setIsZooming(true), 650)
-    const hideTimer = setTimeout(() => setShowSplash(false), 1200)
+    const zoomTimer = setTimeout(() => setIsZooming(true), 950)
+    const hideTimer = setTimeout(() => setShowSplash(false), 1500)
     return () => {
       clearTimeout(zoomTimer)
       clearTimeout(hideTimer)
@@ -125,9 +142,8 @@ const HomePage = () => {
             animate={{ opacity: isZooming ? 0 : 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.55, ease: [0.6, 0.05, -0.01, 0.9] }}
-            className={`fixed inset-0 z-[9999] bg-[#07090d] flex flex-col items-center justify-center overflow-hidden ${
-              isZooming ? 'pointer-events-none' : ''
-            }`}
+            className={`fixed inset-0 z-[9999] bg-[#07090d] flex flex-col items-center justify-center overflow-hidden ${isZooming ? 'pointer-events-none' : ''
+              }`}
           >
             <div
               className="absolute inset-0 opacity-[0.06] pointer-events-none"
@@ -148,6 +164,29 @@ const HomePage = () => {
               className="absolute w-60 h-60 border border-primary/15 rounded-full pointer-events-none"
             />
             <div className="scanline" />
+
+            {/* Falling Binary Bits Rain during Page Load */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+              {FALLING_BIT_STREAMS.map((stream) => (
+                <div
+                  key={stream.id}
+                  className={`absolute top-0 flex flex-col items-center gap-1.5 font-mono text-[11px] sm:text-xs font-bold leading-none select-none will-change-transform ${stream.tone}`}
+                  style={{
+                    left: `${stream.left}%`,
+                    animation: `fallBit ${stream.duration}s linear ${stream.delay}s infinite`,
+                  }}
+                >
+                  {stream.chars.map((bit, idx) => (
+                    <span
+                      key={idx}
+                      style={{ opacity: Math.max(0.2, 1 - idx * 0.12) }}
+                    >
+                      {bit}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
 
             <motion.div
               initial={{ scale: 0.85, opacity: 0 }}

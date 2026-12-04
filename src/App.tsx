@@ -5,7 +5,6 @@ import { GoogleOAuthProvider } from '@react-oauth/google'
 
 import { AuthProvider } from './context/AuthContext'
 import { ProtectedRoute, AdminRoute } from './components/ui/ProtectedRoute'
-import CustomCursor from './components/ui/CustomCursor'
 import HomePage from './pages/HomePage'
 
 // Route Code-Splitting for Lightning-Fast Initial Page Loads
@@ -58,7 +57,6 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
-          <CustomCursor />
           <Suspense fallback={<PageLoadingFallback />}>
             <Routes>
               {/* Public routes */}

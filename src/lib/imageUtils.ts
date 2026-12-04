@@ -21,7 +21,13 @@ export const formatDriveImageUrl = (url: string): string => {
  */
 export const compressImage = (file: File, maxWidth = 1200, maxHeight = 1200, quality = 0.8): Promise<string> => {
   return new Promise((resolve, reject) => {
-    if (file.size <= 150 * 1024) {
+    if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+      reject(new Error('SVG images are not allowed for profile photos. Please choose PNG, JPG, or WebP.'))
+      return
+    }
+
+    const isAllowedDirectRaster = /^image\/(png|jpe?g|webp|gif)$/i.test(file.type)
+    if (isAllowedDirectRaster && file.size <= 150 * 1024) {
       const reader = new FileReader()
       reader.onloadend = () => resolve(reader.result as string)
       reader.onerror = (err) => reject(err)

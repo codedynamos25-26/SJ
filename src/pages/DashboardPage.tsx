@@ -11,7 +11,7 @@ import LeetCodeSettings from '../components/ui/LeetCodeSettings'
 interface DashboardData {
   user: {
     id: string; name: string; email: string; xp: number; rank: number
-    usn: string; department: string; year: string; semester?: string; avatar?: string; githubUrl: string; linkedinUrl?: string; track: string
+    usn: string; department: string; year: string; semester?: string; avatar?: string; githubUrl: string; linkedinUrl?: string; leetcodeProfile?: string; leetcodeSolved?: number; track: string
   }
   enrolledEvents: Array<{ id: string; type: string; date: string; title: string; status: string; accent: string }>
   activeChallenges: Array<{ id: string; title: string; difficulty: string; xp: number; verified: boolean }>
@@ -21,36 +21,57 @@ interface DashboardData {
 const fetchDashboard = () => api.get<DashboardData>('/dashboard').then((r) => r.data)
 
 const DashboardPage = () => {
-  const { logout, user: authUser } = useAuth()
+  const { logout, user: authUser, updateUser } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [editingField, setEditingField] = useState<'year' | 'semester' | 'track' | 'usn' | 'department' | 'name' | 'githubUrl' | 'linkedinUrl' | null>(null)
   const [draftValue, setDraftValue] = useState('')
   const [avatarUrlInput, setAvatarUrlInput] = useState('')
-  const [avatarSavedMsg, setAvatarSavedMsg] = useState(false)
+  const [showPhotoUrlInput, setShowPhotoUrlInput] = useState(false)
+  const [profileNotice, setProfileNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const avatarFileRef = useRef<HTMLInputElement>(null)
 
+  const notify = (type: 'success' | 'error', text: string) => {
+    setProfileNotice({ type, text })
+    setTimeout(() => {
+      setProfileNotice((prev) => (prev?.text === text ? null : prev))
+    }, 3200)
+  }
+
   const updateProfile = useMutation({
-    mutationFn: (updates: Record<string, any>) => api.put('/user/profile', updates),
+    mutationFn: (updates: Partial<DashboardData['user']>) => api.put<DashboardData['user']>('/user/profile', updates),
     onMutate: async (updates) => {
+      setProfileNotice(null)
       await queryClient.cancelQueries({ queryKey: ['dashboard'] })
-      const previous = queryClient.getQueryData(['dashboard'])
-      queryClient.setQueryData(['dashboard'], (old: any) => {
+      const previous = queryClient.getQueryData<DashboardData>(['dashboard'])
+      queryClient.setQueryData<DashboardData>(['dashboard'], (old) => {
         if (!old) return old
         return { ...old, user: { ...old.user, ...updates } }
       })
       return { previous }
     },
-    onError: (_err, _updates, context) => {
+    onError: (err: unknown, _updates, context) => {
       if (context?.previous) queryClient.setQueryData(['dashboard'], context.previous)
+      const apiErr = err as { response?: { data?: { error?: string } } }
+      notify('error', apiErr?.response?.data?.error || 'Could not save profile changes. Please try again.')
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
+      const serverUser = res?.data
+      if (serverUser) {
+        updateUser(serverUser)
+        queryClient.setQueryData<DashboardData>(['dashboard'], (old) => {
+          if (!old) return old
+          return { ...old, user: { ...old.user, ...serverUser } }
+        })
+      }
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] })
+      notify('success', 'Profile updated')
     },
   })
 
   const startEdit = (field: 'year' | 'semester' | 'track' | 'usn' | 'department' | 'name' | 'githubUrl' | 'linkedinUrl', current?: string) => {
+    setProfileNotice(null)
     setEditingField(field)
     setDraftValue(current ?? '')
   }
@@ -61,33 +82,42 @@ const DashboardPage = () => {
   }
 
   const saveEdit = () => {
-    if (!editingField) return
+    if (!editingField || updateProfile.isPending) return
     const nextValue = draftValue.trim()
     if (!nextValue) {
-      cancelEdit()
+      notify('error', `${editingField.toUpperCase()} cannot be empty`)
       return
     }
     updateProfile.mutate({ [editingField]: nextValue }, { onSuccess: () => cancelEdit() })
   }
 
   const saveOptionalEdit = () => {
-    if (!editingField) return
+    if (!editingField || updateProfile.isPending) return
     updateProfile.mutate({ [editingField]: draftValue.trim() }, { onSuccess: () => cancelEdit() })
+  }
+
+  const handleKeyAction = (e: React.KeyboardEvent<HTMLInputElement>, optional = false) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      if (optional) saveOptionalEdit()
+      else saveEdit()
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      cancelEdit()
+    }
   }
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
     try {
       const compressed = await compressImage(file, 480, 480, 0.82)
-      updateProfile.mutate({ avatar: compressed }, {
-        onSuccess: () => {
-          setAvatarSavedMsg(true)
-          setTimeout(() => setAvatarSavedMsg(false), 2500)
-        },
-      })
-    } catch (err) {
+      updateProfile.mutate({ avatar: compressed })
+    } catch (err: unknown) {
       console.error('Avatar compression failed:', err)
+      const msg = err instanceof Error ? err.message : 'Unable to process this image. Please try PNG/JPG/WebP.'
+      notify('error', msg)
     }
   }
 
@@ -148,74 +178,322 @@ const DashboardPage = () => {
       </header>
 
       <main className="pt-20 p-4 sm:p-6 md:p-8 max-w-[1400px] mx-auto">
-        {/* Welcome + Student Profile Photo */}
-        <section className="mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-4 sm:gap-5">
-            <div className="relative group shrink-0">
-              {user.avatar ? (
-                <img
-                  src={user.avatar}
-                  alt={user.name}
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-primary shadow-[0_0_24px_rgba(211,239,87,0.25)]"
+        {/* UNIFIED TOP SECTION: Profile + Name Change + Photo + Student Profile Validation + LeetCode */}
+        <section className="bg-surface-container rounded-2xl p-5 sm:p-6 mb-8 border border-outline-variant/15 space-y-6">
+          {/* Profile Photo + Full Name Change */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-5 border-b border-outline-variant/15">
+            <div className="flex items-center gap-4 sm:gap-5">
+              <div className="relative group shrink-0">
+                {user.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt={user.name}
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-primary shadow-[0_0_24px_rgba(211,239,87,0.25)] logo-color"
+                  />
+                ) : (
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/15 border-2 border-primary/50 flex items-center justify-center font-black text-xl sm:text-2xl text-primary">
+                    {user.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => avatarFileRef.current?.click()}
+                  title="Upload Profile Photo"
+                  className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg hover:scale-110 transition-transform"
+                >
+                  <span className="material-symbols-outlined text-sm">photo_camera</span>
+                </button>
+                <input
+                  ref={avatarFileRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={handleAvatarUpload}
+                  className="hidden"
                 />
-              ) : (
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/15 border-2 border-primary/50 flex items-center justify-center font-black text-xl sm:text-2xl text-primary">
-                  {user.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => avatarFileRef.current?.click()}
-                title="Upload Profile Photo"
-                className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg hover:scale-110 transition-transform"
-              >
-                <span className="material-symbols-outlined text-sm">photo_camera</span>
-              </button>
-              <input
-                ref={avatarFileRef}
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarUpload}
-                className="hidden"
-              />
+              </div>
+
+              <div className="min-w-0">
+                <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-on-surface-variant mb-1">OPERATOR HUB</div>
+                {editingField === 'name' ? (
+                  <div className="flex items-center gap-2 mt-1">
+                    <input
+                      autoFocus
+                      value={draftValue}
+                      onChange={(e) => setDraftValue(e.target.value)}
+                      onKeyDown={(e) => handleKeyAction(e)}
+                      placeholder="Full Name"
+                      className="font-headline font-black text-2xl sm:text-4xl bg-black/30 px-2.5 py-1 rounded border border-primary/50 focus:outline-none placeholder:text-on-surface-variant/30 text-white"
+                    />
+                    <button type="button" onClick={() => saveEdit()} disabled={updateProfile.isPending} className="text-primary p-2" title="Save Name">
+                      <span className="material-symbols-outlined text-xl">check</span>
+                    </button>
+                    <button type="button" onClick={cancelEdit} className="text-error p-2" title="Cancel">
+                      <span className="material-symbols-outlined text-xl">close</span>
+                    </button>
+                  </div>
+                ) : (
+                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tighter flex flex-wrap items-center gap-2">
+                    Welcome back, <span className="text-primary">{user.name}</span>
+                    <button type="button" onClick={() => startEdit('name', user.name)} className="p-1 rounded-full text-primary hover:text-white transition-colors" title="Edit Full Name">
+                      <span className="material-symbols-outlined text-lg">edit</span>
+                    </button>
+                  </h1>
+                )}
+                <p className="text-on-surface-variant font-body mt-1 text-sm">
+                  2026 Season · Rank #{user.rank} · {user.xp.toLocaleString()} XP
+                </p>
+              </div>
             </div>
 
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-on-surface-variant mb-1">OPERATOR HUB</div>
-              {editingField === 'name' ? (
-                <div className="flex items-center gap-2 mt-1">
-                  <input
-                    value={draftValue}
-                    onChange={(e) => setDraftValue(e.target.value)}
-                    placeholder="Full Name"
-                    className="font-headline font-black text-2xl sm:text-4xl bg-transparent border-b border-primary/50 focus:outline-none placeholder:text-on-surface-variant/30 text-white"
-                  />
-                  <button onClick={() => saveEdit()} className="text-primary p-2">
-                    <span className="material-symbols-outlined text-xl">check</span>
+            {/* Photo Upload/URL Controls + Status Feedback */}
+            <div className="flex flex-col sm:items-end gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => avatarFileRef.current?.click()}
+                  disabled={updateProfile.isPending}
+                  className="px-3.5 py-1.5 bg-primary text-on-primary text-[10px] font-mono font-black uppercase tracking-wider rounded-lg hover:brightness-110 transition-all disabled:opacity-50"
+                >
+                  Upload Photo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPhotoUrlInput((v) => !v)}
+                  className="px-3.5 py-1.5 border border-white/15 text-on-surface-variant hover:text-white hover:border-primary/50 text-[10px] font-mono uppercase tracking-wider rounded-lg transition-all"
+                >
+                  {showPhotoUrlInput ? 'Hide URL' : 'Paste Image URL'}
+                </button>
+                {user.avatar && (
+                  <button
+                    type="button"
+                    onClick={() => updateProfile.mutate({ avatar: '' })}
+                    disabled={updateProfile.isPending}
+                    className="px-3 py-1.5 border border-error/40 text-error text-[10px] font-mono uppercase rounded-lg hover:bg-error hover:text-white transition-all"
+                  >
+                    Remove
                   </button>
-                  <button onClick={cancelEdit} className="text-error p-2">
-                    <span className="material-symbols-outlined text-xl">close</span>
+                )}
+              </div>
+
+              {showPhotoUrlInput && (
+                <div className="flex gap-2 w-full sm:w-80 mt-1">
+                  <input
+                    type="text"
+                    value={avatarUrlInput}
+                    onChange={(e) => setAvatarUrlInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        const formatted = formatDriveImageUrl(avatarUrlInput)
+                        if (!formatted) return
+                        updateProfile.mutate(
+                          { avatar: formatted },
+                          {
+                            onSuccess: () => {
+                              setAvatarUrlInput('')
+                              setShowPhotoUrlInput(false)
+                            },
+                          },
+                        )
+                      }
+                    }}
+                    placeholder="Or paste image / Google Drive photo link..."
+                    className="flex-1 bg-surface-container-high border border-outline-variant/30 focus:border-primary rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={updateProfile.isPending}
+                    onClick={() => {
+                      const formatted = formatDriveImageUrl(avatarUrlInput)
+                      if (!formatted) return
+                      updateProfile.mutate(
+                        { avatar: formatted },
+                        {
+                          onSuccess: () => {
+                            setAvatarUrlInput('')
+                            setShowPhotoUrlInput(false)
+                          },
+                        },
+                      )
+                    }}
+                    className="px-3 py-1.5 border border-primary/40 text-primary hover:bg-primary hover:text-on-primary text-[10px] font-mono font-black uppercase rounded-lg transition-all"
+                  >
+                    Save URL
                   </button>
                 </div>
-              ) : (
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tighter flex flex-wrap items-center gap-2">
-                  Welcome back, <span className="text-primary">{user.name}</span>
-                  <button onClick={() => startEdit('name', user.name)} className="p-1 rounded-full text-primary hover:text-white transition-colors" title="Edit Full Name">
-                    <span className="material-symbols-outlined text-lg">edit</span>
-                  </button>
-                </h1>
               )}
-              <p className="text-on-surface-variant font-body mt-1 text-sm">
-                2026 Season · Rank #{user.rank} · {user.xp.toLocaleString()} XP
-              </p>
+
+              {updateProfile.isPending && (
+                <span className="text-[10px] font-mono uppercase tracking-widest text-amber-300 animate-pulse">
+                  Saving changes...
+                </span>
+              )}
+              {profileNotice && !updateProfile.isPending && (
+                <div
+                  className={`text-[10px] font-mono uppercase tracking-widest px-3 py-1.5 rounded-lg border ${
+                    profileNotice.type === 'error'
+                      ? 'text-error bg-error/10 border-error/35'
+                      : 'text-primary bg-primary/10 border-primary/35'
+                  }`}
+                >
+                  {profileNotice.text}
+                </div>
+              )}
             </div>
           </div>
 
-          {avatarSavedMsg && (
-            <div className="text-xs font-mono uppercase tracking-widest text-primary bg-primary/10 border border-primary/30 px-4 py-2 rounded-lg self-start sm:self-center">
-              Profile photo updated!
+          {/* Student Profile Validation */}
+          <div>
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-4">
+              <div>
+                <div className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant mb-1">Student Profile Validation</div>
+                {editingField === 'usn' ? (
+                  <div className="flex items-center gap-2 mt-1">
+                    <input
+                      autoFocus
+                      value={draftValue}
+                      onChange={(e) => setDraftValue(e.target.value.toUpperCase())}
+                      onKeyDown={(e) => handleKeyAction(e)}
+                      placeholder="1CR22CS001"
+                      className="font-headline font-black text-xl bg-black/30 px-2.5 py-1 rounded border border-primary/50 focus:outline-none uppercase placeholder:text-on-surface-variant/30 text-white"
+                    />
+                    <button type="button" onClick={saveEdit} className="text-primary p-1">
+                      <span className="material-symbols-outlined text-base">check</span>
+                    </button>
+                    <button type="button" onClick={cancelEdit} className="text-error p-1">
+                      <span className="material-symbols-outlined text-base">close</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="font-headline font-black flex items-center">
+                    {user.usn || 'UNVERIFIED IDENTIFIER'}
+                    <button type="button" onClick={() => startEdit('usn', user.usn)} className="ml-2 p-1 rounded-full text-primary hover:text-white transition-colors">
+                      <span className="material-symbols-outlined text-base">edit</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                {editingField === 'year' ? (
+                  <div className="font-mono text-sm text-on-surface-variant flex items-center gap-2">
+                    <span>Year:</span>
+                    <input
+                      autoFocus
+                      value={draftValue}
+                      onChange={(e) => setDraftValue(e.target.value)}
+                      onKeyDown={(e) => handleKeyAction(e)}
+                      placeholder="1st"
+                      className="w-20 bg-black/30 px-2 py-0.5 rounded border border-primary/50 focus:outline-none text-white"
+                    />
+                    <button type="button" onClick={saveEdit} className="text-primary">
+                      <span className="material-symbols-outlined text-sm">check</span>
+                    </button>
+                    <button type="button" onClick={cancelEdit} className="text-error">
+                      <span className="material-symbols-outlined text-sm">close</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="font-mono text-sm text-on-surface-variant flex items-center">
+                    Year: {user.year || 'N/A'}
+                    <button type="button" onClick={() => startEdit('year', user.year)} className="ml-2 p-1 rounded-full text-primary">
+                      <span className="material-symbols-outlined text-base">edit</span>
+                    </button>
+                  </div>
+                )}
+                {editingField === 'semester' ? (
+                  <div className="font-mono text-sm text-on-surface-variant flex items-center gap-2">
+                    <span>Sem:</span>
+                    <input
+                      autoFocus
+                      value={draftValue}
+                      onChange={(e) => setDraftValue(e.target.value)}
+                      onKeyDown={(e) => handleKeyAction(e)}
+                      placeholder="5"
+                      className="w-16 bg-black/30 px-2 py-0.5 rounded border border-primary/50 focus:outline-none text-white"
+                    />
+                    <button type="button" onClick={saveEdit} className="text-primary">
+                      <span className="material-symbols-outlined text-sm">check</span>
+                    </button>
+                    <button type="button" onClick={cancelEdit} className="text-error">
+                      <span className="material-symbols-outlined text-sm">close</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="font-mono text-sm text-on-surface-variant flex items-center">
+                    Sem: {user.semester || 'N/A'}
+                    <button type="button" onClick={() => startEdit('semester', user.semester)} className="ml-2 p-1 rounded-full text-primary">
+                      <span className="material-symbols-outlined text-base">edit</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-          )}
+            <div className="flex flex-wrap justify-between items-center gap-3 text-[10px] font-mono text-on-surface-variant mt-4 pt-3 border-t border-outline-variant/10">
+              <div className="flex flex-wrap items-center gap-3">
+                <span>EMAIL: <span className="text-white font-bold">{user.email}</span></span>
+                <span className="hidden md:inline w-px h-3 bg-white/15" />
+                <span>BEST RANK ACHIEVED: <span className="text-[#dbb8ff] font-bold">#{user.rank || 1} (2026)</span></span>
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                {editingField === 'githubUrl' ? (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      autoFocus
+                      value={draftValue}
+                      onChange={(e) => setDraftValue(e.target.value)}
+                      onKeyDown={(e) => handleKeyAction(e, true)}
+                      placeholder="https://github.com/username"
+                      className="w-48 bg-black/30 px-2 py-1 rounded border border-primary/50 focus:outline-none text-white text-xs"
+                    />
+                    <button type="button" onClick={saveOptionalEdit} className="text-primary"><span className="material-symbols-outlined text-sm">check</span></button>
+                    <button type="button" onClick={cancelEdit} className="text-error"><span className="material-symbols-outlined text-sm">close</span></button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    {user.githubUrl ? (
+                      <a href={user.githubUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline font-bold uppercase tracking-wider">GitHub</a>
+                    ) : (
+                      <span className="text-white/40 uppercase">GitHub (Optional)</span>
+                    )}
+                    <button type="button" onClick={() => startEdit('githubUrl', user.githubUrl)} className="text-primary hover:text-white" title="Set Optional GitHub URL">
+                      <span className="material-symbols-outlined text-sm">edit</span>
+                    </button>
+                  </div>
+                )}
+
+                {editingField === 'linkedinUrl' ? (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      autoFocus
+                      value={draftValue}
+                      onChange={(e) => setDraftValue(e.target.value)}
+                      onKeyDown={(e) => handleKeyAction(e, true)}
+                      placeholder="https://linkedin.com/in/username"
+                      className="w-48 bg-black/30 px-2 py-1 rounded border border-primary/50 focus:outline-none text-white text-xs"
+                    />
+                    <button type="button" onClick={saveOptionalEdit} className="text-primary"><span className="material-symbols-outlined text-sm">check</span></button>
+                    <button type="button" onClick={cancelEdit} className="text-error"><span className="material-symbols-outlined text-sm">close</span></button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    {user.linkedinUrl ? (
+                      <a href={user.linkedinUrl} target="_blank" rel="noreferrer" className="text-sky-400 hover:underline font-bold uppercase tracking-wider">LinkedIn</a>
+                    ) : (
+                      <span className="text-white/40 uppercase">LinkedIn (Optional)</span>
+                    )}
+                    <button type="button" onClick={() => startEdit('linkedinUrl', user.linkedinUrl)} className="text-sky-400 hover:text-white" title="Set Optional LinkedIn URL">
+                      <span className="material-symbols-outlined text-sm">edit</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* LeetCode Integration right inside Top Profile Hub */}
+          <div className="pt-2">
+            <LeetCodeSettings compact />
+          </div>
         </section>
 
         {/* Stats row */}
@@ -230,16 +508,20 @@ const DashboardPage = () => {
               <span className="material-symbols-outlined text-xl" style={{ color: s.accent }}>{s.icon}</span>
               {s.label === 'Track' && editingField === 'track' ? (
                 <input
+                  autoFocus
                   value={draftValue}
                   onChange={(e) => setDraftValue(e.target.value.toUpperCase())}
+                  onKeyDown={(e) => handleKeyAction(e)}
                   placeholder="FULLSTACK"
                   className="text-2xl font-black bg-transparent border-b border-outline-variant/40 focus:outline-none uppercase placeholder:text-on-surface-variant/50"
                   style={{ color: s.accent }}
                 />
               ) : s.label === 'Department' && editingField === 'department' ? (
                 <input
+                  autoFocus
                   value={draftValue}
                   onChange={(e) => setDraftValue(e.target.value.toUpperCase())}
+                  onKeyDown={(e) => handleKeyAction(e)}
                   placeholder="CSE"
                   className="text-2xl font-black bg-transparent border-b border-outline-variant/40 focus:outline-none uppercase placeholder:text-on-surface-variant/50"
                   style={{ color: s.accent }}
@@ -251,15 +533,15 @@ const DashboardPage = () => {
               {s.label === 'Track' && (
                 editingField === 'track' ? (
                   <div className="absolute top-2 right-2 flex items-center gap-1">
-                    <button onClick={saveEdit} className="text-primary">
+                    <button type="button" onClick={saveEdit} className="text-primary">
                       <span className="material-symbols-outlined text-sm">check</span>
                     </button>
-                    <button onClick={cancelEdit} className="text-error">
+                    <button type="button" onClick={cancelEdit} className="text-error">
                       <span className="material-symbols-outlined text-sm">close</span>
                     </button>
                   </div>
                 ) : (
-                  <button onClick={() => startEdit('track', user.track)} className="absolute top-2 right-2 text-primary z-10">
+                  <button type="button" onClick={() => startEdit('track', user.track)} className="absolute top-2 right-2 text-primary z-10">
                     <span className="material-symbols-outlined text-sm">edit</span>
                   </button>
                 )
@@ -267,159 +549,21 @@ const DashboardPage = () => {
               {s.label === 'Department' && (
                 editingField === 'department' ? (
                   <div className="absolute top-2 right-2 flex items-center gap-1">
-                    <button onClick={saveEdit} className="text-primary">
+                    <button type="button" onClick={saveEdit} className="text-primary">
                       <span className="material-symbols-outlined text-sm">check</span>
                     </button>
-                    <button onClick={cancelEdit} className="text-error">
+                    <button type="button" onClick={cancelEdit} className="text-error">
                       <span className="material-symbols-outlined text-sm">close</span>
                     </button>
                   </div>
                 ) : (
-                  <button onClick={() => startEdit('department', user.department)} className="absolute top-2 right-2 text-primary z-10">
+                  <button type="button" onClick={() => startEdit('department', user.department)} className="absolute top-2 right-2 text-primary z-10">
                     <span className="material-symbols-outlined text-sm">edit</span>
                   </button>
                 )
               )}
             </div>
           ))}
-        </section>
-
-        {/* Missing rankProgress replacement — using student track info */}
-        <section className="bg-surface-container rounded-xl p-6 mb-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-4">
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant mb-1">Student Profile Validation</div>
-              {editingField === 'usn' ? (
-                <div className="flex items-center gap-2 mt-1">
-                  <input
-                    value={draftValue}
-                    onChange={(e) => setDraftValue(e.target.value.toUpperCase())}
-                    placeholder="1CR22CS001"
-                    className="font-headline font-black text-xl bg-transparent border-b border-primary/50 focus:outline-none uppercase placeholder:text-on-surface-variant/30 text-white"
-                  />
-                  <button onClick={saveEdit} className="text-primary p-1">
-                    <span className="material-symbols-outlined text-base">check</span>
-                  </button>
-                  <button onClick={cancelEdit} className="text-error p-1">
-                    <span className="material-symbols-outlined text-base">close</span>
-                  </button>
-                </div>
-              ) : (
-                <div className="font-headline font-black flex items-center">
-                  {user.usn || 'UNVERIFIED IDENTIFIER'}
-                  <button onClick={() => startEdit('usn', user.usn)} className="ml-2 p-1 rounded-full text-primary hover:text-white transition-colors">
-                    <span className="material-symbols-outlined text-base">edit</span>
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-              {editingField === 'year' ? (
-                <div className="font-mono text-sm text-on-surface-variant flex items-center gap-2">
-                  <span>Year:</span>
-                  <input
-                    value={draftValue}
-                    onChange={(e) => setDraftValue(e.target.value)}
-                    placeholder="1st"
-                    className="w-20 bg-transparent border-b border-outline-variant/40 focus:outline-none placeholder:text-on-surface-variant/50"
-                  />
-                  <button onClick={saveEdit} className="text-primary">
-                    <span className="material-symbols-outlined text-sm">check</span>
-                  </button>
-                  <button onClick={cancelEdit} className="text-error">
-                    <span className="material-symbols-outlined text-sm">close</span>
-                  </button>
-                </div>
-              ) : (
-                <div className="font-mono text-sm text-on-surface-variant flex items-center">
-                  Year: {user.year || 'N/A'}
-                  <button onClick={() => startEdit('year', user.year)} className="ml-2 p-1 rounded-full text-primary">
-                    <span className="material-symbols-outlined text-base">edit</span>
-                  </button>
-                </div>
-              )}
-              {editingField === 'semester' ? (
-                <div className="font-mono text-sm text-on-surface-variant flex items-center gap-2">
-                  <span>Sem:</span>
-                  <input
-                    value={draftValue}
-                    onChange={(e) => setDraftValue(e.target.value)}
-                    placeholder="5"
-                    className="w-16 bg-transparent border-b border-outline-variant/40 focus:outline-none placeholder:text-on-surface-variant/50"
-                  />
-                  <button onClick={saveEdit} className="text-primary">
-                    <span className="material-symbols-outlined text-sm">check</span>
-                  </button>
-                  <button onClick={cancelEdit} className="text-error">
-                    <span className="material-symbols-outlined text-sm">close</span>
-                  </button>
-                </div>
-              ) : (
-                <div className="font-mono text-sm text-on-surface-variant flex items-center">
-                  Sem: {user.semester || 'N/A'}
-                  <button onClick={() => startEdit('semester', user.semester)} className="ml-2 p-1 rounded-full text-primary">
-                    <span className="material-symbols-outlined text-base">edit</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="flex flex-wrap justify-between items-center gap-3 text-[10px] font-mono text-on-surface-variant mt-4 pt-3 border-t border-outline-variant/10">
-             <div className="flex flex-wrap items-center gap-3">
-               <span>EMAIL: <span className="text-white font-bold">{user.email}</span></span>
-               <span className="hidden md:inline w-px h-3 bg-white/15" />
-               <span>BEST RANK ACHIEVED: <span className="text-[#dbb8ff] font-bold">#{user.rank || 1} (2026)</span></span>
-             </div>
-             <div className="flex flex-wrap items-center gap-4">
-               {editingField === 'githubUrl' ? (
-                 <div className="flex items-center gap-1.5">
-                   <input
-                     value={draftValue}
-                     onChange={(e) => setDraftValue(e.target.value)}
-                     placeholder="https://github.com/username"
-                     className="w-48 bg-transparent border-b border-primary/50 focus:outline-none text-white text-xs"
-                   />
-                   <button onClick={saveOptionalEdit} className="text-primary"><span className="material-symbols-outlined text-sm">check</span></button>
-                   <button onClick={cancelEdit} className="text-error"><span className="material-symbols-outlined text-sm">close</span></button>
-                 </div>
-               ) : (
-                 <div className="flex items-center gap-1.5">
-                   {user.githubUrl ? (
-                     <a href={user.githubUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline font-bold uppercase tracking-wider">GitHub</a>
-                   ) : (
-                     <span className="text-white/40 uppercase">GitHub (Optional)</span>
-                   )}
-                   <button onClick={() => startEdit('githubUrl', user.githubUrl)} className="text-primary hover:text-white" title="Set Optional GitHub URL">
-                     <span className="material-symbols-outlined text-sm">edit</span>
-                   </button>
-                 </div>
-               )}
-
-               {editingField === 'linkedinUrl' ? (
-                 <div className="flex items-center gap-1.5">
-                   <input
-                     value={draftValue}
-                     onChange={(e) => setDraftValue(e.target.value)}
-                     placeholder="https://linkedin.com/in/username"
-                     className="w-48 bg-transparent border-b border-primary/50 focus:outline-none text-white text-xs"
-                   />
-                   <button onClick={saveOptionalEdit} className="text-primary"><span className="material-symbols-outlined text-sm">check</span></button>
-                   <button onClick={cancelEdit} className="text-error"><span className="material-symbols-outlined text-sm">close</span></button>
-                 </div>
-               ) : (
-                 <div className="flex items-center gap-1.5">
-                   {user.linkedinUrl ? (
-                     <a href={user.linkedinUrl} target="_blank" rel="noreferrer" className="text-sky-400 hover:underline font-bold uppercase tracking-wider">LinkedIn</a>
-                   ) : (
-                     <span className="text-white/40 uppercase">LinkedIn (Optional)</span>
-                   )}
-                   <button onClick={() => startEdit('linkedinUrl', user.linkedinUrl)} className="text-sky-400 hover:text-white" title="Set Optional LinkedIn URL">
-                     <span className="material-symbols-outlined text-sm">edit</span>
-                   </button>
-                 </div>
-               )}
-             </div>
-          </div>
         </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -524,73 +668,6 @@ const DashboardPage = () => {
           </div>
         </div>
 
-        {/* Settings Section */}
-        <section className="mt-12 space-y-8">
-          <div>
-            <h2 className="text-3xl font-black uppercase italic tracking-tighter mb-6">Profile Photo &amp; Optional Links</h2>
-            <div className="bg-surface-container rounded-2xl p-6 border border-outline-variant/15 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-              <div className="flex items-center gap-4">
-                {user.avatar ? (
-                  <img src={user.avatar} alt={user.name} className="w-16 h-16 rounded-full object-cover border-2 border-primary shrink-0" />
-                ) : (
-                  <div className="w-16 h-16 rounded-full bg-primary/10 border border-primary/40 flex items-center justify-center font-black text-lg text-primary shrink-0">
-                    {user.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
-                  </div>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => avatarFileRef.current?.click()}
-                    className="px-4 py-2 bg-primary text-on-primary text-[10px] font-mono font-black uppercase tracking-wider rounded-lg hover:brightness-110 transition-all"
-                  >
-                    Upload Photo
-                  </button>
-                  {user.avatar && (
-                    <button
-                      type="button"
-                      onClick={() => updateProfile.mutate({ avatar: '' })}
-                      className="px-3 py-2 border border-error/40 text-error text-[10px] font-mono uppercase rounded-lg hover:bg-error hover:text-white transition-all"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={avatarUrlInput}
-                  onChange={(e) => setAvatarUrlInput(e.target.value)}
-                  placeholder="Or paste image / Google Drive photo link..."
-                  className="flex-1 bg-surface-container-high border border-outline-variant/30 focus:border-primary rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const formatted = formatDriveImageUrl(avatarUrlInput)
-                    if (!formatted) return
-                    updateProfile.mutate({ avatar: formatted }, {
-                      onSuccess: () => {
-                        setAvatarUrlInput('')
-                        setAvatarSavedMsg(true)
-                        setTimeout(() => setAvatarSavedMsg(false), 2500)
-                      },
-                    })
-                  }}
-                  className="px-4 py-2 border border-primary/40 text-primary hover:bg-primary hover:text-on-primary text-[10px] font-mono font-black uppercase rounded-lg transition-all"
-                >
-                  Save URL
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h2 className="text-3xl font-black uppercase italic tracking-tighter mb-6">LeetCode Integration</h2>
-            <LeetCodeSettings />
-          </div>
-        </section>
       </main>
     </div>
   )

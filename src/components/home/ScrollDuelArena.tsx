@@ -160,13 +160,9 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
   const sparksRef = useRef<Spark[]>([])
 
   const displayedFrameRef = useRef<number>(0)
-  const isHoveredRef = useRef<boolean>(false)
-  const hoverAlphaRef = useRef<number>(0)
-  const pointerPosRef = useRef<{ x: number; y: number }>({ x: -999, y: -999 })
 
   const [heroLoaded, setHeroLoaded] = useState(false)
   const [activeBeat, setActiveBeat] = useState<number>(0)
-  const [heroTitleHovered, setHeroTitleHovered] = useState(false)
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -270,9 +266,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
     }
   }, [])
 
-  // Crisp single-frame renderer with:
-  // - Rate-capped 3–4s continuous fight playback after Card 2 breakpoint
-  // - Smooth White & Crimson-Red character skin transformation on hover
+  // Crisp single-frame renderer across all 159 frames
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -302,28 +296,12 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
 
     sparksRef.current = Array.from({ length: 40 }, () => createSpark(w, h, 'ambient'))
 
-    // Offscreen 180x180 pixel shader canvas for weathered white samurai armor reveal
-    const suitSize = 180
-    const suitCanvas = document.createElement('canvas')
-    suitCanvas.width = suitSize
-    suitCanvas.height = suitSize
-    const suitCtx = suitCanvas.getContext('2d', { willReadFrequently: true })
-
-    let prevRenderX = -999
-    let prevRenderY = -999
-    let flowAngle = -0.4
-
     const render = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - prevNow) * 0.001))
       prevNow = now
 
       const p = clamp01(smoothProgress.get())
       const imgs = imagesRef.current
-
-      // Smoothly ease hover alpha (0 <-> 1) for flowing white liquid reveal
-      const hoverTarget = isHoveredRef.current ? 1 : 0
-      hoverAlphaRef.current += (hoverTarget - hoverAlphaRef.current) * Math.min(1, dt * 11)
-      const hAlpha = hoverAlphaRef.current
 
       ctx.fillStyle = '#07090d'
       ctx.fillRect(0, 0, w, h)
@@ -368,101 +346,8 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
 
         const frameObj = getReadyFrame(exactIdx)
 
-        // Normal crisp full-frame render
+        // Clean full-frame render
         drawCoverImage(ctx, frameObj, w, h, 1.0, focalX)
-
-        // Sculpted Directional Liquid-Splash Reveal: weathered White Samurai Armor (no external img)
-        if (hAlpha > 0.01 && pointerPosRef.current.x > -100 && suitCtx) {
-          const mx = pointerPosRef.current.x
-          const my = pointerPosRef.current.y
-          if (prevRenderX > -100) {
-            const dx = mx - prevRenderX
-            const dy = my - prevRenderY
-            if (Math.hypot(dx, dy) > 0.6) {
-              flowAngle = Math.atan2(dy, dx)
-            }
-          }
-          prevRenderX = mx
-          prevRenderY = my
-
-          const half = suitSize / 2
-          const dpr = canvas.width / Math.max(1, w)
-          suitCtx.clearRect(0, 0, suitSize, suitSize)
-          suitCtx.drawImage(
-            canvas,
-            (mx - half) * dpr,
-            (my - half) * dpr,
-            suitSize * dpr,
-            suitSize * dpr,
-            0,
-            0,
-            suitSize,
-            suitSize
-          )
-
-          const imgData = suitCtx.getImageData(0, 0, suitSize, suitSize)
-          const px = imgData.data
-          for (let i = 0; i < px.length; i += 4) {
-            const r = px[i]
-            const g = px[i + 1]
-            const b = px[i + 2]
-            const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-            const sat = (Math.max(r, g, b) - Math.min(r, g, b)) / 255
-            const isCoolBg = b > r + 7 && lum < 0.22
-            const isWarmHalo = r > b + 24 && lum < 0.42
-            if (!isCoolBg && !isWarmHalo && sat < 0.24) {
-              // Remap dark tactical armor plates to chalky weathered White Samurai steel + dark seams
-              const inv = 1 - Math.min(1, lum * 1.45)
-              const whitePlate = Math.min(248, Math.max(72, Math.round(78 + inv * 170)))
-              px[i] = Math.min(255, whitePlate + 4)
-              px[i + 1] = whitePlate
-              px[i + 2] = Math.max(0, whitePlate - 7)
-            } else {
-              // Preserve warm crimson-ember studio glow around the white suit
-              const boost = lum * 185
-              px[i] = Math.min(255, Math.round(boost + 42))
-              px[i + 1] = Math.min(255, Math.round(boost * 0.46 + 12))
-              px[i + 2] = Math.min(255, Math.round(boost * 0.28 + 8))
-            }
-          }
-          suitCtx.putImageData(imgData, 0, 0)
-
-          const baseR = 66 * (0.62 + 0.38 * hAlpha)
-
-          const traceFluidShape = () => {
-            const steps = 48
-            ctx.beginPath()
-            for (let i = 0; i <= steps; i++) {
-              const a = (i / steps) * Math.PI * 2
-              const lobe =
-                0.24 * Math.cos(2 * (a - flowAngle)) +
-                0.17 * Math.sin(3 * a + tSec * 3.6) +
-                0.10 * Math.cos(4 * a - tSec * 2.8) +
-                0.08 * Math.sin(a - flowAngle)
-              const r = baseR * (1 + lobe * hAlpha)
-              const pxCoord = mx + Math.cos(a) * r
-              const pyCoord = my + Math.sin(a) * r
-              if (i === 0) ctx.moveTo(pxCoord, pyCoord)
-              else ctx.lineTo(pxCoord, pyCoord)
-            }
-            ctx.closePath()
-          }
-
-          ctx.save()
-          traceFluidShape()
-          ctx.clip()
-          ctx.globalAlpha = hAlpha
-          ctx.drawImage(suitCanvas, mx - half, my - half, suitSize, suitSize)
-          ctx.restore()
-
-          // Crisp silver-amber meniscus contour
-          ctx.save()
-          traceFluidShape()
-          ctx.strokeStyle = `rgba(244, 241, 234, ${0.7 * hAlpha})`
-          ctx.lineWidth = 1.4
-          ctx.stroke()
-          ctx.restore()
-        }
       }
 
       // Subtle top & bottom atmospheric vignette
@@ -527,37 +412,9 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
       aria-label="Code Dynamos Duel Arena"
     >
       {/* Sticky 100vh Stage */}
-      <div
-        onMouseMove={(e) => {
-          const canvas = canvasRef.current
-          if (!canvas) return
-          const rect = canvas.getBoundingClientRect()
-          pointerPosRef.current = {
-            x: e.clientX - rect.left,
-            y: e.clientY - rect.top,
-          }
-        }}
-        onMouseLeave={() => {
-          isHoveredRef.current = false
-          pointerPosRef.current = { x: -999, y: -999 }
-        }}
-        className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-[#07090d]"
-      >
+      <div className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-[#07090d]">
         {/* Crisp Full-30fps Native 1080p Canvas */}
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block" />
-
-        {/* Central Warrior Hover Hitbox (behind cards z-10, never blocks buttons) */}
-        <div
-          data-cursor="warrior"
-          onMouseEnter={() => {
-            isHoveredRef.current = true
-          }}
-          onMouseLeave={() => {
-            isHoveredRef.current = false
-          }}
-          className="absolute left-1/2 top-[13%] -translate-x-1/2 w-[50%] max-w-[620px] h-[68%] z-[8] pointer-events-auto"
-          aria-hidden="true"
-        />
 
         {!heroLoaded && (
           <div className="absolute inset-0 z-50 bg-[#07090d] flex flex-col items-center justify-center gap-3">
@@ -578,89 +435,25 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
           }}
           className="absolute inset-0 z-10 flex flex-col justify-between px-4 sm:px-6 md:px-12 pt-20 sm:pt-24 md:pt-28 pb-24 max-w-[1520px] mx-auto pointer-events-none"
         >
-          <div className="flex items-center justify-start">
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-black/55 border border-white/15 backdrop-blur-md">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse shadow-[0_0_8px_#d3ef57]" />
-              <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-white/90">
-                Code Dynamos // CMR University
-              </span>
-            </div>
-          </div>
+          <div aria-hidden="true" />
 
-          {/* Right-Aligned 'welcome' (smaller) + 'DYNAMITES' with Katana-Slash Hover Animation */}
+          {/* Right-Aligned 'welcome' + 'DYNAMITES' */}
           <motion.div
             style={{ scale: heroScale }}
             className="pointer-events-none my-auto flex justify-center lg:justify-end"
           >
-            <div
-              onMouseEnter={() => setHeroTitleHovered(true)}
-              onMouseLeave={() => setHeroTitleHovered(false)}
-              style={{ pointerEvents: activeBeat === 0 ? 'auto' : 'none' }}
-              className="group relative text-center lg:text-right max-w-md lg:pr-4 cursor-default"
-            >
+            <div className="relative text-center lg:text-right max-w-md lg:pr-4">
               <h1 className="relative font-['Montserrat'] leading-[0.9] drop-shadow-[0_14px_40px_rgba(0,0,0,0.9)] overflow-visible">
-                <motion.span
-                  animate={
-                    heroTitleHovered
-                      ? { x: -6, letterSpacing: '0.3em', color: '#ef4444' }
-                      : { x: 0, letterSpacing: '0.18em', color: 'rgba(244,241,234,0.9)' }
-                  }
-                  transition={{ type: 'spring', stiffness: 280, damping: 20 }}
-                  className="block font-bold lowercase text-[clamp(1.3rem,2.4vw,2.2rem)] mb-1.5"
-                >
+                <span className="block font-bold lowercase tracking-[0.18em] text-[#F4F1EA]/90 text-[clamp(1.3rem,2.4vw,2.2rem)] mb-1.5">
                   welcome
-                </motion.span>
-
-                <span className="relative inline-flex justify-center lg:justify-end font-black uppercase tracking-[-0.03em] text-primary text-[clamp(2.6rem,5.2vw,5rem)] overflow-hidden py-1">
-                  {'DYNAMITES'.split('').map((ch, idx) => (
-                    <motion.span
-                      key={idx}
-                      animate={
-                        heroTitleHovered
-                          ? {
-                              y: [0, -10, 0],
-                              scale: [1, 1.14, 1.04],
-                              color: ['#d3ef57', '#ffffff', '#fbbf24'],
-                              textShadow: '0 0 24px rgba(239,68,68,0.85)',
-                            }
-                          : {
-                              y: 0,
-                              scale: 1,
-                              color: '#d3ef57',
-                              textShadow: '0 14px 40px rgba(0,0,0,0.9)',
-                            }
-                      }
-                      transition={{
-                        duration: 0.45,
-                        delay: heroTitleHovered ? idx * 0.035 : 0,
-                        ease: 'easeOut',
-                      }}
-                      className="inline-block"
-                    >
-                      {ch}
-                    </motion.span>
-                  ))}
-
-                  {/* Sweeping Cyber Katana Slash Gleam on Hover */}
-                  <motion.span
-                    aria-hidden="true"
-                    initial={false}
-                    animate={
-                      heroTitleHovered
-                        ? { x: ['-130%', '135%'], opacity: [0, 1, 0] }
-                        : { x: '-130%', opacity: 0 }
-                    }
-                    transition={{ duration: 0.55, ease: 'easeInOut' }}
-                    className="pointer-events-none absolute inset-y-0 w-10 -skew-x-12 bg-gradient-to-r from-transparent via-white to-[#ef4444]/80 blur-[1px]"
-                  />
+                </span>
+                <span className="block font-black uppercase tracking-[-0.03em] text-primary text-[clamp(2.6rem,5.2vw,5rem)] py-1">
+                  DYNAMITES
                 </span>
               </h1>
-              <motion.p
-                animate={heroTitleHovered ? { opacity: 1, y: 2 } : { opacity: 0.75, y: 0 }}
-                className="text-xs md:text-sm text-white/75 mt-3 lg:ml-auto max-w-xs leading-relaxed font-body"
-              >
+              <p className="text-xs md:text-sm text-white/75 mt-3 lg:ml-auto max-w-xs leading-relaxed font-body">
                 Where builders test logic under constraint, sharpen craft, and rise together.
-              </motion.p>
+              </p>
             </div>
           </motion.div>
 
@@ -722,16 +515,16 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
           >
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#dc2626] via-primary to-transparent" />
             <div className="font-mono text-[10px] uppercase tracking-[0.26em] text-primary mb-2">
-              CSE ORIGIN // 2025–26 WRAP-UP
+              ORIGIN // CHAPTER 01
             </div>
             <h3 className="font-['Poppins'] font-extrabold text-xl md:text-2xl tracking-tight text-white mb-2.5">
               The Dynamite Legacy
             </h3>
             <p className="text-xs md:text-[13px] text-[#c6c8b0] leading-relaxed mb-4 font-body">
-              Founded in 2025 by CSE students{' '}
-              <strong className="text-white">Sujal Jondhale</strong> and{' '}
-              <strong className="text-white">Jayaduran T</strong> under{' '}
-              <strong className="text-primary">Dr. G. Sharmila</strong> — turning a bold vision into CMR University&apos;s hub for builders, hackathons, and innovation.
+              Started in 2025 by CSE founders{' '}
+              <strong className="text-white">Sujal Jondhale</strong> &amp;{' '}
+              <strong className="text-white">Jayaduran T</strong> with faculty mentor{' '}
+              <strong className="text-primary">Dr. G. Sharmila</strong> — turning curiosity into campus-wide hackathons and production software.
             </p>
             <div className="flex flex-wrap gap-2 text-[10px] font-mono uppercase tracking-wider">
               <span className="bg-white/5 border border-white/10 text-white/85 px-2.5 py-1.5 rounded-lg">
@@ -745,7 +538,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
         </motion.div>
 
         {/* ══════════════════════════════════════════════════════════════════
-            BEAT 2 — STATIC CLEAR FRAME 65 + BUILDERS / CHALLENGE CARD
+            BEAT 2 — STATIC CLEAR FRAME 65 + NEXT SCROLL CARD
         ══════════════════════════════════════════════════════════════════ */}
         <motion.div
           style={{
@@ -761,22 +554,22 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
             <div className="rounded-xl overflow-hidden mb-4 aspect-[16/9] max-h-36 sm:max-h-none bg-[#07090d] border border-white/10">
               <img
                 src="/frames/seq_159.webp"
-                alt="Two Fighting Dynamites"
+                alt="Code Dynamos Arena Duel"
                 className="w-full h-full object-cover logo-color"
               />
             </div>
             <div className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#ef4444] mb-1.5">
-              RESILIENCE &amp; CORE TEAM
+              ARENA // CHAPTER 02
             </div>
             <h3 className="font-['Poppins'] font-extrabold text-xl md:text-2xl tracking-tight text-white mb-2">
               Forged By Builders
             </h3>
             <p className="text-xs md:text-[13px] text-[#c6c8b0] leading-relaxed mb-4 font-body">
-              Overcoming tight schedules and every challenge alongside{' '}
+              Built forward every week alongside{' '}
               <strong className="text-white">
                 Sai Niranjanaa D, Abhishek C K, Sidhant Saswat, Kavin &amp; Dikshith
-              </strong>
-              . Step into the arena and claim your rank.
+              </strong>{' '}
+              — uniting live coding duels, system sprints, and peer reviews.
             </p>
             <div className="flex items-center justify-between pt-3 border-t border-white/10">
               <Link
@@ -787,7 +580,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
                 <span>→</span>
               </Link>
               <span className="font-mono text-[10px] uppercase tracking-widest text-white/55">
-                Keep Scrolling ↓
+                Scroll to Duel ↓
               </span>
             </div>
           </motion.div>
