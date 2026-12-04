@@ -405,14 +405,14 @@ const TeamPage = () => {
             src={teamBanner}
             alt=""
             aria-hidden="true"
-            className="logo-color w-full h-full object-cover object-center brightness-135 saturate-135 contrast-110"
+            className="logo-color w-full h-full object-cover object-center brightness-145 saturate-135 contrast-110"
           />
           <div
             className="absolute inset-0 mix-blend-screen"
             style={{
               background: lightPos.active
-                ? `radial-gradient(215px circle at ${lightPos.x}px ${lightPos.y}px, rgba(251,191,36,0.45) 0%, rgba(220,38,38,0.2) 55%, transparent 100%)`
-                : 'radial-gradient(250px circle at 50% 50%, rgba(251,191,36,0.16) 0%, transparent 100%)',
+                ? `radial-gradient(290px circle at ${lightPos.x}px ${lightPos.y}px, rgba(255,235,165,0.75) 0%, rgba(251,191,36,0.45) 38%, rgba(220,38,38,0.22) 68%, transparent 100%)`
+                : 'radial-gradient(280px circle at 50% 50%, rgba(255,220,130,0.24) 0%, transparent 100%)',
             }}
           />
         </div>

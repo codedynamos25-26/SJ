@@ -182,7 +182,7 @@ const EventEvolutionTimeline = ({
 
   return (
     <section
-      className={`relative ${compactTopPadding ? 'pt-12 md:pt-14' : 'pt-24 md:pt-28'} pb-10 md:pb-12 bg-[#07090d] border-b border-white/10 select-none overflow-x-clip`}
+      className={`relative ${compactTopPadding ? 'pt-12 md:pt-14' : 'pt-28 md:pt-32'} pb-10 md:pb-12 bg-[#07090d] border-b border-white/10 select-none overflow-x-clip`}
       aria-label="Robo Event Telemetry Timeline"
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight') {
@@ -206,13 +206,13 @@ const EventEvolutionTimeline = ({
 
       {/* Top HUD Command Header */}
       <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-6 md:px-10 mb-6">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-          <div>
+        <div className="flex flex-col items-center text-center gap-4">
+          <div className="flex flex-col items-center">
             <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-md bg-white/[0.04] border border-white/10 font-mono text-[10px] uppercase tracking-[0.28em] text-primary mb-3">
               <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
               ARENA LOG // EVENT BUS SEQUENCE
             </div>
-            <div className="flex flex-wrap items-baseline gap-4">
+            <div className="flex flex-wrap items-baseline justify-center gap-4">
               <h2 className="font-['Orbitron'] font-black italic uppercase text-3xl sm:text-4xl tracking-tight text-[#dce3ee]">
                 EVENT <span className="text-primary">TIMELINE</span>
               </h2>
@@ -228,7 +228,7 @@ const EventEvolutionTimeline = ({
           </div>
 
           {/* Mech Channel Stepper + Actuator Arrows */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <div className="hidden sm:flex items-center gap-1 p-1 rounded-lg bg-[#0c1018] border border-white/10">
               {items.map((ev, idx) => {
                 const isSelected = idx === activeIdx

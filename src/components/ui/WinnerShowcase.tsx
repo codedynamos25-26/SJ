@@ -64,10 +64,10 @@ export default function WinnerShowcase({
                     <img
                       src={w.avatar}
                       alt={w.name}
-                      className="w-12 h-12 rounded-full object-cover border-2 border-primary/60"
+                      className="w-14 h-14 rounded-full object-cover border border-primary/50 logo-color"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-full bg-primary/15 border-2 border-primary/40 flex items-center justify-center font-black text-sm text-primary">
+                    <div className="w-14 h-14 rounded-full bg-primary/15 border border-primary/40 flex items-center justify-center font-black text-base text-primary">
                       {initials}
                     </div>
                   )}
@@ -139,10 +139,10 @@ export default function WinnerShowcase({
                 <img
                   src={selected.avatar}
                   alt={selected.name}
-                  className="w-24 h-24 rounded-full object-cover border-2 border-primary mb-4"
+                  className="w-36 h-36 sm:w-40 sm:h-40 rounded-full object-cover border border-primary/50 mb-4 logo-color"
                 />
               ) : (
-                <div className="w-24 h-24 rounded-full flex items-center justify-center font-black text-3xl border-2 border-primary/60 bg-primary/10 text-primary mb-4">
+                <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full flex items-center justify-center font-black text-4xl border border-primary/50 bg-primary/10 text-primary mb-4">
                   {selected.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
                 </div>
               )}

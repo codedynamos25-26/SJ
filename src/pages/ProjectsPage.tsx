@@ -105,15 +105,15 @@ const ProjectsPage = () => {
               'radial-gradient(circle at 20% 25%, rgba(220,38,38,0.16) 0%, transparent 55%)',
           }}
         />
-        <div className="max-w-[1440px] mx-auto relative z-10">
+        <div className="max-w-[1440px] mx-auto relative z-10 flex flex-col items-center text-center">
           <div className="text-[10.5px] font-black tracking-[0.42em] text-[#ef4444] uppercase mb-3 font-['Space_Mono']">
             DEPLOYED SYSTEMS // WORKSHOP
           </div>
           <h1 className="text-4xl md:text-6xl lg:text-7xl font-black uppercase tracking-tight mb-4 font-['Montserrat'] text-[#F4F1EA]">
             Projects
           </h1>
-          <div className="h-1 w-28 bg-gradient-to-r from-[#dc2626] via-[#fbbf24] to-transparent mb-5" />
-          <p className="text-white/65 font-body max-w-xl text-sm md:text-base">
+          <div className="h-1 w-28 mx-auto bg-gradient-to-r from-transparent via-[#dc2626] to-[#fbbf24] mb-5" />
+          <p className="text-white/65 font-body max-w-xl mx-auto text-sm md:text-base">
             Open-source systems, research prototypes, and production tools built by the Code Dynamos collective.
           </p>
         </div>

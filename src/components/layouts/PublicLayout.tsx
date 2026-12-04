@@ -239,7 +239,7 @@ const PublicLayout = ({
       </header>
 
       {/* Page Content */}
-      <div className={`relative ${fullBleed || noTopPadding ? '' : 'pt-24 md:pt-28 pb-8'}`}>{children}</div>
+      <div className={`relative ${fullBleed || noTopPadding ? '' : 'pt-28 md:pt-32 pb-8'}`}>{children}</div>
 
       {/* Homepage: Notched Cyber Footer | Other Pages: Full-Width Bottom-Anchored "Code Dynamos" Footer */}
       {fullBleed ? (

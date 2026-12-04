@@ -104,8 +104,9 @@ const ChallengesPage = () => {
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] })
       setTimeout(() => setNotice(null), 4000)
     },
-    onError: (err: any) => {
-      const msg = err?.response?.data?.error || 'Could not initialize sprint. Please try again.'
+    onError: (err: unknown) => {
+      const apiErr = err as { response?: { data?: { error?: string } } }
+      const msg = apiErr?.response?.data?.error || 'Could not initialize sprint. Please try again.'
       setNotice({ type: 'err', text: msg })
       setTimeout(() => setNotice(null), 4500)
     },
@@ -121,8 +122,9 @@ const ChallengesPage = () => {
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] })
       setTimeout(() => setNotice(null), 4000)
     },
-    onError: (err: any) => {
-      const msg = err?.response?.data?.error || 'Could not cancel sprint enrollment.'
+    onError: (err: unknown) => {
+      const apiErr = err as { response?: { data?: { error?: string } } }
+      const msg = apiErr?.response?.data?.error || 'Could not cancel sprint enrollment.'
       setNotice({ type: 'err', text: msg })
       setTimeout(() => setNotice(null), 4500)
     },
@@ -197,7 +199,7 @@ const ChallengesPage = () => {
   return (
     <PublicLayout noTopPadding>
       {/* Hero + Live Arena Telemetry */}
-      <section className="pt-20 md:pt-24 pb-10 md:pb-12 px-4 sm:px-6 md:px-10 bg-[#07090d] border-b border-white/10 relative overflow-hidden">
+      <section className="pt-28 md:pt-32 pb-10 md:pb-12 px-4 sm:px-6 md:px-10 bg-[#07090d] border-b border-white/10 relative overflow-hidden">
         <div
           className="absolute inset-0 pointer-events-none opacity-[0.04]"
           style={{
@@ -217,14 +219,14 @@ const ChallengesPage = () => {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: 'easeOut' }}
-          className="max-w-[1440px] mx-auto relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8"
+          className="max-w-[1440px] mx-auto relative z-10 flex flex-col items-center text-center gap-7"
         >
-          <div>
+          <div className="flex flex-col items-center">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.04] border border-amber-400/25 font-mono text-[10px] font-black tracking-[0.32em] text-[#fbbf24] uppercase mb-3">
               <span className="w-1.5 h-1.5 rounded-full bg-[#fbbf24] animate-pulse shadow-[0_0_8px_#fbbf24]" />
               ACTIVE ALGORITHMIC SPRINTS
             </div>
-            <h1 className="group relative inline-block text-3xl sm:text-5xl md:text-6xl font-black italic uppercase tracking-tighter mb-3 font-['Orbitron'] text-[#F4F1EA] overflow-hidden pr-3">
+            <h1 className="group relative inline-block text-3xl sm:text-5xl md:text-6xl font-black italic uppercase tracking-tighter mb-3 font-['Orbitron'] text-[#F4F1EA] overflow-hidden px-3">
               <span>
                 Arena <span className="text-[#fbbf24]">Challenges</span>
               </span>
@@ -237,9 +239,9 @@ const ChallengesPage = () => {
               initial={{ scaleX: 0 }}
               animate={{ scaleX: 1 }}
               transition={{ duration: 0.65, ease: 'easeOut' }}
-              className="h-1 w-28 bg-gradient-to-r from-[#fbbf24] via-[#dc2626] to-transparent mb-4 origin-left"
+              className="h-1 w-28 mx-auto bg-gradient-to-r from-transparent via-[#fbbf24] to-[#dc2626] mb-4"
             />
-            <p className="text-white/65 font-body max-w-xl text-xs sm:text-sm md:text-base leading-relaxed">
+            <p className="text-white/65 font-body max-w-xl mx-auto text-xs sm:text-sm md:text-base leading-relaxed">
               Prove your engineering dominance. Tackle distributed systems bounties, high-speed algorithmic tournaments, and procedural engineering sprints.
             </p>
           </div>

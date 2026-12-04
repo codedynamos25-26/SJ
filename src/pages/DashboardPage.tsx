@@ -229,10 +229,10 @@ const DashboardPage = () => {
                     src={user.avatar}
                     alt={displayName}
                     onError={() => setAvatarLoadError(true)}
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-primary shadow-[0_0_24px_rgba(211,239,87,0.28)] logo-color"
+                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border border-primary/50 shadow-[0_8px_24px_rgba(0,0,0,0.65)] logo-color"
                   />
                 ) : (
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-primary/15 border-2 border-primary/50 flex items-center justify-center font-black text-2xl sm:text-3xl text-primary">
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-primary/15 border border-primary/40 flex items-center justify-center font-black text-3xl sm:text-4xl text-primary">
                     {displayInitials}
                   </div>
                 )}

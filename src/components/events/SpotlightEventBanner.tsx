@@ -29,7 +29,6 @@ const LiveCountdownGrid = ({ targetMs }: { targetMs: number }) => {
   const [clock, setClock] = useState<LiveClock>(() => computeLiveClock(targetMs))
 
   useEffect(() => {
-    setClock(computeLiveClock(targetMs))
     const timer = window.setInterval(() => {
       setClock(computeLiveClock(targetMs))
     }, 1000)
@@ -97,7 +96,7 @@ const SpotlightEventBanner = ({
 
   return (
     <section
-      className="relative pt-24 md:pt-28 pb-10 px-4 sm:px-6 md:px-10 bg-[#07090d] border-b border-white/10 overflow-hidden"
+      className="relative pt-28 md:pt-32 pb-10 px-4 sm:px-6 md:px-10 bg-[#07090d] border-b border-white/10 overflow-hidden"
       aria-label="Next Upcoming Event Big Screen Spotlight"
     >
       {/* Subtle Robo Dot-Matrix + Masked Arena Frame Backdrop */}

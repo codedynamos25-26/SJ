@@ -298,8 +298,8 @@ const DevelopersPage = () => {
           className="pointer-events-none absolute inset-0 mix-blend-screen"
           style={{
             background: lightPos.active
-              ? `radial-gradient(240px circle at ${lightPos.x}px ${lightPos.y}px, rgba(251,191,36,0.4) 0%, rgba(220,38,38,0.2) 55%, transparent 100%)`
-              : 'radial-gradient(260px circle at 50% 50%, rgba(251,191,36,0.14) 0%, transparent 100%)',
+              ? `radial-gradient(290px circle at ${lightPos.x}px ${lightPos.y}px, rgba(255,235,165,0.72) 0%, rgba(251,191,36,0.44) 38%, rgba(220,38,38,0.22) 68%, transparent 100%)`
+              : 'radial-gradient(280px circle at 50% 50%, rgba(255,220,130,0.22) 0%, transparent 100%)',
           }}
         />
 

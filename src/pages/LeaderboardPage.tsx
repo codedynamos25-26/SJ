@@ -47,10 +47,17 @@ const DEMO_LEADERBOARD: LeaderEntry[] = [
   { id: 'lb-7', name: 'Dikshith', xp: 3120, rank: 7, track: 'Creative UI Systems', department: 'CSE', semester: '4', year: '2nd Year', position: 7, badge: 'Expert', leetcodeSolved: 175, leetcodeRating: 1540 },
 ]
 
+const deriveBatch = (year?: string, usn?: string): string | null => {
+  if (year && year !== 'N/A' && year.trim()) return year.trim()
+  const match = (usn || '').trim().match(/^(\d{2})/)
+  return match ? `20${match[1]}` : null
+}
+
 const LeaderboardPage = () => {
   const [view, setView] = useState<'club' | 'leetcode'>('club')
   const [search, setSearch] = useState('')
   const [selectedStudent, setSelectedStudent] = useState<LeaderEntry | null>(null)
+  const [enlargedAvatar, setEnlargedAvatar] = useState<{ src: string; name: string } | null>(null)
 
   const { data: entries = [], isLoading } = useQuery<LeaderEntry[]>({
     queryKey: ['leaderboard'],
@@ -108,15 +115,15 @@ const LeaderboardPage = () => {
           - radial-gradient aligned at very top (noTopPadding).
           - Fits completely inside initial screen; fills only when loaded!
       ══════════════════════════════════════════════════════════════════ */}
-      <section className="relative min-h-[100dvh] flex flex-col justify-between pt-20 md:pt-24 pb-6 px-4 sm:px-6 md:px-10 bg-[#050508] border-b border-white/10 overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_-20%,_rgba(220,38,38,0.14)_0%,_transparent_55%)] pointer-events-none" />
+      <section className="relative min-h-[100dvh] flex flex-col justify-between pt-28 md:pt-32 pb-6 px-4 sm:px-6 md:px-10 bg-[#050508] border-b border-white/10 overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-10%,_rgba(220,38,38,0.14)_0%,_transparent_55%)] pointer-events-none" />
 
-        {/* Header Bar */}
+        {/* Centered Header Bar (clear of top-left logo) */}
         <div className="max-w-[1440px] w-full mx-auto relative z-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div>
+          <div className="flex flex-col items-center text-center gap-5">
+            <div className="flex flex-col items-center">
               <div
-                className={`text-[10.5px] font-black tracking-[0.42em] uppercase mb-2 font-['Space_Mono'] flex items-center gap-2 transition-colors ${
+                className={`text-[10.5px] font-black tracking-[0.42em] uppercase mb-2 font-['Space_Mono'] flex items-center justify-center gap-2 transition-colors ${
                   view === 'club' ? 'text-[#fbbf24]' : 'text-[#ef4444]'
                 }`}
               >
@@ -140,14 +147,14 @@ const LeaderboardPage = () => {
                 </motion.h1>
               </AnimatePresence>
               <div
-                className={`h-1 w-28 bg-gradient-to-r transition-all duration-500 ${
-                  view === 'club' ? 'from-[#fbbf24] via-[#dc2626]' : 'from-[#ef4444] via-[#fbbf24]'
-                } to-transparent`}
+                className={`h-1 w-28 mx-auto bg-gradient-to-r transition-all duration-500 ${
+                  view === 'club' ? 'from-transparent via-[#fbbf24] to-[#dc2626]' : 'from-transparent via-[#ef4444] to-[#fbbf24]'
+                }`}
               />
             </div>
 
             {/* View Toggles with Smooth Spring Indicator */}
-            <div className="flex items-center gap-3 self-start md:self-auto">
+            <div className="flex items-center justify-center">
               <div className="relative flex p-1 bg-white/5 rounded-full border border-white/15 backdrop-blur-xl">
                 {(['club', 'leetcode'] as const).map((tabKey) => {
                   const active = view === tabKey
@@ -303,7 +310,7 @@ const LeaderboardPage = () => {
                       {[
                         'Rank',
                         'Member',
-                        'Semester',
+                        'Batch / Sem',
                         'Department',
                         view === 'club' ? 'Club XP' : 'LeetCode Solved',
                         'Status',
@@ -347,22 +354,27 @@ const LeaderboardPage = () => {
                                 <img
                                   src={e.avatar}
                                   alt={e.name}
-                                  className={`w-10 h-10 rounded-full object-cover border ${
+                                  onClick={(ev) => {
+                                    ev.stopPropagation()
+                                    setEnlargedAvatar({ src: e.avatar!, name: e.name })
+                                  }}
+                                  title="Click to view large photo"
+                                  className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover border hover:scale-105 transition-transform cursor-zoom-in logo-color ${
                                     e.dynamicPos <= 3
                                       ? view === 'club'
-                                        ? 'border-[#fbbf24]/70'
-                                        : 'border-[#ef4444]/70'
+                                        ? 'border-[#fbbf24]/60'
+                                        : 'border-[#ef4444]/60'
                                       : 'border-white/20'
                                   }`}
                                 />
                               ) : (
                                 <div
-                                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs border ${
+                                  className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center font-black text-sm sm:text-base border ${
                                     e.dynamicPos <= 3
                                       ? view === 'club'
                                         ? 'border-[#fbbf24]/50 bg-[#fbbf24]/10 text-[#fbbf24]'
                                         : 'border-[#ef4444]/50 bg-[#ef4444]/10 text-[#ef4444]'
-                                      : 'border-white/10 text-white/45'
+                                      : 'border-white/15 bg-white/5 text-white/60'
                                   }`}
                                 >
                                   {e.name
@@ -373,34 +385,8 @@ const LeaderboardPage = () => {
                                 </div>
                               )}
                               <div>
-                                <div className="flex items-center gap-2">
-                                  <span className="font-bold text-white group-hover:text-[#fbbf24] transition-colors">
-                                    {e.name}
-                                  </span>
-                                  {safeExternalUrl(e.githubUrl) && (
-                                    <a
-                                      href={safeExternalUrl(e.githubUrl)}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      onClick={(ev) => ev.stopPropagation()}
-                                      className="text-[9px] font-mono px-1.5 py-0.5 rounded border border-white/15 bg-white/5 text-white/70 hover:text-white hover:border-white/40 transition-colors"
-                                      title="GitHub"
-                                    >
-                                      GH
-                                    </a>
-                                  )}
-                                  {safeExternalUrl(e.linkedinUrl) && (
-                                    <a
-                                      href={safeExternalUrl(e.linkedinUrl)}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      onClick={(ev) => ev.stopPropagation()}
-                                      className="text-[9px] font-mono px-1.5 py-0.5 rounded border border-[#0a66c2]/40 bg-[#0a66c2]/15 text-sky-300 hover:bg-[#0a66c2] hover:text-white transition-colors"
-                                      title="LinkedIn"
-                                    >
-                                      IN
-                                    </a>
-                                  )}
+                                <div className="font-bold text-white group-hover:text-[#fbbf24] transition-colors">
+                                  {e.name}
                                 </div>
                                 <div className="text-[10px] font-mono text-white/40">
                                   {e.track}
@@ -414,9 +400,14 @@ const LeaderboardPage = () => {
                             </div>
                           </td>
                           <td className="px-6 md:px-8 py-5">
-                            <span className="text-[10px] font-mono text-white/60 uppercase tracking-widest">
-                              {e.semester ? `SEM_${e.semester}` : e.year || '—'}
-                            </span>
+                            <div className="flex flex-col gap-0.5 text-[10px] font-mono uppercase tracking-widest">
+                              <span className="text-white/80 font-bold">
+                                {deriveBatch(e.year, e.usn) ? `Batch ${deriveBatch(e.year, e.usn)}` : '—'}
+                              </span>
+                              {e.semester && e.semester !== 'N/A' && (
+                                <span className="text-white/45">SEM_{e.semester}</span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-6 md:px-8 py-5 text-sm text-white/45">
                             {e.department || '—'}
@@ -496,16 +487,18 @@ const LeaderboardPage = () => {
                 <img
                   src={selectedStudent.avatar}
                   alt={selectedStudent.name}
-                  className={`w-24 h-24 rounded-full object-cover border-2 mb-4 ${
-                    view === 'club' ? 'border-[#fbbf24]/70' : 'border-[#ef4444]/70'
+                  onClick={() => setEnlargedAvatar({ src: selectedStudent.avatar!, name: selectedStudent.name })}
+                  title="Click to enlarge photo"
+                  className={`w-36 h-36 sm:w-44 sm:h-44 rounded-full object-cover border mb-4 cursor-zoom-in hover:scale-[1.03] transition-transform logo-color ${
+                    view === 'club' ? 'border-[#fbbf24]/50' : 'border-[#ef4444]/50'
                   }`}
                 />
               ) : (
                 <div
-                  className={`w-24 h-24 rounded-full flex items-center justify-center font-black text-3xl border-2 mb-4 ${
+                  className={`w-36 h-36 sm:w-44 sm:h-44 rounded-full flex items-center justify-center font-black text-4xl sm:text-5xl border mb-4 ${
                     view === 'club'
-                      ? 'border-[#fbbf24]/60 bg-[#fbbf24]/10 text-[#fbbf24]'
-                      : 'border-[#ef4444]/60 bg-[#ef4444]/10 text-[#ef4444]'
+                      ? 'border-[#fbbf24]/50 bg-[#fbbf24]/10 text-[#fbbf24]'
+                      : 'border-[#ef4444]/50 bg-[#ef4444]/10 text-[#ef4444]'
                   }`}
                 >
                   {selectedStudent.name
@@ -520,14 +513,23 @@ const LeaderboardPage = () => {
               </h2>
               <p className="text-xs font-mono text-white/50 uppercase mt-1 text-center">
                 {selectedStudent.department || 'CMRU'} ·{' '}
-                {selectedStudent.semester
-                  ? `SEM_${selectedStudent.semester}`
-                  : selectedStudent.year || 'Member'}{' '}
+                {deriveBatch(selectedStudent.year, selectedStudent.usn)
+                  ? `Batch ${deriveBatch(selectedStudent.year, selectedStudent.usn)}`
+                  : 'Member'}
+                {selectedStudent.semester && selectedStudent.semester !== 'N/A'
+                  ? ` · SEM_${selectedStudent.semester}`
+                  : ''}{' '}
                 · {selectedStudent.track || 'Builder'}
               </p>
             </div>
 
             <div className="space-y-3.5">
+              <div className="flex justify-between items-center pb-2 border-b border-white/10">
+                <span className="text-xs font-mono text-white/45 uppercase">Batch</span>
+                <span className="text-sm font-bold text-white">
+                  {deriveBatch(selectedStudent.year, selectedStudent.usn) || '—'}
+                </span>
+              </div>
               <div className="flex justify-between items-center pb-2 border-b border-white/10">
                 <span className="text-xs font-mono text-white/45 uppercase">USN</span>
                 <span className="text-sm font-bold text-white">{selectedStudent.usn || '—'}</span>
@@ -600,6 +602,33 @@ const LeaderboardPage = () => {
               )}
             </div>
           </motion.div>
+        </div>
+      )}
+
+      {/* Full-size Photo Lightbox */}
+      {enlargedAvatar && (
+        <div
+          className="fixed inset-0 z-[260] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
+          onClick={() => setEnlargedAvatar(null)}
+        >
+          <div className="relative max-w-md w-full flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setEnlargedAvatar(null)}
+              className="self-end mb-3 w-9 h-9 rounded-full border border-white/20 flex items-center justify-center text-white/75 hover:text-white hover:border-primary transition-colors"
+              aria-label="Close photo"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <img
+              src={enlargedAvatar.src}
+              alt={enlargedAvatar.name}
+              className="w-72 h-72 sm:w-80 sm:h-80 rounded-2xl object-cover border border-white/20 shadow-2xl logo-color"
+            />
+            <span className="mt-3 font-['Montserrat'] font-bold text-sm text-white/90">
+              {enlargedAvatar.name}
+            </span>
+          </div>
         </div>
       )}
     </PublicLayout>

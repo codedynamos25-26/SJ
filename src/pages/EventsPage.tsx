@@ -80,8 +80,9 @@ const EventsPage = () => {
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] })
       setTimeout(() => setNotice(null), 4000)
     },
-    onError: (err: any) => {
-      const msg = err?.response?.data?.error || 'Could not complete registration. Please try again.'
+    onError: (err: unknown) => {
+      const apiErr = err as { response?: { data?: { error?: string } } }
+      const msg = apiErr?.response?.data?.error || 'Could not complete registration. Please try again.'
       setNotice({ type: 'err', text: msg })
       setTimeout(() => setNotice(null), 4500)
     },
@@ -96,8 +97,9 @@ const EventsPage = () => {
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] })
       setTimeout(() => setNotice(null), 4000)
     },
-    onError: (err: any) => {
-      const msg = err?.response?.data?.error || 'Could not cancel registration.'
+    onError: (err: unknown) => {
+      const apiErr = err as { response?: { data?: { error?: string } } }
+      const msg = apiErr?.response?.data?.error || 'Could not cancel registration.'
       setNotice({ type: 'err', text: msg })
       setTimeout(() => setNotice(null), 4500)
     },
@@ -239,9 +241,9 @@ const EventsPage = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.4, ease: 'easeOut' }}
-          className="max-w-[1440px] mx-auto relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8"
+          className="max-w-[1440px] mx-auto relative z-10 flex flex-col items-center text-center gap-6"
         >
-          <div>
+          <div className="flex flex-col items-center">
             <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-md bg-white/[0.04] border border-white/10 font-mono text-[10px] font-bold tracking-[0.28em] text-primary uppercase mb-4">
               <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444] animate-pulse" />
               {hideSpotlightInQueue ? 'SECTOR // OTHER EVENTS · CMRU' : 'SECTOR // EVENT QUEUE · CMRU'}
