@@ -5,11 +5,24 @@ import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import { getCategoryColor } from '../../lib/sortByDate'
 import { compressImage, formatDriveImageUrl } from '../../lib/imageUtils'
+import OrganizerEventOperationsModal from '../../components/events/OrganizerEventOperationsModal'
 
 type Tab = 'members' | 'events' | 'challenges' | 'gallery' | 'projects' | 'announcements' | 'team' | 'developers'
 
 interface Member { id: string; email: string; name: string; role: string; xp: number; track: string; usn?: string; department?: string; year?: string; githubUrl?: string; createdAt: string }
-interface Event { id: string; type: string; date: string; title: string; description: string; slots: number; total: number; status: string; location: string; accent: string; image?: string; benefits?: string[]; schedule?: (string | { time: string; activity: string })[]; requirements?: string[]; enrollmentXp?: number; externalUrl?: string; endsAt?: string | null; closedByTime?: boolean }
+interface Event {
+  id: string; type: string; date: string; title: string; description: string; slots: number; total: number
+  status: string; location: string; accent: string; image?: string
+  benefits?: string[]; schedule?: (string | { time: string; activity: string })[]; requirements?: string[]
+  enrollmentXp?: number; externalUrl?: string; startsAt?: string | null; endsAt?: string | null
+  registrationDeadline?: string | null; closedByTime?: boolean
+  published?: boolean; cancelled?: boolean; waitlistEnabled?: boolean; approvalRequired?: boolean
+  venueUrl?: string; organizerName?: string; organizerContact?: string
+  prizes?: string[]; faqs?: string[]; rules?: string[]; sponsors?: string[]; tags?: string[]
+  maxTeamSize?: number; minTeamSize?: number; votingEnabled?: boolean; submissionsLocked?: boolean
+  lifecycleState?: string; registrationState?: string
+  confirmedCount?: number; waitlistCount?: number; checkedInCount?: number
+}
 interface Challenge { id: string; title: string; difficulty: string; xp: number; pool: number; completions: number; participants: number; tags: string[]; description: string; status: string; enrollmentXp?: number; externalUrl?: string; endsAt?: string | null; closedByTime?: boolean; requirements?: string[]; timeline?: string[]; prizes?: string[]; image?: string }
 interface GalleryPhoto { id: string; tag: string; year: string; label: string; span: string; img: string; driveUrl?: string | null; eventTitle?: string | null; date?: string | null }
 interface Project { id: string; title: string; description: string; status: string; tech: string[]; stars: number; forks: number; img: string; githubUrl?: string }
@@ -82,7 +95,13 @@ const toScheduleTextareaValue = (value: unknown): string => {
     .join('\n')
 }
 
-const blankEvent = (): Partial<Event> => ({ type: 'Workshop', date: '', title: '', description: '', slots: 30, total: 30, status: 'Open', location: '', accent: '#d3ef57', image: '', benefits: [], schedule: [], requirements: [], enrollmentXp: 0, externalUrl: '' })
+const blankEvent = (): Partial<Event> => ({
+  type: 'Workshop', date: '', title: '', description: '', slots: 30, total: 30, status: 'Open', location: '',
+  accent: '#22d3ee', image: '', benefits: [], schedule: [], requirements: [], enrollmentXp: 0, externalUrl: '',
+  published: true, cancelled: false, waitlistEnabled: true, approvalRequired: false,
+  organizerName: 'Code Dynamos', organizerContact: 'codedynamos25@gmail.com', venueUrl: '',
+  prizes: [], faqs: [], rules: [], sponsors: [], tags: [], maxTeamSize: 4, minTeamSize: 1, votingEnabled: false,
+})
 const blankChallenge = (): Partial<Challenge> => ({
   title: '',
   difficulty: 'Medium',
@@ -126,6 +145,7 @@ const AdminDashboard = () => {
   const [deleteConfirm, setDeleteConfirm] = useState<{ type: 'member' | 'event' | 'challenge' | 'photo' | 'project' | 'team' | 'developer'; id: string } | null>(null)
   const [roleConfirm, setRoleConfirm] = useState<{ id: string; name: string; nextRole: 'admin' | 'member' } | null>(null)
   const [participantsModal, setParticipantsModal] = useState<{ open: boolean; type: 'event' | 'challenge'; id: string; title: string } | null>(null)
+  const [opsEvent, setOpsEvent] = useState<Event | null>(null)
 
   const handleLogout = () => { logout(); navigate('/login') }
 
@@ -689,70 +709,96 @@ const AdminDashboard = () => {
           </div>
         )}
 
-        {/* ── EVENTS ── */}
+        {/* ── EVENTS (ORGANIZER COMMAND CENTER) ── */}
         {tab === 'events' && (
           <div>
-            <div className="mb-8 flex flex-wrap justify-between items-end gap-4">
+            <div className="mb-6 flex flex-wrap justify-between items-end gap-4">
               <div>
-                <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-on-surface-variant mb-2">EVENT MANAGEMENT</div>
-                <h2 className="text-3xl sm:text-4xl font-black tracking-tighter">Events <span className="text-primary">({events.length})</span></h2>
+                <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-[#22d3ee] mb-2">ORGANIZER COMMAND CENTER</div>
+                <h2 className="text-3xl sm:text-4xl font-black tracking-tighter">Events &amp; Operations <span className="text-primary">({events.length})</span></h2>
               </div>
               <button
                 onClick={() => setEventModal({ open: true, data: blankEvent(), editing: false })}
-                className="flex items-center gap-2 bg-primary text-on-primary px-4 sm:px-5 py-2.5 font-mono font-black text-xs uppercase tracking-widest hover:bg-white transition-colors"
+                className="flex items-center gap-2 bg-primary text-on-primary px-4 sm:px-5 py-2.5 font-mono font-black text-xs uppercase tracking-widest hover:bg-white transition-colors rounded-lg"
               >
                 <span className="material-symbols-outlined text-sm">add</span>
                 New Event
               </button>
             </div>
 
+            {/* Overview Metrics */}
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+              {[
+                { label: 'Total Events', val: events.length, cls: 'text-white' },
+                { label: 'Live Now', val: events.filter(e => e.lifecycleState === 'LIVE NOW').length, cls: 'text-[#22d3ee]' },
+                { label: 'Upcoming', val: events.filter(e => e.lifecycleState === 'STARTING SOON' || e.lifecycleState === 'THIS WEEK' || e.lifecycleState === 'UPCOMING').length, cls: 'text-[#c084fc]' },
+                { label: 'Confirmed Regs', val: events.reduce((acc, e) => acc + Number(e.confirmedCount ?? Math.max(0, e.total - e.slots)), 0), cls: 'text-primary' },
+                { label: 'Checked In', val: events.reduce((acc, e) => acc + Number(e.checkedInCount ?? 0), 0), cls: 'text-[#fb923c]' },
+              ].map((stat) => (
+                <div key={stat.label} className="bg-surface-container border border-white/10 rounded-xl p-4">
+                  <div className="font-mono text-[9px] uppercase tracking-widest text-on-surface-variant">{stat.label}</div>
+                  <div className={`font-['Orbitron'] text-2xl font-black mt-1 ${stat.cls}`}>{stat.val}</div>
+                </div>
+              ))}
+            </div>
+
             <div className="space-y-3">
               {events.map((ev) => (
-                <div key={ev.id} className="bg-surface-container p-4 sm:p-5 border border-outline-variant/10 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 group hover:border-primary/30 transition-all">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-1">
+                <div key={ev.id} className="bg-surface-container p-4 sm:p-5 rounded-xl border border-outline-variant/10 flex flex-col lg:flex-row lg:items-center gap-4 group hover:border-[#22d3ee]/40 transition-all">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
                       <span className="text-[9px] font-mono font-black px-2 py-0.5 bg-primary/10 text-primary uppercase">{ev.type}</span>
-                      <span className={`text-[9px] font-mono px-2 py-0.5 border uppercase ${ev.status === 'Open' ? 'border-tertiary-fixed/30 text-tertiary-fixed' : 'border-error/30 text-error'}`}>{ev.status}</span>
+                      <span className="text-[9px] font-mono px-2 py-0.5 border border-[#22d3ee]/35 text-[#22d3ee] uppercase">{ev.lifecycleState || ev.status}</span>
+                      {ev.published === false && (
+                        <span className="text-[9px] font-mono px-2 py-0.5 bg-white/10 text-white/60 uppercase">Draft (Unpublished)</span>
+                      )}
+                      {ev.cancelled && (
+                        <span className="text-[9px] font-mono px-2 py-0.5 bg-[#ef4444]/20 text-[#fca5a5] uppercase">Cancelled</span>
+                      )}
                     </div>
-                    <Link to={`/events/${ev.id}`} className="font-bold text-white group-hover:text-primary transition-colors inline-block">{ev.title}</Link>
-                    <div className="text-[10px] font-mono text-on-surface-variant mt-1">{ev.date} · {ev.location} · {ev.total - ev.slots} Participants</div>
+                    <Link to={`/events/${ev.id}`} className="font-bold text-white group-hover:text-[#22d3ee] transition-colors inline-block truncate">{ev.title}</Link>
+                    <div className="text-[10px] font-mono text-on-surface-variant mt-1">
+                      {ev.date} · {ev.location} · {ev.confirmedCount ?? Math.max(0, ev.total - ev.slots)}/{ev.total} Confirmed · {ev.waitlistCount ?? 0} Waitlisted · {ev.checkedInCount ?? 0} Checked-in
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Link
-                      to={`/events/${ev.id}`}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 text-on-surface-variant border border-white/10 text-[10px] font-mono uppercase font-black hover:border-primary/40 hover:text-white transition-all"
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => setOpsEvent(ev)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#22d3ee]/15 text-[#22d3ee] border border-[#22d3ee]/40 rounded-lg text-[10px] font-mono uppercase font-black hover:bg-[#22d3ee] hover:text-[#060913] transition-all"
                     >
-                      <span className="material-symbols-outlined text-sm">open_in_new</span>
-                      Open
-                    </Link>
+                      <span className="material-symbols-outlined text-sm">tune</span>
+                      Ops &amp; Check-In
+                    </button>
                     <button
                       onClick={() => setParticipantsModal({ open: true, type: 'event', id: ev.id, title: ev.title })}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary/10 text-secondary border border-secondary/30 text-[10px] font-mono uppercase font-black hover:bg-secondary hover:text-white transition-all"
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary/10 text-secondary border border-secondary/30 rounded-lg text-[10px] font-mono uppercase font-black hover:bg-secondary hover:text-white transition-all"
                     >
-                      <span className="material-symbols-outlined text-sm">groups</span>
-                      Participants
+                      <span className="material-symbols-outlined text-sm">emoji_events</span>
+                      Winners
+                    </button>
+                    <button
+                      onClick={() => updateEventMutation.mutate({ id: ev.id, published: ev.published === false })}
+                      className="px-2.5 py-1.5 rounded-lg border border-white/15 text-[10px] font-mono uppercase text-white/75 hover:border-primary hover:text-primary"
+                    >
+                      {ev.published === false ? 'Publish' : 'Unpublish'}
+                    </button>
+                    <button
+                      onClick={() => updateEventMutation.mutate({ id: ev.id, cancelled: !ev.cancelled })}
+                      className={`px-2.5 py-1.5 rounded-lg border text-[10px] font-mono uppercase ${ev.cancelled ? 'border-[#d3ef57]/40 text-[#d3ef57]' : 'border-error/30 text-error hover:bg-error hover:text-white'}`}
+                    >
+                      {ev.cancelled ? 'Restore' : 'Cancel'}
                     </button>
                     <button
                       onClick={() => setEventModal({ open: true, data: { ...ev }, editing: true })}
-                      className="p-2 text-on-surface-variant hover:text-white hover:bg-surface-bright transition-colors"
-                      title="Edit"
+                      className="p-2 text-on-surface-variant hover:text-white hover:bg-surface-bright rounded-lg transition-colors"
+                      title="Edit Event"
                     >
                       <span className="material-symbols-outlined text-lg">edit</span>
                     </button>
                     <button
-                      onClick={() => {
-                        const newStatus = ev.status === 'Open' ? 'Closed' : 'Open';
-                        updateEventMutation.mutate({ id: ev.id, status: newStatus, endsAt: newStatus === 'Open' ? null : ev.endsAt });
-                      }}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 border text-[10px] font-mono uppercase font-black transition-all ${ev.status === 'Open' ? 'border-error/30 text-error hover:bg-error hover:text-white' : 'border-primary/30 text-primary hover:bg-primary hover:text-on-primary'}`}
-                      title={ev.status === 'Open' ? 'End Registration' : (ev.closedByTime ? 'Resume Registration (Time Closed)' : 'Resume Registration')}
-                    >
-                      <span className="material-symbols-outlined text-sm">{ev.status === 'Open' ? 'block' : 'play_arrow'}</span>
-                      {ev.status === 'Open' ? 'Close' : (ev.closedByTime ? 'Resume (Time)' : 'Resume')}
-                    </button>
-                    <button
                       onClick={() => setDeleteConfirm({ type: 'event', id: ev.id })}
-                      className="p-2 text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors"
+                      className="p-2 text-on-surface-variant hover:text-error hover:bg-error/10 rounded-lg transition-colors"
+                      title="Delete Event"
                     >
                       <span className="material-symbols-outlined text-lg">delete</span>
                     </button>
@@ -1069,20 +1115,30 @@ const AdminDashboard = () => {
             <div className="p-6 space-y-4">
               {([
                 { field: 'title', label: 'Title', type: 'text' },
-                { field: 'type', label: 'Type', type: 'select', options: ['Workshop', 'Hackathon', 'Meetup', 'Competition'] },
-                { field: 'date', label: 'Date (e.g. MAY 24)', type: 'text' },
-                { field: 'location', label: 'Location', type: 'text' },
-                { field: 'description', label: 'Description', type: 'textarea' },
+                { field: 'type', label: 'Category', type: 'select', options: ['Workshop', 'Hackathon', 'Competition', 'Robotics', 'Technical Seminar', 'Meetup'] },
+                { field: 'date', label: 'Display Date (e.g. DEC 14, 2026)', type: 'text' },
+                { field: 'startsAt', label: 'Start Date & Time (ISO / Live Automation)', type: 'datetime-local' },
+                { field: 'endsAt', label: 'End Date & Time (Auto-Completes Event)', type: 'datetime-local' },
+                { field: 'registrationDeadline', label: 'Registration Deadline', type: 'datetime-local' },
+                { field: 'location', label: 'Venue / Online Platform', type: 'text' },
+                { field: 'venueUrl', label: 'Google Maps / Online Venue URL', type: 'text' },
+                { field: 'description', label: 'Full Event Description', type: 'textarea' },
                 { field: 'image', label: 'Event Poster / Brochure (URL, /posters/file, or Upload)', type: 'image-upload' },
-                { field: 'slots', label: 'Available Slots', type: 'number' },
+                { field: 'slots', label: 'Available Seats', type: 'number' },
                 { field: 'total', label: 'Total Capacity', type: 'number' },
-                { field: 'status', label: 'Status', type: 'select', options: ['Open', 'Full', 'Closed'] },
                 { field: 'enrollmentXp', label: 'Registration Bonus (XP)', type: 'number' },
-                { field: 'externalUrl', label: 'External Contest/Meeting Link (e.g. HackerRank)', type: 'text' },
-                { field: 'benefits', label: "Benefits / What you'll get (comma separated)", type: 'tags' },
-                { field: 'requirements', label: 'Requirements (comma separated)', type: 'tags' },
-                { field: 'schedule', label: 'Schedule (Line format: 10:00 AM | Hacking Begins)', type: 'schedule' },
-                { field: 'endsAt', label: 'Closing Date & Time (Override Status)', type: 'datetime-local' },
+                { field: 'organizerName', label: 'Organizer Name', type: 'text' },
+                { field: 'organizerContact', label: 'Organizer Email / Contact', type: 'text' },
+                { field: 'externalUrl', label: 'External Contest / Meeting Link', type: 'text' },
+                { field: 'tags', label: 'Tags (comma separated)', type: 'tags' },
+                { field: 'benefits', label: 'Perks & Deliverables (comma separated)', type: 'tags' },
+                { field: 'requirements', label: 'Eligibility & Requirements (comma separated)', type: 'tags' },
+                { field: 'rules', label: 'Rules (comma separated)', type: 'tags' },
+                { field: 'sponsors', label: 'Sponsors / Partners (comma separated)', type: 'tags' },
+                { field: 'schedule', label: 'Schedule / Milestones (Line: Time | Activity)', type: 'schedule' },
+                { field: 'prizes', label: 'Prizes (Line: 1st Place | Reward)', type: 'schedule' },
+                { field: 'faqs', label: 'FAQs (Line: Question | Answer)', type: 'schedule' },
+                { field: 'maxTeamSize', label: 'Max Team Size (Hackathons)', type: 'number' },
               ] as Array<{ field: keyof Event; label: string; type: string; options?: string[] }>).map(({ field, label, type, options }) => {
                 let value: string | number = '';
                 if (type === 'datetime-local') {
@@ -1103,7 +1159,11 @@ const AdminDashboard = () => {
                   const val = eventModal.data[field];
                   value = Array.isArray(val) ? val.join(', ') : (val as string ?? '');
                 } else if (type === 'schedule') {
-                  value = toScheduleTextareaValue(eventModal.data.schedule);
+                  if (field === 'schedule') value = toScheduleTextareaValue(eventModal.data.schedule);
+                  else {
+                    const arr = eventModal.data[field];
+                    value = Array.isArray(arr) ? arr.join('\n') : (arr as string ?? '');
+                  }
                 } else {
                   value = (eventModal.data[field] as string | number) ?? '';
                 }
@@ -1134,10 +1194,16 @@ const AdminDashboard = () => {
                       />
                     ) : type === 'schedule' ? (
                       <textarea
-                        placeholder="9:00 AM | Kickoff&#10;10:00 AM | Hacking Starts"
+                        placeholder={
+                          field === 'prizes'
+                            ? '1st Place | ₹10,000\n2nd Place | ₹5,000'
+                            : field === 'faqs'
+                            ? 'Who can join? | All engineering students\nSolo allowed? | Yes'
+                            : '9:00 AM | Kickoff\n10:00 AM | Hacking Starts'
+                        }
                         value={value}
-                        onChange={(e) => setEventModal(s => ({ ...s, data: { ...s.data, schedule: e.target.value as unknown as Event['schedule'] } }))}
-                        className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body resize-none h-32 focus:outline-none"
+                        onChange={(e) => setEventModal(s => ({ ...s, data: { ...s.data, [field]: e.target.value as unknown as string[] } }))}
+                        className="w-full bg-surface-container border border-outline-variant/30 focus:border-primary rounded-sm p-3 text-sm text-on-surface font-body resize-none h-28 focus:outline-none"
                       />
                     ) : type === 'image-upload' ? (
                       <div className="space-y-2">
@@ -1215,14 +1281,28 @@ const AdminDashboard = () => {
                     total: eventModal.data.total,
                     status: eventModal.data.status,
                     location: eventModal.data.location,
+                    venueUrl: eventModal.data.venueUrl,
+                    organizerName: eventModal.data.organizerName,
+                    organizerContact: eventModal.data.organizerContact,
                     accent: eventModal.data.accent,
                     image: eventModal.data.image,
                     enrollmentXp: eventModal.data.enrollmentXp,
                     externalUrl: eventModal.data.externalUrl,
+                    startsAt: eventModal.data.startsAt,
                     endsAt: eventModal.data.endsAt,
+                    registrationDeadline: eventModal.data.registrationDeadline,
+                    waitlistEnabled: eventModal.data.waitlistEnabled ?? true,
+                    approvalRequired: Boolean(eventModal.data.approvalRequired),
+                    published: eventModal.data.published ?? true,
+                    maxTeamSize: eventModal.data.maxTeamSize ?? 4,
+                    tags: toCommaList(eventModal.data.tags),
                     benefits: toCommaList(eventModal.data.benefits),
                     requirements: toCommaList(eventModal.data.requirements),
+                    rules: toCommaList(eventModal.data.rules),
+                    sponsors: toCommaList(eventModal.data.sponsors),
                     schedule: toScheduleList(eventModal.data.schedule),
+                    prizes: toLineList(eventModal.data.prizes),
+                    faqs: toLineList(eventModal.data.faqs),
                   };
                   eventModal.editing ? updateEventMutation.mutate(sanitized) : createEventMutation.mutate(sanitized);
                 }}
@@ -1953,6 +2033,20 @@ const AdminDashboard = () => {
           onClose={() => setParticipantsModal(null)}
           onSubmit={(winners) => winnersMutation.mutate({ type: participantsModal.type, id: participantsModal.id, winners })}
           isPending={winnersMutation.isPending}
+        />
+      )}
+
+      {opsEvent && (
+        <OrganizerEventOperationsModal
+          eventId={opsEvent.id}
+          eventTitle={opsEvent.title}
+          submissionsLocked={opsEvent.submissionsLocked}
+          votingEnabled={opsEvent.votingEnabled}
+          onClose={() => setOpsEvent(null)}
+          onToggleEventFlag={(patch) => {
+            updateEventMutation.mutate({ id: opsEvent.id, ...patch })
+            setOpsEvent((prev) => (prev ? { ...prev, ...patch } : null))
+          }}
         />
       )}
 
