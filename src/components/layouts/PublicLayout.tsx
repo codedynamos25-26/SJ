@@ -62,12 +62,13 @@ const PublicLayout = ({
 
   useEffect(() => {
     let lastY = window.scrollY
+    let visible = true
     const handleScroll = () => {
       const currentY = window.scrollY
-      if (currentY < 60 || currentY < lastY) {
-        setHeaderVisible(true)
-      } else if (currentY > lastY + 4) {
-        setHeaderVisible(false)
+      const nextVisible = currentY < 60 || currentY < lastY ? true : currentY > lastY + 4 ? false : visible
+      if (nextVisible !== visible) {
+        visible = nextVisible
+        setHeaderVisible(nextVisible)
       }
       lastY = currentY
     }
@@ -106,7 +107,7 @@ const PublicLayout = ({
         }`}
       >
         {/* Sleek Obsidian-Crimson Announcement Broadcast Bar */}
-        <div className="w-full bg-gradient-to-r from-[#07080d]/95 via-[#130a10]/95 to-[#07080d]/95 backdrop-blur-xl border-b border-[#ef4444]/30 h-9 sm:h-10 flex items-center overflow-hidden relative pointer-events-auto shadow-[0_10px_30px_rgba(0,0,0,0.85)]">
+        <div className="w-full bg-gradient-to-r from-[#07080d]/95 via-[#130a10]/95 to-[#07080d]/95 border-b border-[#ef4444]/30 h-9 sm:h-10 flex items-center overflow-hidden relative pointer-events-auto shadow-[0_10px_30px_rgba(0,0,0,0.85)]">
           {/* Top Accent Shimmer Line */}
           <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#ef4444]/70 to-transparent pointer-events-none" />
 
@@ -198,7 +199,7 @@ const PublicLayout = ({
                 )}
                 <button
                   onClick={handleLogout}
-                  className="hidden md:block text-[10px] font-bold uppercase tracking-widest text-white/75 hover:text-red-400 transition-colors px-2 py-1.5 bg-black/45 backdrop-blur-md rounded-md border border-white/10"
+                  className="hidden md:block text-[10px] font-bold uppercase tracking-widest text-white/75 hover:text-red-400 transition-colors px-2 py-1.5 bg-[#0b0f17]/90 rounded-md border border-white/10"
                 >
                   Logout
                 </button>
