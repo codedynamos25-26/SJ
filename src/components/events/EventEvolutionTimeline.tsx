@@ -65,9 +65,11 @@ function RoboUnitSvg({ idx, active }: { idx: number; active: boolean }) {
 const EventEvolutionTimeline = ({
   events,
   onSelectFallback,
+  compactTopPadding = false,
 }: {
   events: TimelineEventItem[]
   onSelectFallback: () => void
+  compactTopPadding?: boolean
 }) => {
   const railRef = useRef<HTMLDivElement | null>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
@@ -180,7 +182,7 @@ const EventEvolutionTimeline = ({
 
   return (
     <section
-      className="relative pt-24 md:pt-28 pb-10 md:pb-12 bg-[#07090d] border-b border-white/10 select-none overflow-x-clip"
+      className={`relative ${compactTopPadding ? 'pt-12 md:pt-14' : 'pt-24 md:pt-28'} pb-10 md:pb-12 bg-[#07090d] border-b border-white/10 select-none overflow-x-clip`}
       aria-label="Robo Event Telemetry Timeline"
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight') {
@@ -211,9 +213,9 @@ const EventEvolutionTimeline = ({
               ARENA LOG // EVENT BUS SEQUENCE
             </div>
             <div className="flex flex-wrap items-baseline gap-4">
-              <h1 className="font-['Orbitron'] font-black italic uppercase text-3xl sm:text-5xl tracking-tight text-[#dce3ee]">
-                EVENT <span className="text-primary">OPERATIONS</span>
-              </h1>
+              <h2 className="font-['Orbitron'] font-black italic uppercase text-3xl sm:text-4xl tracking-tight text-[#dce3ee]">
+                EVENT <span className="text-primary">TIMELINE</span>
+              </h2>
               <button
                 type="button"
                 onClick={onSelectFallback}

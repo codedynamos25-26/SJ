@@ -289,9 +289,68 @@ export const getDemoChallengeById = (id?: string): ArenaChallenge | undefined =>
 
 export const parseArenaDate = (value?: string | null): Date | null => {
   if (!value) return null
-  const normalized = value.trim().replace(/[\u2013\u2014]/g, '-').replace(/(\b\d{1,2})\s*-\s*\d{1,2}\b/g, '$1')
+  const normalized = value
+    .trim()
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/(\b\d{1,2})\s*-\s*\d{1,2}\b/g, '$1')
+
+  if (!/\b(19|20)\d{2}\b/.test(normalized)) {
+    const now = new Date()
+    const currentYearParsed = new Date(`${normalized} ${now.getFullYear()}`)
+    if (!Number.isNaN(currentYearParsed.getTime())) {
+      const sixMonthsAgo = now.getTime() - 180 * 24 * 60 * 60 * 1000
+      if (currentYearParsed.getTime() < sixMonthsAgo) {
+        const nextYearParsed = new Date(`${normalized} ${now.getFullYear() + 1}`)
+        if (!Number.isNaN(nextYearParsed.getTime())) return nextYearParsed
+      }
+      return currentYearParsed
+    }
+  }
+
   const parsed = new Date(normalized)
   return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
+export interface ClosestEventMatch {
+  event: ArenaEvent
+  targetMs: number
+  daysAway: number
+  isImminent: boolean
+}
+
+/**
+ * Finds the nearest active/upcoming event within `maxDaysWindow` days
+ * so it can be highlighted in the Big-Screen Advertisement spotlight.
+ */
+export const getClosestUpcomingEvent = (
+  events: ArenaEvent[],
+  maxDaysWindow = 30,
+): ClosestEventMatch | null => {
+  const now = Date.now()
+  const candidates: Array<{ event: ArenaEvent; targetMs: number; daysAway: number }> = []
+
+  for (const ev of events) {
+    if (getEventPhase(ev) === 'Finished') continue
+    const startDate = parseArenaDate(ev.date)
+    const endDate = parseArenaDate(ev.endsAt)
+    const targetDate = startDate || endDate
+    if (!targetDate) continue
+
+    const targetMs = targetDate.getTime()
+    const diffMs = targetMs - now
+    const daysAway = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)))
+    if (diffMs >= -18 * 60 * 60 * 1000 && daysAway <= maxDaysWindow) {
+      candidates.push({ event: ev, targetMs, daysAway })
+    }
+  }
+
+  if (candidates.length === 0) return null
+  candidates.sort((a, b) => a.targetMs - b.targetMs)
+  const top = candidates[0]
+  return {
+    ...top,
+    isImminent: top.daysAway <= 14,
+  }
 }
 
 export type EventPhase = 'Active' | 'Upcoming' | 'Finished'

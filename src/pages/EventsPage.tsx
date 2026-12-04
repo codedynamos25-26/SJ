@@ -6,12 +6,14 @@ import PublicLayout from '../components/layouts/PublicLayout'
 import AnimatedDropdown from '../components/ui/AnimatedDropdown'
 import PosterFrame from '../components/ui/PosterFrame'
 import EventEvolutionTimeline from '../components/events/EventEvolutionTimeline'
+import SpotlightEventBanner from '../components/events/SpotlightEventBanner'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { sortNewestFirst } from '../lib/sortByDate'
 import {
   DEMO_EVENTS,
   formatCountdown,
+  getClosestUpcomingEvent,
   getEventPhase,
   type ArenaEvent,
 } from '../data/fallbackArena'
@@ -58,6 +60,12 @@ const EventsPage = () => {
   })
 
   const events = useMemo(() => sortNewestFirst(rawEvents, (e) => e.date), [rawEvents])
+
+  const spotlightMatch = useMemo(() => getClosestUpcomingEvent(events, 30), [events])
+  const otherEventsCount = useMemo(
+    () => (spotlightMatch ? events.filter((e) => e.id !== spotlightMatch.event.id).length : events.length),
+    [events, spotlightMatch],
+  )
 
   const rsvpMutation = useMutation({
     mutationFn: (eventId: string) => api.post<{ xpAwarded?: number }>(`/events/${eventId}/rsvp`),
@@ -126,9 +134,16 @@ const EventsPage = () => {
     return { total: events.length, openCount, seatsAvailable, registeredCount }
   }, [events])
 
+  const isDefaultView = filter === 'All' && phaseFilter === 'All' && !searchQuery.trim()
+  const hideSpotlightInQueue = Boolean(spotlightMatch && isDefaultView && otherEventsCount > 0)
+
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     const list = events.filter((e) => {
+      if (hideSpotlightInQueue && spotlightMatch && e.id === spotlightMatch.event.id) {
+        return false
+      }
+
       const typeMatch = filter === 'All' || e.type === filter
       if (!typeMatch) return false
 
@@ -156,7 +171,7 @@ const EventsPage = () => {
       return [...list].sort((a, b) => b.slots - a.slots)
     }
     return list
-  }, [events, filter, phaseFilter, sortBy, searchQuery])
+  }, [events, filter, phaseFilter, sortBy, searchQuery, hideSpotlightInQueue, spotlightMatch])
 
   const resetFilters = () => {
     setFilter('All')
@@ -166,10 +181,32 @@ const EventsPage = () => {
   }
 
   return (
-    <PublicLayout>
+    <PublicLayout noTopPadding>
+      {/* Big-Screen Priority Advertisement when a close upcoming event exists */}
+      {spotlightMatch && (
+        <SpotlightEventBanner
+          match={spotlightMatch}
+          user={user}
+          otherCount={otherEventsCount}
+          isPending={
+            (rsvpMutation.isPending && rsvpMutation.variables === spotlightMatch.event.id) ||
+            (cancelMutation.isPending && cancelMutation.variables === spotlightMatch.event.id)
+          }
+          onRsvp={handleRsvp}
+          onInspectPoster={(ev) =>
+            ev.image &&
+            setLightbox({ img: ev.image, label: ev.title, tag: ev.type, year: ev.date })
+          }
+          onScrollToOthers={() =>
+            queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }
+        />
+      )}
+
       {/* Interactive Horizontal Robo Timeline */}
       <EventEvolutionTimeline
         events={events}
+        compactTopPadding={Boolean(spotlightMatch)}
         onSelectFallback={() =>
           queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
         }
@@ -207,10 +244,18 @@ const EventsPage = () => {
           <div>
             <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-md bg-white/[0.04] border border-white/10 font-mono text-[10px] font-bold tracking-[0.28em] text-primary uppercase mb-4">
               <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444] animate-pulse" />
-              SECTOR // EVENT QUEUE · CMRU
+              {hideSpotlightInQueue ? 'SECTOR // OTHER EVENTS · CMRU' : 'SECTOR // EVENT QUEUE · CMRU'}
             </div>
             <h2 className="text-4xl md:text-5xl lg:text-6xl font-black italic uppercase tracking-tight mb-4 font-['Orbitron'] text-[#dce3ee]">
-              EVENT <span className="text-primary">QUEUE</span>
+              {hideSpotlightInQueue ? (
+                <>
+                  OTHER <span className="text-primary">EVENTS</span>
+                </>
+              ) : (
+                <>
+                  EVENT <span className="text-primary">QUEUE</span>
+                </>
+              )}
             </h2>
             <motion.div
               initial={{ scaleX: 0 }}
