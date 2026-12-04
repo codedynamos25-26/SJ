@@ -163,6 +163,7 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
 
   const [heroLoaded, setHeroLoaded] = useState(false)
   const [activeBeat, setActiveBeat] = useState<number>(0)
+  const [heroTitleHovered, setHeroTitleHovered] = useState(false)
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -437,23 +438,80 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
         >
           <div aria-hidden="true" />
 
-          {/* Right-Aligned 'welcome' + 'DYNAMITES' */}
+          {/* Right-Aligned 'welcome' + 'DYNAMITES' with Katana-Slash Hover Animation */}
           <motion.div
             style={{ scale: heroScale }}
             className="pointer-events-none my-auto flex justify-center lg:justify-end"
           >
-            <div className="relative text-center lg:text-right max-w-md lg:pr-4">
+            <div
+              onMouseEnter={() => setHeroTitleHovered(true)}
+              onMouseLeave={() => setHeroTitleHovered(false)}
+              style={{ pointerEvents: activeBeat === 0 ? 'auto' : 'none' }}
+              className="group relative text-center lg:text-right max-w-md lg:pr-4 cursor-default"
+            >
               <h1 className="relative font-['Montserrat'] leading-[0.9] drop-shadow-[0_14px_40px_rgba(0,0,0,0.9)] overflow-visible">
-                <span className="block font-bold lowercase tracking-[0.18em] text-[#F4F1EA]/90 text-[clamp(1.3rem,2.4vw,2.2rem)] mb-1.5">
+                <motion.span
+                  animate={
+                    heroTitleHovered
+                      ? { x: -6, letterSpacing: '0.3em', color: '#ef4444' }
+                      : { x: 0, letterSpacing: '0.18em', color: 'rgba(244,241,234,0.9)' }
+                  }
+                  transition={{ type: 'spring', stiffness: 280, damping: 20 }}
+                  className="block font-bold lowercase text-[clamp(1.3rem,2.4vw,2.2rem)] mb-1.5"
+                >
                   welcome
-                </span>
-                <span className="block font-black uppercase tracking-[-0.03em] text-primary text-[clamp(2.6rem,5.2vw,5rem)] py-1">
-                  DYNAMITES
+                </motion.span>
+
+                <span className="relative inline-flex justify-center lg:justify-end font-black uppercase tracking-[-0.03em] text-primary text-[clamp(2.6rem,5.2vw,5rem)] overflow-hidden py-1">
+                  {'DYNAMITES'.split('').map((ch, idx) => (
+                    <motion.span
+                      key={idx}
+                      animate={
+                        heroTitleHovered
+                          ? {
+                              y: [0, -10, 0],
+                              scale: [1, 1.14, 1.04],
+                              color: ['#d3ef57', '#ffffff', '#fbbf24'],
+                              textShadow: '0 0 24px rgba(239,68,68,0.85)',
+                            }
+                          : {
+                              y: 0,
+                              scale: 1,
+                              color: '#d3ef57',
+                              textShadow: '0 14px 40px rgba(0,0,0,0.9)',
+                            }
+                      }
+                      transition={{
+                        duration: 0.45,
+                        delay: heroTitleHovered ? idx * 0.035 : 0,
+                        ease: 'easeOut',
+                      }}
+                      className="inline-block"
+                    >
+                      {ch}
+                    </motion.span>
+                  ))}
+
+                  {/* Sweeping Cyber Katana Slash Gleam on Hover */}
+                  <motion.span
+                    aria-hidden="true"
+                    initial={false}
+                    animate={
+                      heroTitleHovered
+                        ? { x: ['-130%', '135%'], opacity: [0, 1, 0] }
+                        : { x: '-130%', opacity: 0 }
+                    }
+                    transition={{ duration: 0.55, ease: 'easeInOut' }}
+                    className="pointer-events-none absolute inset-y-0 w-10 -skew-x-12 bg-gradient-to-r from-transparent via-white to-[#ef4444]/80 blur-[1px]"
+                  />
                 </span>
               </h1>
-              <p className="text-xs md:text-sm text-white/75 mt-3 lg:ml-auto max-w-xs leading-relaxed font-body">
+              <motion.p
+                animate={heroTitleHovered ? { opacity: 1, y: 2 } : { opacity: 0.75, y: 0 }}
+                className="text-xs md:text-sm text-white/75 mt-3 lg:ml-auto max-w-xs leading-relaxed font-body"
+              >
                 Where builders test logic under constraint, sharpen craft, and rise together.
-              </p>
+              </motion.p>
             </div>
           </motion.div>
 

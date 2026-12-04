@@ -178,9 +178,9 @@ const DashboardPage = () => {
       </header>
 
       <main className="pt-20 p-4 sm:p-6 md:p-8 max-w-[1400px] mx-auto">
-        {/* UNIFIED TOP SECTION: Profile + Name Change + Photo + Student Profile Validation + LeetCode */}
+        {/* ALL-IN-ONE TOP PROFILE HUB: Photo + Name + Student Profile Validation (USN, Dept, Track, Year, Sem, GitHub, LinkedIn) + LeetCode */}
         <section className="bg-surface-container rounded-2xl p-5 sm:p-6 mb-8 border border-outline-variant/15 space-y-6">
-          {/* Profile Photo + Full Name Change */}
+          {/* Row 1: Profile Photo + Name Change + Photo Actions */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-5 border-b border-outline-variant/15">
             <div className="flex items-center gap-4 sm:gap-5">
               <div className="relative group shrink-0">
@@ -245,7 +245,6 @@ const DashboardPage = () => {
               </div>
             </div>
 
-            {/* Photo Upload/URL Controls + Status Feedback */}
             <div className="flex flex-col sm:items-end gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -342,7 +341,7 @@ const DashboardPage = () => {
             </div>
           </div>
 
-          {/* Student Profile Validation */}
+          {/* Row 2: Student Profile Validation (USN, Dept, Track, Year, Sem, Email, Best Rank, GitHub, LinkedIn) */}
           <div>
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-4">
               <div>
@@ -373,7 +372,62 @@ const DashboardPage = () => {
                   </div>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+
+              <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+                {editingField === 'department' ? (
+                  <div className="font-mono text-sm text-on-surface-variant flex items-center gap-2">
+                    <span>Dept:</span>
+                    <input
+                      autoFocus
+                      value={draftValue}
+                      onChange={(e) => setDraftValue(e.target.value.toUpperCase())}
+                      onKeyDown={(e) => handleKeyAction(e)}
+                      placeholder="CSE"
+                      className="w-24 bg-black/30 px-2 py-0.5 rounded border border-primary/50 focus:outline-none uppercase text-[#74facb]"
+                    />
+                    <button type="button" onClick={saveEdit} className="text-primary">
+                      <span className="material-symbols-outlined text-sm">check</span>
+                    </button>
+                    <button type="button" onClick={cancelEdit} className="text-error">
+                      <span className="material-symbols-outlined text-sm">close</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="font-mono text-sm text-on-surface-variant flex items-center">
+                    Dept: <span className="text-[#74facb] font-bold ml-1">{user.department || 'N/A'}</span>
+                    <button type="button" onClick={() => startEdit('department', user.department)} className="ml-1.5 p-1 rounded-full text-primary">
+                      <span className="material-symbols-outlined text-base">edit</span>
+                    </button>
+                  </div>
+                )}
+
+                {editingField === 'track' ? (
+                  <div className="font-mono text-sm text-on-surface-variant flex items-center gap-2">
+                    <span>Track:</span>
+                    <input
+                      autoFocus
+                      value={draftValue}
+                      onChange={(e) => setDraftValue(e.target.value.toUpperCase())}
+                      onKeyDown={(e) => handleKeyAction(e)}
+                      placeholder="FULLSTACK"
+                      className="w-28 bg-black/30 px-2 py-0.5 rounded border border-primary/50 focus:outline-none uppercase text-[#ffb4ab]"
+                    />
+                    <button type="button" onClick={saveEdit} className="text-primary">
+                      <span className="material-symbols-outlined text-sm">check</span>
+                    </button>
+                    <button type="button" onClick={cancelEdit} className="text-error">
+                      <span className="material-symbols-outlined text-sm">close</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="font-mono text-sm text-on-surface-variant flex items-center">
+                    Track: <span className="text-[#ffb4ab] font-bold ml-1">{user.track || 'N/A'}</span>
+                    <button type="button" onClick={() => startEdit('track', user.track)} className="ml-1.5 p-1 rounded-full text-primary">
+                      <span className="material-symbols-outlined text-base">edit</span>
+                    </button>
+                  </div>
+                )}
+
                 {editingField === 'year' ? (
                   <div className="font-mono text-sm text-on-surface-variant flex items-center gap-2">
                     <span>Year:</span>
@@ -394,12 +448,13 @@ const DashboardPage = () => {
                   </div>
                 ) : (
                   <div className="font-mono text-sm text-on-surface-variant flex items-center">
-                    Year: {user.year || 'N/A'}
-                    <button type="button" onClick={() => startEdit('year', user.year)} className="ml-2 p-1 rounded-full text-primary">
+                    Year: <span className="text-white ml-1">{user.year || 'N/A'}</span>
+                    <button type="button" onClick={() => startEdit('year', user.year)} className="ml-1.5 p-1 rounded-full text-primary">
                       <span className="material-symbols-outlined text-base">edit</span>
                     </button>
                   </div>
                 )}
+
                 {editingField === 'semester' ? (
                   <div className="font-mono text-sm text-on-surface-variant flex items-center gap-2">
                     <span>Sem:</span>
@@ -420,14 +475,15 @@ const DashboardPage = () => {
                   </div>
                 ) : (
                   <div className="font-mono text-sm text-on-surface-variant flex items-center">
-                    Sem: {user.semester || 'N/A'}
-                    <button type="button" onClick={() => startEdit('semester', user.semester)} className="ml-2 p-1 rounded-full text-primary">
+                    Sem: <span className="text-white ml-1">{user.semester || 'N/A'}</span>
+                    <button type="button" onClick={() => startEdit('semester', user.semester)} className="ml-1.5 p-1 rounded-full text-primary">
                       <span className="material-symbols-outlined text-base">edit</span>
                     </button>
                   </div>
                 )}
               </div>
             </div>
+
             <div className="flex flex-wrap justify-between items-center gap-3 text-[10px] font-mono text-on-surface-variant mt-4 pt-3 border-t border-outline-variant/10">
               <div className="flex flex-wrap items-center gap-3">
                 <span>EMAIL: <span className="text-white font-bold">{user.email}</span></span>
@@ -490,13 +546,13 @@ const DashboardPage = () => {
             </div>
           </div>
 
-          {/* LeetCode Integration right inside Top Profile Hub */}
+          {/* Row 3: LeetCode Integration inside the Unified Top Section */}
           <div className="pt-2">
             <LeetCodeSettings compact />
           </div>
         </section>
 
-        {/* Stats row */}
+        {/* Stats Summary Row (all editing lives inside the top hub) */}
         <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-10">
           {[
             { label: 'Total XP', value: user.xp.toLocaleString(), icon: 'bolt', accent: '#d3ef57' },
@@ -506,62 +562,8 @@ const DashboardPage = () => {
           ].map((s, i) => (
             <div key={i} className="bg-surface-container-low p-5 border-l-4 flex flex-col gap-3 relative" style={{ borderLeftColor: s.accent }}>
               <span className="material-symbols-outlined text-xl" style={{ color: s.accent }}>{s.icon}</span>
-              {s.label === 'Track' && editingField === 'track' ? (
-                <input
-                  autoFocus
-                  value={draftValue}
-                  onChange={(e) => setDraftValue(e.target.value.toUpperCase())}
-                  onKeyDown={(e) => handleKeyAction(e)}
-                  placeholder="FULLSTACK"
-                  className="text-2xl font-black bg-transparent border-b border-outline-variant/40 focus:outline-none uppercase placeholder:text-on-surface-variant/50"
-                  style={{ color: s.accent }}
-                />
-              ) : s.label === 'Department' && editingField === 'department' ? (
-                <input
-                  autoFocus
-                  value={draftValue}
-                  onChange={(e) => setDraftValue(e.target.value.toUpperCase())}
-                  onKeyDown={(e) => handleKeyAction(e)}
-                  placeholder="CSE"
-                  className="text-2xl font-black bg-transparent border-b border-outline-variant/40 focus:outline-none uppercase placeholder:text-on-surface-variant/50"
-                  style={{ color: s.accent }}
-                />
-              ) : (
-                <div className="text-xl sm:text-2xl md:text-3xl font-black truncate" style={{ color: s.accent }}>{s.value}</div>
-              )}
+              <div className="text-xl sm:text-2xl md:text-3xl font-black truncate" style={{ color: s.accent }}>{s.value}</div>
               <div className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant">{s.label}</div>
-              {s.label === 'Track' && (
-                editingField === 'track' ? (
-                  <div className="absolute top-2 right-2 flex items-center gap-1">
-                    <button type="button" onClick={saveEdit} className="text-primary">
-                      <span className="material-symbols-outlined text-sm">check</span>
-                    </button>
-                    <button type="button" onClick={cancelEdit} className="text-error">
-                      <span className="material-symbols-outlined text-sm">close</span>
-                    </button>
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => startEdit('track', user.track)} className="absolute top-2 right-2 text-primary z-10">
-                    <span className="material-symbols-outlined text-sm">edit</span>
-                  </button>
-                )
-              )}
-              {s.label === 'Department' && (
-                editingField === 'department' ? (
-                  <div className="absolute top-2 right-2 flex items-center gap-1">
-                    <button type="button" onClick={saveEdit} className="text-primary">
-                      <span className="material-symbols-outlined text-sm">check</span>
-                    </button>
-                    <button type="button" onClick={cancelEdit} className="text-error">
-                      <span className="material-symbols-outlined text-sm">close</span>
-                    </button>
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => startEdit('department', user.department)} className="absolute top-2 right-2 text-primary z-10">
-                    <span className="material-symbols-outlined text-sm">edit</span>
-                  </button>
-                )
-              )}
             </div>
           ))}
         </section>

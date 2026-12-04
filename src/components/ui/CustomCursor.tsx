@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion, useSpring, useMotionValue } from 'framer-motion'
 
-type CursorMode = 'default' | 'interactive' | 'warrior'
+type CursorMode = 'default' | 'interactive'
 
 const CustomCursor = () => {
   const rawX = useMotionValue(-100)
@@ -57,9 +57,6 @@ const CustomCursor = () => {
       ) {
         return 'interactive'
       }
-      if (target.closest('[data-cursor="warrior"]') || target.dataset.cursor === 'warrior') {
-        return 'warrior'
-      }
       return 'default'
     }
 
@@ -89,7 +86,6 @@ const CustomCursor = () => {
   if (!isPointer) return null
 
   const isInteractive = mode === 'interactive'
-  const isWarrior = mode === 'warrior'
   const blobColor = isInteractive ? 'rgba(239, 68, 68, 0.9)' : 'rgba(244, 241, 234, 0.85)'
 
   const droplets = [
@@ -101,81 +97,43 @@ const CustomCursor = () => {
 
   return (
     <>
-      {isWarrior ? (
-        /* GPU-only Samurai Katana Diamond Aperture Cursor */
-        <>
-          <motion.div
-            className="fixed top-0 left-0 pointer-events-none z-[9998] will-change-transform"
-            style={{
-              x: d0X,
-              y: d0Y,
-              translateX: '-50%',
-              translateY: '-50%',
-              scale: pressScale,
-              rotate: 45,
-            }}
-          >
-            <div className="relative w-10 h-10 border border-[#F4F1EA]/90 bg-white/[0.04]">
-              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-[1.5px] h-2.5 bg-[#ef4444]" />
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-[1.5px] h-2.5 bg-[#ef4444]" />
-              <span className="absolute -left-1 top-1/2 -translate-y-1/2 w-2.5 h-[1.5px] bg-[#fbbf24]" />
-              <span className="absolute -right-1 top-1/2 -translate-y-1/2 w-2.5 h-[1.5px] bg-[#fbbf24]" />
-            </div>
-          </motion.div>
+      {/* Pure GPU-Composited Trailing Cursor (zero character hover mode) */}
+      {droplets.map((drop, i) => (
+        <motion.div
+          key={i}
+          className="fixed top-0 left-0 pointer-events-none z-[9998] rounded-full will-change-transform"
+          animate={{ scale: drop.scaleMult }}
+          transition={{ duration: 0.14, ease: 'easeOut' }}
+          style={{
+            x: drop.x,
+            y: drop.y,
+            translateX: '-50%',
+            translateY: '-50%',
+            rotate: drop.rot,
+            width: drop.w,
+            height: drop.h,
+            opacity: drop.opacity,
+            backgroundColor: blobColor,
+          }}
+        />
+      ))}
 
-          <motion.div
-            className="fixed top-0 left-0 pointer-events-none z-[9999] will-change-transform"
-            style={{
-              x: rawX,
-              y: rawY,
-              translateX: '-50%',
-              translateY: '-50%',
-            }}
-          >
-            <div className="w-1.5 h-1.5 rotate-45 bg-[#fbbf24]" />
-          </motion.div>
-        </>
-      ) : (
-        /* Pure GPU-Composited Trailing Cursor (zero SVG full-viewport filter passes) */
-        <>
-          {droplets.map((drop, i) => (
-            <motion.div
-              key={i}
-              className="fixed top-0 left-0 pointer-events-none z-[9998] rounded-full will-change-transform"
-              animate={{ scale: drop.scaleMult }}
-              transition={{ duration: 0.14, ease: 'easeOut' }}
-              style={{
-                x: drop.x,
-                y: drop.y,
-                translateX: '-50%',
-                translateY: '-50%',
-                rotate: drop.rot,
-                width: drop.w,
-                height: drop.h,
-                opacity: drop.opacity,
-                backgroundColor: blobColor,
-              }}
-            />
-          ))}
-
-          <motion.div
-            className="fixed top-0 left-0 pointer-events-none z-[9999] will-change-transform"
-            style={{
-              x: rawX,
-              y: rawY,
-              translateX: '-50%',
-              translateY: '-50%',
-              scale: pressScale,
-            }}
-          >
-            <div
-              className={`w-2 h-2 rotate-45 transition-colors duration-150 ${
-                isInteractive ? 'bg-white' : 'bg-[#ef4444]'
-              }`}
-            />
-          </motion.div>
-        </>
-      )}
+      <motion.div
+        className="fixed top-0 left-0 pointer-events-none z-[9999] will-change-transform"
+        style={{
+          x: rawX,
+          y: rawY,
+          translateX: '-50%',
+          translateY: '-50%',
+          scale: pressScale,
+        }}
+      >
+        <div
+          className={`w-2 h-2 rotate-45 transition-colors duration-150 ${
+            isInteractive ? 'bg-white' : 'bg-[#ef4444]'
+          }`}
+        />
+      </motion.div>
     </>
   )
 }

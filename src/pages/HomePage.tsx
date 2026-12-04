@@ -8,6 +8,7 @@ import PublicLayout from '../components/layouts/PublicLayout'
 import { useAuth } from '../context/AuthContext'
 import ScrollDuelArena from '../components/home/ScrollDuelArena'
 import logoImg from '../assets/logo.jpeg'
+import splashBg from '../assets/splash-bg.jpg'
 
 const FALLING_BIT_STREAMS = Array.from({ length: 28 }, (_, i) => {
   const left = 2 + i * 3.55
@@ -145,12 +146,24 @@ const HomePage = () => {
             className={`fixed inset-0 z-[9999] bg-[#07090d] flex flex-col items-center justify-center overflow-hidden ${isZooming ? 'pointer-events-none' : ''
               }`}
           >
+            {/* Infinite Zooming Crimson & Gold Bokeh Image Background */}
+            <motion.div
+              aria-hidden="true"
+              initial={{ scale: 1 }}
+              animate={isZooming ? { scale: 1.55, opacity: 0.35 } : { scale: [1, 1.14, 1], opacity: 0.92 }}
+              transition={
+                isZooming
+                  ? { duration: 0.55, ease: 'easeInOut' }
+                  : { repeat: Infinity, duration: 5.5, ease: 'easeInOut' }
+              }
+              className="absolute inset-0 bg-cover bg-center pointer-events-none will-change-transform"
+              style={{ backgroundImage: `url(${splashBg})` }}
+            />
             <div
-              className="absolute inset-0 opacity-[0.06] pointer-events-none"
+              className="absolute inset-0 pointer-events-none bg-radial from-transparent via-[#07090d]/45 to-[#07090d]/90"
               style={{
-                backgroundImage:
-                  'linear-gradient(rgba(211,239,87,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(211,239,87,0.14) 1px, transparent 1px)',
-                backgroundSize: '32px 32px',
+                background:
+                  'radial-gradient(circle at 50% 50%, rgba(7,9,13,0.18) 0%, rgba(7,9,13,0.62) 62%, rgba(7,9,13,0.92) 100%)',
               }}
             />
             <motion.div
@@ -241,13 +254,26 @@ const HomePage = () => {
             onExploreSprints={scrollToSprints}
           />
 
-          {/* 2. Active Operations / Current Sprints */}
+          {/* 2. Active Operations / Current Sprints — Redesigned Cyber Obsidian Arena UI */}
           <section
             ref={sprintsRef}
             id="sprints"
-            className="relative py-16 md:py-24 px-4 sm:px-6 md:px-10 bg-[#0b0e14] border-t border-white/10"
+            className="relative py-20 md:py-28 px-4 sm:px-6 md:px-10 bg-[#080a10] border-t border-white/10 overflow-hidden"
           >
-            <div className="max-w-[1440px] mx-auto">
+            {/* Atmospheric Crimson & Amber Backdrop Accents */}
+            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#ef4444]/65 to-transparent pointer-events-none" />
+            <div className="absolute -top-32 left-1/4 w-96 h-96 bg-[#dc2626]/10 rounded-full blur-[140px] pointer-events-none" />
+            <div className="absolute -bottom-32 right-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
+            <div
+              className="absolute inset-0 opacity-[0.035] pointer-events-none"
+              style={{
+                backgroundImage:
+                  'linear-gradient(rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.22) 1px, transparent 1px)',
+                backgroundSize: '48px 48px',
+              }}
+            />
+
+            <div className="max-w-[1440px] mx-auto relative z-10">
               <motion.div
                 initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -256,36 +282,39 @@ const HomePage = () => {
                 className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14"
               >
                 <div>
-                  <div className="text-[10px] font-mono tracking-[0.45em] text-primary uppercase mb-3">
-                    CURRENT SPRINTS // ACCEPT THE CHALLENGE
+                  <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 mb-4">
+                    <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-pulse shadow-[0_0_8px_#ef4444]" />
+                    <span className="text-[10px] font-mono tracking-[0.35em] text-white/85 uppercase">
+                      ARENA OPERATIONS // LIVE SPRINTS
+                    </span>
                   </div>
                   <h2 className="font-['Orbitron'] text-4xl md:text-5xl font-black italic uppercase tracking-tight text-white">
-                    Current Sprints
+                    Current <span className="text-primary">Sprints</span>
                   </h2>
                 </div>
-                <p className="text-sm text-on-surface-variant max-w-md leading-relaxed font-body">
-                  Step into the arena. Pick an active sprint, ship your solution under constraint, and climb the Code Dynamos leaderboard.
+                <p className="text-sm text-on-surface-variant max-w-md leading-relaxed font-body border-l-2 border-[#ef4444]/60 pl-4">
+                  Step into the arena. Pick an active sprint, engineer your solution under constraint, and climb the Code Dynamos leaderboard.
                 </p>
               </motion.div>
 
               {isChallengesLoading ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
                   {[0, 1, 2].map((idx) => (
                     <div
                       key={idx}
-                      className="h-64 rounded-2xl bg-[#121720] border border-white/5 p-8 flex flex-col justify-between animate-pulse"
+                      className="h-72 rounded-2xl bg-[#0e131d] border border-white/10 p-8 flex flex-col justify-between animate-pulse"
                     >
-                      <div className="h-3 w-24 bg-white/10 rounded" />
+                      <div className="h-3 w-28 bg-white/10 rounded" />
                       <div className="space-y-3">
                         <div className="h-6 w-3/4 bg-white/10 rounded" />
                         <div className="h-4 w-full bg-white/5 rounded" />
                       </div>
-                      <div className="h-4 w-1/3 bg-white/10 rounded" />
+                      <div className="h-10 w-full bg-white/10 rounded-xl" />
                     </div>
                   ))}
                 </div>
               ) : challenges.length === 0 ? (
-                <div className="rounded-2xl bg-[#121720] p-12 flex flex-col justify-center items-center h-64 border border-white/10 text-center">
+                <div className="rounded-2xl bg-[#0e131d]/90 backdrop-blur-xl p-12 flex flex-col justify-center items-center h-64 border border-white/10 text-center">
                   <span className="material-symbols-outlined text-4xl text-primary/70 mb-3">
                     terminal
                   </span>
@@ -297,11 +326,19 @@ const HomePage = () => {
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 items-stretch">
                   {challenges.slice(0, 3).map((ch, idx) => {
                     const badgeStyle =
                       DIFFICULTY_ACCENT[ch.difficulty] ||
                       'text-primary border-primary/40 bg-primary/10'
+                    const topBeam =
+                      ch.difficulty === 'Legendary'
+                        ? 'from-[#fbbf24] via-primary to-transparent'
+                        : ch.difficulty === 'Hard'
+                          ? 'from-[#ef4444] via-[#fbbf24] to-transparent'
+                          : 'from-secondary via-primary to-transparent'
+                    const sprintUrl = ch.id.startsWith('demo-') ? '/challenges' : `/challenges/${ch.id}`
+
                     return (
                       <motion.div
                         key={ch.id}
@@ -309,38 +346,58 @@ const HomePage = () => {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, amount: 0.2 }}
                         transition={{ duration: 0.45, delay: idx * 0.08 }}
-                        className="rounded-2xl bg-[#121720] border border-white/10 hover:border-primary/45 p-7 flex flex-col justify-between h-full group transition-all duration-300 shadow-[0_16px_40px_rgba(0,0,0,0.35)]"
+                        className="relative rounded-2xl bg-gradient-to-b from-[#131926]/95 to-[#0b0f18]/95 border border-white/10 hover:border-primary/50 p-7 flex flex-col justify-between h-full group transition-all duration-300 shadow-[0_24px_60px_rgba(0,0,0,0.55)] overflow-hidden"
                       >
-                        <div>
+                        <div className={`absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r ${topBeam}`} />
+                        <div className="absolute -right-12 -top-12 w-36 h-36 rounded-full bg-white/[0.02] group-hover:bg-primary/[0.07] blur-2xl transition-colors pointer-events-none" />
+
+                        <div className="relative">
                           <div className="flex items-center justify-between gap-3 mb-5">
-                            <span
-                              className={`text-[10px] font-mono uppercase tracking-[0.22em] px-2.5 py-1 rounded border ${badgeStyle}`}
-                            >
-                              {ch.difficulty}
-                            </span>
-                            <span className="text-xs font-mono font-bold text-primary">
+                            <div className="flex items-center gap-2.5">
+                              <span className="font-mono text-[11px] font-bold text-white/35">
+                                0{idx + 1}
+                              </span>
+                              <span
+                                className={`text-[10px] font-mono font-bold uppercase tracking-[0.2em] px-2.5 py-1 rounded-md border ${badgeStyle}`}
+                              >
+                                {ch.difficulty}
+                              </span>
+                            </div>
+                            <span className="text-[11px] font-mono font-black text-primary bg-primary/10 border border-primary/30 px-2.5 py-1 rounded-md">
                               +{ch.xp} XP
                             </span>
                           </div>
-                          <h3 className="text-xl font-black uppercase tracking-tight text-white mb-3 group-hover:text-primary transition-colors">
+
+                          <h3 className="font-['Orbitron'] text-lg sm:text-xl font-black uppercase tracking-tight text-white mb-3 group-hover:text-primary transition-colors leading-snug">
                             {ch.title}
                           </h3>
-                          <p className="text-sm text-on-surface-variant leading-relaxed line-clamp-3 mb-6">
+                          <p className="text-xs sm:text-sm text-[#c6c8b0]/85 leading-relaxed line-clamp-3 mb-6 font-body">
                             {ch.description}
                           </p>
                         </div>
 
-                        <div className="pt-5 border-t border-white/10">
-                          <div className="flex items-center justify-between text-[11px] font-mono text-white/60 mb-4">
-                            <span>{ch.participants} dynamites</span>
-                            <span>₹{Math.round(ch.pool / 1000)}K pool</span>
+                        <div className="relative pt-4 border-t border-white/10 space-y-4">
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div className="bg-black/35 border border-white/10 rounded-lg px-3 py-2 flex items-center gap-2">
+                              <span className="material-symbols-outlined text-sm text-white/55">groups</span>
+                              <span className="font-mono text-[11px] text-white/85">
+                                {ch.participants} builders
+                              </span>
+                            </div>
+                            <div className="bg-black/35 border border-white/10 rounded-lg px-3 py-2 flex items-center gap-2">
+                              <span className="material-symbols-outlined text-sm text-amber-400">workspace_premium</span>
+                              <span className="font-mono text-[11px] text-amber-300 font-bold">
+                                ₹{Math.round(ch.pool / 1000)}K pool
+                              </span>
+                            </div>
                           </div>
+
                           <Link
-                            to={ch.id.startsWith('demo-') ? '/challenges' : `/challenges/${ch.id}`}
-                            className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.22em] text-primary group-hover:gap-3 transition-all"
+                            to={sprintUrl}
+                            className="w-full py-3 px-4 rounded-xl bg-white/[0.06] border border-white/15 group-hover:bg-primary group-hover:text-[#090b10] group-hover:border-primary flex items-center justify-between text-[11px] font-black uppercase tracking-[0.2em] text-white transition-all duration-300"
                           >
                             <span>Accept Challenge</span>
-                            <span>→</span>
+                            <span className="group-hover:translate-x-1 transition-transform">→</span>
                           </Link>
                         </div>
                       </motion.div>
@@ -349,16 +406,17 @@ const HomePage = () => {
                 </div>
               )}
 
-              <div className="mt-12 flex flex-wrap items-center justify-center gap-4">
+              <div className="mt-14 flex flex-wrap items-center justify-center gap-4">
                 <Link
                   to="/challenges"
-                  className="bg-gradient-to-r from-[#dc2626] to-[#991b1b] text-white border border-red-400/40 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.25em] hover:brightness-115 transition-all shadow-[0_0_25px_rgba(220,38,38,0.4)]"
+                  className="bg-gradient-to-r from-[#dc2626] via-[#ef4444] to-[#b91c1c] text-white border border-red-300/40 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] hover:brightness-115 active:scale-[0.98] transition-all shadow-[0_0_32px_rgba(220,38,38,0.45)] flex items-center gap-3"
                 >
-                  View All Active Sprints
+                  <span>View All Active Sprints</span>
+                  <span>→</span>
                 </Link>
                 <Link
                   to="/leaderboard"
-                  className="border border-white/20 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.25em] text-white hover:bg-white/5 hover:border-white/40 transition-all"
+                  className="bg-white/[0.04] backdrop-blur-md border border-white/20 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] text-white hover:border-amber-400/70 hover:text-amber-300 active:scale-[0.98] transition-all"
                 >
                   View Leaderboard
                 </Link>
