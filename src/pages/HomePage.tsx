@@ -211,7 +211,7 @@ const HomePage = () => {
                   transition={{ repeat: Infinity, duration: 12, ease: 'linear' }}
                   className="absolute -inset-2 rounded-full border border-dotted border-white/15"
                 />
-                <div className="w-28 h-28 rounded-full border border-white/15 overflow-hidden shadow-2xl p-1 bg-black/50">
+                <div className="w-36 h-36 rounded-full border border-white/20 overflow-hidden shadow-2xl p-1.5 bg-black/50">
                   <img
                     src={logoImg}
                     alt="Code Dynamos Logo"
@@ -318,12 +318,18 @@ const HomePage = () => {
                     const badgeStyle =
                       DIFFICULTY_ACCENT[ch.difficulty] ||
                       'text-primary border-primary/40 bg-primary/10'
-                    const topBeam =
+                    const borderGradient =
                       ch.difficulty === 'Legendary'
-                        ? 'from-[#fbbf24] via-primary to-transparent'
+                        ? 'from-[#fbbf24]/80 via-primary/70 to-white/15'
                         : ch.difficulty === 'Hard'
-                          ? 'from-[#ef4444] via-[#fbbf24] to-transparent'
-                          : 'from-secondary via-primary to-transparent'
+                          ? 'from-[#ef4444]/85 via-[#fbbf24]/60 to-white/15'
+                          : 'from-secondary/80 via-primary/70 to-white/15'
+                    const glowColor =
+                      ch.difficulty === 'Legendary'
+                        ? 'rgba(251,191,36,0.22)'
+                        : ch.difficulty === 'Hard'
+                          ? 'rgba(239,68,68,0.22)'
+                          : 'rgba(116,250,203,0.18)'
                     const sprintUrl = ch.id.startsWith('demo-') ? '/challenges' : `/challenges/${ch.id}`
 
                     return (
@@ -333,59 +339,99 @@ const HomePage = () => {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, amount: 0.2 }}
                         transition={{ duration: 0.45, delay: idx * 0.08 }}
-                        className="relative rounded-2xl bg-gradient-to-b from-[#131926]/95 to-[#0b0f18]/95 border border-white/10 hover:border-primary/50 p-7 flex flex-col justify-between h-full group transition-all duration-300 shadow-[0_24px_60px_rgba(0,0,0,0.55)] overflow-hidden"
+                        style={{
+                          clipPath:
+                            'polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px))',
+                        }}
+                        className={`p-[1.5px] bg-gradient-to-br ${borderGradient} group transition-all duration-300 hover:-translate-y-1.5`}
                       >
-                        <div className={`absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r ${topBeam}`} />
-                        <div className="absolute -right-12 -top-12 w-36 h-36 rounded-full bg-white/[0.02] group-hover:bg-primary/[0.07] blur-2xl transition-colors pointer-events-none" />
+                        <div
+                          style={{
+                            clipPath:
+                              'polygon(0 0, calc(100% - 19px) 0, 100% 19px, 100% 100%, 19px 100%, 0 calc(100% - 19px))',
+                            boxShadow: `0 24px 60px ${glowColor}`,
+                          }}
+                          className="relative bg-[#0c1018] h-full p-7 flex flex-col justify-between overflow-hidden"
+                        >
+                          {/* Subtle Diagonal Circuit Sheen */}
+                          <div
+                            className="absolute inset-0 opacity-[0.04] group-hover:opacity-[0.08] transition-opacity pointer-events-none"
+                            style={{
+                              backgroundImage:
+                                'radial-gradient(rgba(255,255,255,0.4) 1px, transparent 1px)',
+                              backgroundSize: '18px 18px',
+                            }}
+                          />
+                          <div className="absolute -right-14 -top-14 w-44 h-44 rounded-full bg-primary/[0.04] group-hover:bg-primary/[0.12] blur-3xl transition-colors pointer-events-none" />
 
-                        <div className="relative">
-                          <div className="flex items-center justify-between gap-3 mb-5">
-                            <div className="flex items-center gap-2.5">
-                              <span className="font-mono text-[11px] font-bold text-white/35">
-                                0{idx + 1}
-                              </span>
-                              <span
-                                className={`text-[10px] font-mono font-bold uppercase tracking-[0.2em] px-2.5 py-1 rounded-md border ${badgeStyle}`}
-                              >
-                                {ch.difficulty}
-                              </span>
+                          <div className="relative">
+                            {/* Top Telemetry Header */}
+                            <div className="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-white/10">
+                              <div className="flex items-center gap-2.5">
+                                <span className="font-mono text-[10px] font-bold tracking-[0.22em] text-white/45">
+                                  SPRINT // 0{idx + 1}
+                                </span>
+                                <span
+                                  className={`inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-full border ${badgeStyle}`}
+                                >
+                                  <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                                  {ch.difficulty}
+                                </span>
+                              </div>
+                              <div className="inline-flex items-center gap-1 bg-primary/12 border border-primary/35 px-2.5 py-1 rounded-md">
+                                <span className="material-symbols-outlined text-[13px] text-primary">bolt</span>
+                                <span className="text-[11px] font-mono font-black text-primary">
+                                  +{ch.xp} XP
+                                </span>
+                              </div>
                             </div>
-                            <span className="text-[11px] font-mono font-black text-primary bg-primary/10 border border-primary/30 px-2.5 py-1 rounded-md">
-                              +{ch.xp} XP
-                            </span>
+
+                            <h3 className="font-['Orbitron'] text-lg sm:text-xl font-black uppercase tracking-tight text-white mb-3 group-hover:text-primary transition-colors leading-snug">
+                              {ch.title}
+                            </h3>
+                            <p className="text-xs sm:text-sm text-[#c6c8b0]/85 leading-relaxed line-clamp-3 mb-6 font-body">
+                              {ch.description}
+                            </p>
                           </div>
 
-                          <h3 className="font-['Orbitron'] text-lg sm:text-xl font-black uppercase tracking-tight text-white mb-3 group-hover:text-primary transition-colors leading-snug">
-                            {ch.title}
-                          </h3>
-                          <p className="text-xs sm:text-sm text-[#c6c8b0]/85 leading-relaxed line-clamp-3 mb-6 font-body">
-                            {ch.description}
-                          </p>
-                        </div>
+                          <div className="relative space-y-4">
+                            {/* Split Arena Telemetry Bar */}
+                            <div className="grid grid-cols-2 rounded-xl bg-black/45 border border-white/10 divide-x divide-white/10 overflow-hidden">
+                              <div className="px-3.5 py-2.5 flex items-center gap-2.5">
+                                <span className="material-symbols-outlined text-base text-white/55">groups</span>
+                                <div>
+                                  <div className="font-mono text-xs font-bold text-white leading-none">
+                                    {ch.participants}
+                                  </div>
+                                  <div className="font-mono text-[8.5px] uppercase tracking-widest text-white/45 mt-1">
+                                    Builders
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="px-3.5 py-2.5 flex items-center gap-2.5">
+                                <span className="material-symbols-outlined text-base text-amber-400">emoji_events</span>
+                                <div>
+                                  <div className="font-mono text-xs font-black text-amber-300 leading-none">
+                                    ₹{Math.round(ch.pool / 1000)}K
+                                  </div>
+                                  <div className="font-mono text-[8.5px] uppercase tracking-widest text-white/45 mt-1">
+                                    Prize Pool
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
 
-                        <div className="relative pt-4 border-t border-white/10 space-y-4">
-                          <div className="grid grid-cols-2 gap-2.5">
-                            <div className="bg-black/35 border border-white/10 rounded-lg px-3 py-2 flex items-center gap-2">
-                              <span className="material-symbols-outlined text-sm text-white/55">groups</span>
-                              <span className="font-mono text-[11px] text-white/85">
-                                {ch.participants} builders
+                            {/* Chamfered Kinetic Launch Button */}
+                            <Link
+                              to={sprintUrl}
+                              className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-white/[0.08] to-white/[0.03] border border-white/15 group-hover:from-primary group-hover:to-[#bef264] group-hover:text-[#090b10] group-hover:border-primary flex items-center justify-between text-[11px] font-black uppercase tracking-[0.22em] text-white transition-all duration-300 shadow-lg"
+                            >
+                              <span>Accept Challenge</span>
+                              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white/10 group-hover:bg-black/15 group-hover:translate-x-1 transition-all">
+                                →
                               </span>
-                            </div>
-                            <div className="bg-black/35 border border-white/10 rounded-lg px-3 py-2 flex items-center gap-2">
-                              <span className="material-symbols-outlined text-sm text-amber-400">workspace_premium</span>
-                              <span className="font-mono text-[11px] text-amber-300 font-bold">
-                                ₹{Math.round(ch.pool / 1000)}K pool
-                              </span>
-                            </div>
+                            </Link>
                           </div>
-
-                          <Link
-                            to={sprintUrl}
-                            className="w-full py-3 px-4 rounded-xl bg-white/[0.06] border border-white/15 group-hover:bg-primary group-hover:text-[#090b10] group-hover:border-primary flex items-center justify-between text-[11px] font-black uppercase tracking-[0.2em] text-white transition-all duration-300"
-                          >
-                            <span>Accept Challenge</span>
-                            <span className="group-hover:translate-x-1 transition-transform">→</span>
-                          </Link>
                         </div>
                       </motion.div>
                     )

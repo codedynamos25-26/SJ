@@ -129,7 +129,7 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
                   <img
                     src={logoImg}
                     alt="Code Dynamos"
-                    className="h-10 w-10 rounded-xl object-cover border border-white/15 logo-color"
+                    className="h-12 w-12 rounded-xl object-cover border border-white/20 logo-color shadow-lg"
                   />
                   <h2 className="font-['Montserrat'] font-black text-2xl sm:text-3xl md:text-4xl uppercase tracking-tight text-[#F4F1EA] leading-none">
                     CODE DYNAMOS

@@ -97,14 +97,22 @@ const PublicLayout = ({
           headerVisible ? 'translate-y-0' : '-translate-y-full'
         }`}
       >
-        {/* Continuous Top Announcement Ticker (dynamically paced to announcement count) */}
-        <div className="w-full bg-[#06070b]/95 backdrop-blur-md border-b border-[#ef4444]/25 h-8 sm:h-9 flex items-center overflow-hidden relative pointer-events-auto shadow-[0_6px_24px_rgba(0,0,0,0.75)]">
-          {/* Pinned Live Signal Pill */}
-          <div className="relative z-20 shrink-0 h-full px-3 sm:px-4 bg-gradient-to-r from-[#090a0f] via-[#090a0f] to-[#090a0f]/95 border-r border-white/10 flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444] animate-pulse shadow-[0_0_8px_#ef4444]" />
-            <span className="font-mono text-[9px] sm:text-[10px] font-black uppercase tracking-[0.22em] text-[#F4F1EA]">
-              UPDATES
-            </span>
+        {/* Sleek Obsidian-Crimson Announcement Broadcast Bar */}
+        <div className="w-full bg-gradient-to-r from-[#07080d]/95 via-[#130a10]/95 to-[#07080d]/95 backdrop-blur-xl border-b border-[#ef4444]/30 h-9 sm:h-10 flex items-center overflow-hidden relative pointer-events-auto shadow-[0_10px_30px_rgba(0,0,0,0.85)]">
+          {/* Top Accent Shimmer Line */}
+          <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#ef4444]/70 to-transparent pointer-events-none" />
+
+          {/* Pinned Live Signal Badge */}
+          <div className="relative z-20 shrink-0 h-full px-3 sm:px-4 bg-gradient-to-r from-[#09090e] via-[#09090e] to-transparent flex items-center">
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#ef4444]/12 border border-[#ef4444]/40 shadow-[0_0_12px_rgba(239,68,68,0.22)]">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#ef4444] opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#ef4444]" />
+              </span>
+              <span className="font-mono text-[9px] sm:text-[10px] font-black uppercase tracking-[0.22em] text-[#F4F1EA]">
+                LIVE
+              </span>
+            </div>
           </div>
 
           {/* Seamless GPU-Accelerated Marquee Track (pauses cleanly on hover) */}
@@ -112,9 +120,9 @@ const PublicLayout = ({
             className="flex-1 overflow-hidden relative h-full flex items-center"
             style={{
               WebkitMaskImage:
-                'linear-gradient(to right, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%)',
+                'linear-gradient(to right, transparent 0%, black 28px, black calc(100% - 28px), transparent 100%)',
               maskImage:
-                'linear-gradient(to right, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%)',
+                'linear-gradient(to right, transparent 0%, black 28px, black calc(100% - 28px), transparent 100%)',
             }}
           >
             <div
@@ -132,12 +140,14 @@ const PublicLayout = ({
                   {repeatedTickerItems.map((a, idx) => (
                     <div
                       key={`${dupIdx}-${a.id}-${idx}`}
-                      className="flex items-center gap-6 sm:gap-8 font-['Space_Grotesk'] text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.16em]"
+                      className="flex items-center gap-5 sm:gap-7 font-['Space_Grotesk'] text-[11px] sm:text-[11.5px] font-semibold uppercase tracking-[0.14em]"
                     >
-                      <span className="text-[#fbbf24] drop-shadow-[0_0_8px_rgba(251,191,36,0.3)]">
+                      <span className="text-[#F4F1EA]/95 drop-shadow-[0_1px_8px_rgba(0,0,0,0.85)]">
                         {a.text}
                       </span>
-                      <span className="w-1.5 h-1.5 rotate-45 bg-[#ef4444]/80 shrink-0" />
+                      <span className="text-[#fbbf24] text-[10px] shrink-0" aria-hidden="true">
+                        ✦
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -147,20 +157,20 @@ const PublicLayout = ({
         </div>
 
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 pt-2.5 sm:pt-3.5 flex justify-between items-center gap-2 sm:gap-4">
-          {/* Top-Left Club Logo (same position, no menubar wrapper) */}
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 pointer-events-auto">
+          {/* Top-Left Club Logo (enlarged with crisp dark frame) */}
+          <div className="flex items-center gap-3 shrink-0 pointer-events-auto">
             <Link
               to="/"
-              className="flex items-center gap-2 hover:opacity-85 transition-opacity"
+              className="flex items-center gap-2.5 hover:scale-[1.03] transition-transform"
             >
               <img
                 src={logoImg}
                 alt="Code Dynamos"
-                className="h-9 sm:h-11 w-auto object-contain rounded-lg logo-color drop-shadow-[0_6px_18px_rgba(0,0,0,0.85)]"
+                className="h-11 sm:h-14 w-auto object-contain rounded-xl border border-white/15 logo-color drop-shadow-[0_8px_22px_rgba(0,0,0,0.9)]"
               />
             </Link>
             <div className="hidden md:flex items-center gap-2 pl-3 border-l border-white/15">
-              <span className="text-sm font-black uppercase tracking-wider leading-tight font-['Space_Grotesk'] text-primary whitespace-nowrap drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+              <span className="text-base font-black uppercase tracking-wider leading-tight font-['Space_Grotesk'] text-primary whitespace-nowrap drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
                 Code Dynamos
               </span>
             </div>
