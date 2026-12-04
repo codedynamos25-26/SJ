@@ -189,6 +189,7 @@ const server = app.listen(PORT, async () => {
         ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "github_url" text;
         ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "linkedin_url" text;
         ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "avatar" text;
+        ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "github_url" text;
         ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "instagram_url" text;
         ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "linkedin_url" text;
         ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "year" text NOT NULL DEFAULT '2025-26';

@@ -30,6 +30,11 @@ const deriveNameFromEmail = (email?: string, fallback?: string): string => {
     .join(' ')
 }
 
+const deriveBatchFromUsn = (usn?: string): string | null => {
+  const match = (usn || '').trim().match(/^(\d{2})/)
+  return match ? `20${match[1]}` : null
+}
+
 const DashboardPage = () => {
   const { logout, user: authUser, updateUser } = useAuth()
   const navigate = useNavigate()
@@ -96,6 +101,14 @@ const DashboardPage = () => {
     const nextValue = draftValue.trim()
     if (!nextValue) {
       notify('error', `${editingField.toUpperCase()} cannot be empty`)
+      return
+    }
+    if (editingField === 'usn') {
+      const autoBatch = deriveBatchFromUsn(nextValue)
+      updateProfile.mutate(
+        autoBatch ? { usn: nextValue, year: autoBatch } : { usn: nextValue },
+        { onSuccess: () => cancelEdit() },
+      )
       return
     }
     updateProfile.mutate({ [editingField]: nextValue }, { onSuccess: () => cancelEdit() })
@@ -231,10 +244,6 @@ const DashboardPage = () => {
                 <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-primary truncate">
                   {displayName}
                 </h1>
-                <p className="text-on-surface-variant font-body mt-1.5 text-xs sm:text-sm">
-                  {user.email} · Rank <span className="text-white font-bold">#{user.rank}</span> ·{' '}
-                  <span className="text-primary font-bold">{user.xp.toLocaleString()} XP</span>
-                </p>
               </div>
             </div>
 
@@ -334,12 +343,12 @@ const DashboardPage = () => {
             </div>
           </div>
 
-          {/* Row 2: Student Profile Validation (USN, Dept, Track, Year, Sem, Email, Best Rank, GitHub, LinkedIn) */}
+          {/* Row 2: USN, Dept, Track, Batch, Sem, Email, Best Rank, GitHub, LinkedIn */}
           <div>
             <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-5 mb-5">
               <div>
                 <div className="text-[11px] font-mono uppercase tracking-widest text-on-surface-variant mb-1.5">
-                  Student Profile Validation
+                  USN
                 </div>
                 {editingField === 'usn' ? (
                   <div className="flex items-center gap-2 mt-1">
@@ -348,7 +357,7 @@ const DashboardPage = () => {
                       value={draftValue}
                       onChange={(e) => setDraftValue(e.target.value.toUpperCase())}
                       onKeyDown={(e) => handleKeyAction(e)}
-                      placeholder="1CR22CS001"
+                      placeholder="24BBTCS106"
                       className="font-headline font-black text-xl bg-black/30 px-3 py-1 rounded border border-primary/50 focus:outline-none uppercase placeholder:text-on-surface-variant/30 text-white"
                     />
                     <button type="button" onClick={saveEdit} className="text-primary p-1">
@@ -360,7 +369,7 @@ const DashboardPage = () => {
                   </div>
                 ) : (
                   <div className="font-headline font-black text-lg sm:text-xl flex items-center text-white">
-                    {user.usn || 'UNVERIFIED IDENTIFIER'}
+                    {user.usn || 'Enter USN (e.g. 24BBTCS106)'}
                     <button type="button" onClick={() => startEdit('usn', user.usn)} className="ml-2 p-1 rounded-full text-primary hover:text-white transition-colors" title="Edit USN">
                       <span className="material-symbols-outlined text-base">edit</span>
                     </button>
@@ -425,13 +434,13 @@ const DashboardPage = () => {
 
                 {editingField === 'year' ? (
                   <div className="font-mono text-sm text-on-surface-variant flex items-center gap-2">
-                    <span>Year:</span>
+                    <span>Batch:</span>
                     <input
                       autoFocus
                       value={draftValue}
                       onChange={(e) => setDraftValue(e.target.value)}
                       onKeyDown={(e) => handleKeyAction(e)}
-                      placeholder="1st"
+                      placeholder="2024"
                       className="w-20 bg-black/30 px-2.5 py-1 rounded border border-primary/50 focus:outline-none text-white"
                     />
                     <button type="button" onClick={saveEdit} className="text-primary">
@@ -443,8 +452,11 @@ const DashboardPage = () => {
                   </div>
                 ) : (
                   <div className="font-mono text-sm text-on-surface-variant flex items-center">
-                    Year: <span className="text-white ml-1.5">{user.year || 'N/A'}</span>
-                    <button type="button" onClick={() => startEdit('year', user.year)} className="ml-1.5 p-1 rounded-full text-primary hover:text-white">
+                    Batch:{' '}
+                    <span className="text-white ml-1.5">
+                      {(user.year && user.year !== 'N/A' ? user.year : deriveBatchFromUsn(user.usn)) || 'N/A'}
+                    </span>
+                    <button type="button" onClick={() => startEdit('year', (user.year && user.year !== 'N/A' ? user.year : deriveBatchFromUsn(user.usn)) || '')} className="ml-1.5 p-1 rounded-full text-primary hover:text-white">
                       <span className="material-symbols-outlined text-base">edit</span>
                     </button>
                   </div>

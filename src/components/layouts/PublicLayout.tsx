@@ -98,7 +98,7 @@ const PublicLayout = ({
     : ''
 
   return (
-    <div className="bg-[#0A0A0A] text-white min-h-screen font-headline overflow-x-clip">
+    <div className="relative bg-[#0A0A0A] text-white min-h-screen font-headline overflow-x-clip">
       {/* Persistent Top Notification Ticker + Floating Corner Chrome */}
       <header
         className={`fixed top-0 left-0 right-0 z-[80] pointer-events-none transition-transform duration-300 ease-in-out ${
@@ -239,7 +239,7 @@ const PublicLayout = ({
       </header>
 
       {/* Page Content */}
-      <div className={fullBleed || noTopPadding ? '' : 'pt-24 md:pt-28 pb-8'}>{children}</div>
+      <div className={`relative ${fullBleed || noTopPadding ? '' : 'pt-24 md:pt-28 pb-8'}`}>{children}</div>
 
       {/* Homepage: Notched Cyber Footer | Other Pages: Full-Width Bottom-Anchored "Code Dynamos" Footer */}
       {fullBleed ? (

@@ -233,7 +233,7 @@ const HomePage = () => {
       </AnimatePresence>
 
       <PublicLayout fullBleed>
-        <main className="bg-[#07090d]">
+        <main className="relative bg-[#07090d]">
           {/* 1. Scroll-Driven High-Res Duel Arena (with Wrap-Up Legacy integrated into scroll cards) */}
           <ScrollDuelArena
             stats={stats}
