@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   motion,
+  useMotionValue,
   useMotionValueEvent,
   useScroll,
   useSpring,
@@ -50,35 +51,32 @@ const smoothstep = (edge0: number, edge1: number, x: number) => {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
 /**
- * Full 30fps 159-frame scroll choreography:
- * - 0.00..0.11: Hero standing (wind-blown dress 0..7)
- * - 0.11..0.18: Draw katana upward (7..33)
- * - 0.18..0.28: Card 1 static clear plateau on frame 33 (The Dynamite Legacy)
- * - 0.28..0.44: Turn & walk stride (33..65)
- * - 0.44..0.52: Card 2 static clear plateau on frame 65 (Forged By Builders)
- * - 0.52..0.82: Smooth fight sequence completing all the way to final clash frame 158
- * - 0.82..1.00: Finale hold on final frame 158 (seq_159.webp) while Beat 4 CTAs display
+ * Smooth 159-frame scroll choreography with automatic 3-second fight finale:
+ * - 0.00..0.14: Hero standing (wind-blown dress 0..7)
+ * - 0.14..0.28: Draw katana upward (7..33)
+ * - 0.28..0.46: Card 1 clear plateau on frame 33 (The Dynamite Legacy)
+ * - 0.46..0.64: Turn & walk stride (33..65)
+ * - 0.64..0.82: Card 2 clear plateau on frame 65 (Forged By Builders)
+ * - >= 0.84   : Automatic 3.0s fight sequence (frames 65..158) -> holds on final Clash frame (158) with zero extra scroll needed
  */
-function mapProgressToFrame(p: number): number {
-  if (p <= 0.11) {
-    return (p / 0.11) * 7
-  }
-  if (p <= 0.18) {
-    return lerp(7, 33, smoothstep(0.11, 0.18, p))
+const AUTO_FIGHT_TRIGGER_P = 0.84
+const AUTO_FIGHT_REWIND_P = 0.78
+const AUTO_FIGHT_DURATION_SEC = 3.0
+
+function mapScrollToPreFightFrame(p: number): number {
+  if (p <= 0.14) {
+    return (p / 0.14) * 7
   }
   if (p <= 0.28) {
+    return lerp(7, 33, smoothstep(0.14, 0.28, p))
+  }
+  if (p <= 0.46) {
     return 33
   }
-  if (p <= 0.44) {
-    return lerp(33, 65, smoothstep(0.28, 0.44, p))
+  if (p <= 0.64) {
+    return lerp(33, 65, smoothstep(0.46, 0.64, p))
   }
-  if (p <= 0.52) {
-    return 65
-  }
-  if (p <= 0.82) {
-    return lerp(65, 158, (p - 0.52) / 0.30)
-  }
-  return 158
+  return 65
 }
 
 function drawCoverImage(
@@ -160,6 +158,8 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
   const sparksRef = useRef<Spark[]>([])
 
   const displayedFrameRef = useRef<number>(0)
+  const autoFightRef = useRef<number>(0)
+  const autoFightMV = useMotionValue<number>(0)
 
   const [heroLoaded, setHeroLoaded] = useState(false)
   const [activeBeat, setActiveBeat] = useState<number>(0)
@@ -171,35 +171,48 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
   })
 
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 110,
-    damping: 26,
-    mass: 0.25,
-    restDelta: 0.00025,
+    stiffness: 92,
+    damping: 24,
+    mass: 0.24,
+    restDelta: 0.0002,
   })
 
-  const heroOpacity = useTransform(smoothProgress, [0, 0.09, 0.15], [1, 1, 0])
-  const heroY = useTransform(smoothProgress, [0, 0.15], [0, -24])
-  const heroScale = useTransform(smoothProgress, [0, 0.15], [1, 1.03])
+  const heroOpacity = useTransform(smoothProgress, [0, 0.11, 0.18], [1, 1, 0])
+  const heroY = useTransform(smoothProgress, [0, 0.18], [0, -24])
+  const heroScale = useTransform(smoothProgress, [0, 0.18], [1, 1.03])
 
-  const card1Opacity = useTransform(smoothProgress, [0.16, 0.20, 0.27, 0.31], [0, 1, 1, 0])
-  const card1X = useTransform(smoothProgress, [0.16, 0.20, 0.27, 0.31], [-38, 0, 0, -24])
+  const card1Opacity = useTransform(smoothProgress, [0.24, 0.30, 0.44, 0.49], [0, 1, 1, 0])
+  const card1X = useTransform(smoothProgress, [0.24, 0.30, 0.44, 0.49], [-38, 0, 0, -24])
 
-  const card2Opacity = useTransform(smoothProgress, [0.42, 0.45, 0.51, 0.54], [0, 1, 1, 0])
-  const card2X = useTransform(smoothProgress, [0.42, 0.45, 0.51, 0.54], [42, 0, 0, 26])
+  const card2Opacity = useTransform(smoothProgress, [0.60, 0.65, 0.79, 0.84], [0, 1, 1, 0])
+  const card2X = useTransform(smoothProgress, [0.60, 0.65, 0.79, 0.84], [42, 0, 0, 26])
 
-  const duelOpacity = useTransform(smoothProgress, [0.54, 0.58, 0.78, 0.82], [0, 1, 1, 0])
-  const duelScale = useTransform(smoothProgress, [0.54, 0.61, 0.80], [0.96, 1, 1.02])
+  const duelOpacity = useTransform(autoFightMV, [0.02, 0.14, 0.78, 0.90], [0, 1, 1, 0])
+  const duelScale = useTransform(autoFightMV, [0, 0.5, 1], [0.96, 1, 1.02])
 
-  const clashOpacity = useTransform(smoothProgress, [0.80, 0.85, 1], [0, 1, 1])
-  const clashTextScale = useTransform(smoothProgress, [0.80, 0.90, 1], [1.05, 1, 0.99])
-  const clashCtaY = useTransform(smoothProgress, [0.82, 0.91], [20, 0])
+  const clashOpacity = useTransform(autoFightMV, [0.85, 0.97, 1], [0, 1, 1])
+  const clashTextScale = useTransform(autoFightMV, [0.85, 0.97, 1], [1.05, 1, 0.99])
+  const clashCtaY = useTransform(autoFightMV, [0.86, 0.98], [20, 0])
 
   const progressBarWidth = useTransform(smoothProgress, [0, 1], ['0%', '100%'])
 
   useMotionValueEvent(smoothProgress, 'change', (v) => {
     const p = clamp01(v)
-    const beat = p < 0.15 ? 0 : p < 0.31 ? 1 : p < 0.54 ? 2 : p < 0.81 ? 3 : 4
-    setActiveBeat((prev) => (prev !== beat ? beat : prev))
+    if (p < 0.24) {
+      setActiveBeat((prev) => (prev !== 0 ? 0 : prev))
+    } else if (p < 0.54) {
+      setActiveBeat((prev) => (prev !== 1 ? 1 : prev))
+    } else if (p < AUTO_FIGHT_TRIGGER_P && autoFightRef.current < 0.05) {
+      setActiveBeat((prev) => (prev !== 2 ? 2 : prev))
+    }
+  })
+
+  useMotionValueEvent(autoFightMV, 'change', (af) => {
+    const p = clamp01(smoothProgress.get())
+    if (p >= AUTO_FIGHT_TRIGGER_P || af > 0.05) {
+      const nextBeat = af >= 0.86 ? 4 : 3
+      setActiveBeat((prev) => (prev !== nextBeat ? nextBeat : prev))
+    }
   })
 
   // Staged preload + GPU ImageBitmap decode across all 159 frames
@@ -312,26 +325,40 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
         const idleWave = 0.5 - 0.5 * Math.cos(tSec * 2.1)
         const idleFrame = idleWave * IDLE_MAX_FRAME
 
-        const scrollFrame = mapProgressToFrame(p)
-        const idleWeight = 1 - smoothstep(0.0, 0.045, p)
-        const desiredFrame = lerp(scrollFrame, Math.max(scrollFrame, idleFrame), idleWeight)
+        // Auto-play 3.0s fight sequence right after Forged By Builders scroll (p >= 0.84)
+        if (p >= AUTO_FIGHT_TRIGGER_P) {
+          if (autoFightRef.current < 1) {
+            autoFightRef.current = Math.min(1, autoFightRef.current + dt / AUTO_FIGHT_DURATION_SEC)
+            autoFightMV.set(autoFightRef.current)
+          }
+        } else if (p < AUTO_FIGHT_REWIND_P && autoFightRef.current > 0) {
+          autoFightRef.current = Math.max(0, autoFightRef.current - dt * 1.4)
+          autoFightMV.set(autoFightRef.current)
+        }
 
-        // Bi-directional smooth frame slewing (~3s fight scroll up & down, always reaching 158 and 0 cleanly)
-        const delta = desiredFrame - displayedFrameRef.current
-        if (Math.abs(delta) < 0.2) {
+        const scrollFrame = mapScrollToPreFightFrame(p)
+        const idleWeight = 1 - smoothstep(0.0, 0.05, p)
+        const preFightTarget = lerp(scrollFrame, Math.max(scrollFrame, idleFrame), idleWeight)
+        const af = autoFightRef.current
+        const desiredFrame = af > 0 ? lerp(65, 158, af) : preFightTarget
+
+        // Direct crisp 60fps tracking during 3.0s auto-play & smooth slewing on manual scroll
+        if (af > 0 && af < 1) {
           displayedFrameRef.current = desiredFrame
-        } else if (desiredFrame >= 65 || displayedFrameRef.current >= 65) {
-          const factor = desiredFrame >= 156 || desiredFrame <= 66 ? 16 : 12
-          displayedFrameRef.current += delta * Math.min(1, dt * factor)
         } else {
-          displayedFrameRef.current += delta * Math.min(1, dt * 18)
+          const delta = desiredFrame - displayedFrameRef.current
+          if (Math.abs(delta) < 0.2) {
+            displayedFrameRef.current = desiredFrame
+          } else {
+            displayedFrameRef.current += delta * Math.min(1, dt * 18)
+          }
         }
 
         const exactIdx = Math.min(
           TOTAL_FRAMES - 1,
           Math.max(0, Math.round(displayedFrameRef.current))
         )
-        const focalX = w < 768 && p > 0.36 && p < 0.56 ? 0.42 : 0.5
+        const focalX = w < 768 && p > 0.52 && p < 0.82 ? 0.42 : 0.5
 
         const getReadyFrame = (idx: number): FrameSource | undefined => {
           const bm = bitmapsRef.current[idx]
@@ -365,8 +392,9 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
       ctx.fillRect(0, h * 0.72, w, h * 0.28)
 
       // Ambient drifting embers / clash sparks
+      const afVal = autoFightRef.current
       const sparkMode: 'ambient' | 'duel' | 'clash' =
-        p >= 0.84 ? 'clash' : p >= 0.56 ? 'duel' : 'ambient'
+        afVal >= 0.88 ? 'clash' : afVal > 0.02 ? 'duel' : 'ambient'
 
       ctx.save()
       ctx.globalCompositeOperation = 'lighter'
@@ -404,12 +432,12 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
       window.removeEventListener('resize', resize)
       ro?.disconnect()
     }
-  }, [smoothProgress])
+  }, [smoothProgress, autoFightMV])
 
   return (
     <section
       ref={containerRef}
-      className="relative h-[660vh] bg-[#07090d] select-none"
+      className="relative h-[430vh] bg-[#07090d] select-none"
       aria-label="Code Dynamos Duel Arena"
     >
       {/* Sticky 100vh Stage */}
