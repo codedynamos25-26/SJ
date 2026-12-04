@@ -158,15 +158,14 @@ const OrganizerEventOperationsModal = ({
   }
 
   return (
-    <div className="fixed inset-0 z-[120] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
-      <div className="w-full max-w-5xl max-h-[90vh] bg-[#0b1220] border border-[#22d3ee]/40 rounded-2xl overflow-hidden flex flex-col shadow-2xl">
-        {/* Top Bar */}
-        <div className="px-6 py-4 bg-[#070b14] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+    <div className="fixed inset-0 z-[120] bg-black/85 flex items-center justify-center p-3 sm:p-6">
+      <div className="w-full max-w-5xl max-h-[90vh] bg-[#0E0D0C] border border-[#707889]/40 overflow-hidden flex flex-col shadow-2xl">
+        <div className="px-6 py-4 bg-[#070605] border-b border-[#707889]/25 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="font-mono text-[9.5px] uppercase tracking-[0.26em] text-[#22d3ee]">
+            <div className="font-mono text-[9.5px] uppercase tracking-[0.26em] text-[#D97736]">
               ORGANIZER OPERATIONS CONSOLE
             </div>
-            <h3 className="font-['Orbitron'] font-black uppercase text-lg sm:text-xl text-white">
+            <h3 className="font-['Space_Grotesk'] font-bold uppercase text-lg sm:text-xl text-[#FEFEFE]">
               {eventTitle}
             </h3>
           </div>
@@ -175,42 +174,40 @@ const OrganizerEventOperationsModal = ({
             <button
               type="button"
               onClick={handleDownloadCsv}
-              className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/15 hover:border-[#d3ef57] font-mono text-[10px] uppercase text-[#d3ef57]"
+              className="px-3 py-1.5 bg-[#0E0D0C] border border-[#707889]/35 hover:border-[#B4581B] font-mono text-[10px] uppercase text-[#FEFEFE] hover:text-[#D97736]"
             >
               Export CSV
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg border border-white/15 text-white/60 hover:text-white flex items-center justify-center"
+              className="w-8 h-8 border border-[#707889]/35 text-[#707889] hover:text-[#FEFEFE] flex items-center justify-center"
             >
               <span className="material-symbols-outlined text-base">close</span>
             </button>
           </div>
         </div>
 
-        {/* Live Telemetry Summary */}
-        <div className="px-6 py-3 bg-[#091020] border-b border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-          <div className="rounded-lg bg-[#070b14] p-2">
-            <div className="font-mono text-[9px] text-white/45 uppercase">Confirmed</div>
-            <div className="font-mono text-base font-black text-[#22d3ee]">{confirmedCount}</div>
+        <div className="px-6 py-3 bg-[#0B0A09] border-b border-[#707889]/25 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+          <div className="bg-[#070605] border border-[#707889]/20 p-2">
+            <div className="font-mono text-[9px] text-[#707889] uppercase">Confirmed</div>
+            <div className="font-mono text-base font-bold text-[#FEFEFE]">{confirmedCount}</div>
           </div>
-          <div className="rounded-lg bg-[#070b14] p-2">
-            <div className="font-mono text-[9px] text-white/45 uppercase">Waitlisted</div>
-            <div className="font-mono text-base font-black text-[#fb923c]">{waitlistCount}</div>
+          <div className="bg-[#070605] border border-[#707889]/20 p-2">
+            <div className="font-mono text-[9px] text-[#707889] uppercase">Waitlisted</div>
+            <div className="font-mono text-base font-bold text-[#D97736]">{waitlistCount}</div>
           </div>
-          <div className="rounded-lg bg-[#070b14] p-2">
-            <div className="font-mono text-[9px] text-white/45 uppercase">Pending</div>
-            <div className="font-mono text-base font-black text-[#c084fc]">{pendingCount}</div>
+          <div className="bg-[#070605] border border-[#707889]/20 p-2">
+            <div className="font-mono text-[9px] text-[#707889] uppercase">Pending</div>
+            <div className="font-mono text-base font-bold text-[#9A9593]">{pendingCount}</div>
           </div>
-          <div className="rounded-lg bg-[#070b14] p-2">
-            <div className="font-mono text-[9px] text-white/45 uppercase">Checked In</div>
-            <div className="font-mono text-base font-black text-[#d3ef57]">{checkedInCount}</div>
+          <div className="bg-[#070605] border border-[#707889]/20 p-2">
+            <div className="font-mono text-[9px] text-[#707889] uppercase">Checked In</div>
+            <div className="font-mono text-base font-bold text-[#B4581B]">{checkedInCount}</div>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="px-6 py-2.5 bg-[#070b14] border-b border-white/10 flex flex-wrap gap-2">
+        <div className="px-6 py-2.5 bg-[#070605] border-b border-[#707889]/25 flex flex-wrap gap-2">
           {([
             { id: 'participants', label: `Participants (${participants.length})` },
             { id: 'checkin', label: 'QR / Ticket Check-In' },
@@ -221,10 +218,10 @@ const OrganizerEventOperationsModal = ({
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`px-3.5 py-1.5 rounded-lg font-mono text-[10px] font-bold uppercase tracking-wider ${
+              className={`px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
                 activeTab === t.id
-                  ? 'bg-[#22d3ee] text-[#060913]'
-                  : 'bg-white/5 text-white/65 hover:text-white'
+                  ? 'bg-[#B4581B] text-[#FEFEFE]'
+                  : 'bg-[#0E0D0C] border border-[#707889]/25 text-[#9A9593] hover:text-[#FEFEFE]'
               }`}
             >
               {t.label}

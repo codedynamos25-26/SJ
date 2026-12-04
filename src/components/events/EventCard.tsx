@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import PosterFrame from '../ui/PosterFrame'
 import {
   formatCompactCountdown,
@@ -22,19 +21,19 @@ interface EventCardProps {
 }
 
 const lifecycleBadgeCls: Record<string, string> = {
-  'LIVE NOW': 'bg-[#22d3ee]/15 text-[#22d3ee] border-[#22d3ee]/50',
-  'STARTING SOON': 'bg-[#f97316]/15 text-[#fb923c] border-[#f97316]/50',
-  'THIS WEEK': 'bg-[#a855f7]/15 text-[#c084fc] border-[#a855f7]/45',
-  UPCOMING: 'bg-[#3b82f6]/15 text-[#60a5fa] border-[#3b82f6]/40',
-  COMPLETED: 'bg-white/[0.05] text-white/55 border-white/15',
-  CANCELLED: 'bg-[#ef4444]/15 text-[#fca5a5] border-[#ef4444]/45',
+  'LIVE NOW': 'bg-[#B4581B] text-[#FEFEFE] border-[#B4581B]',
+  'STARTING SOON': 'bg-[#141311] text-[#D97736] border-[#B4581B]/60',
+  'THIS WEEK': 'bg-[#141311] text-[#FEFEFE] border-[#707889]/50',
+  UPCOMING: 'bg-[#070605] text-[#9A9593] border-[#707889]/35',
+  COMPLETED: 'bg-[#070605] text-[#707889] border-[#707889]/25',
+  CANCELLED: 'bg-[#2a1212] text-[#fca5a5] border-[#991b1b]',
 }
 
 const regBadgeCls: Record<string, string> = {
-  OPEN: 'text-[#d3ef57] border-[#d3ef57]/40 bg-[#d3ef57]/10',
-  'WAITLIST OPEN': 'text-[#fb923c] border-[#f97316]/45 bg-[#f97316]/10',
-  'SOLD OUT': 'text-[#fca5a5] border-[#ef4444]/40 bg-[#ef4444]/10',
-  'REGISTRATION CLOSED': 'text-white/45 border-white/10 bg-white/[0.03]',
+  OPEN: 'text-[#FEFEFE] border-[#707889]/45 bg-[#070605]/95',
+  'WAITLIST OPEN': 'text-[#D97736] border-[#B4581B]/60 bg-[#070605]/95',
+  'SOLD OUT': 'text-[#fca5a5] border-[#991b1b]/60 bg-[#070605]/95',
+  'REGISTRATION CLOSED': 'text-[#707889] border-[#707889]/30 bg-[#070605]/95',
 }
 
 const EventCard = ({
@@ -71,39 +70,28 @@ const EventCard = ({
   const isRegistered = myStatus === 'confirmed' || myStatus === 'pending' || myStatus === 'waitlisted'
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration: 0.35, delay: Math.min(idx * 0.04, 0.2), ease: 'easeOut' }}
-      whileHover={{ y: -5, transition: { type: 'spring', stiffness: 420, damping: 28 } }}
-      className={`group relative rounded-2xl bg-[#0b1220] border border-white/10 hover:border-white/25 overflow-hidden flex flex-col justify-between transition-colors duration-200 ${
+    <article
+      className={`group relative bg-[#0E0D0C] border border-[#707889]/25 hover:border-[#B4581B]/75 overflow-hidden flex flex-col justify-between transition-colors duration-200 ${
         variant === 'archive' ? 'opacity-85 hover:opacity-100' : ''
       }`}
-      style={{
-        boxShadow: '0 18px 46px rgba(3, 7, 18, 0.65)',
-      }}
     >
-      {/* Category-Coded Top Signal Accent Spine */}
-      <div
-        className={`h-[3px] w-full bg-gradient-to-r ${theme.gradient}`}
-      />
+      {/* Top Industrial Precision Spec Bar */}
+      <div className="h-[2px] w-full bg-[#707889]/30 group-hover:bg-[#B4581B] transition-colors" />
 
       <div>
-        {/* Telemetry Status Strip */}
-        <div className="px-4 py-2.5 bg-[#070b14] border-b border-white/[0.07] flex items-center justify-between gap-2 font-mono text-[9.5px] uppercase tracking-[0.16em]">
+        {/* Coordinate Header Strip */}
+        <div className="px-4 py-2.5 bg-[#070605] border-b border-[#707889]/20 flex items-center justify-between gap-2 font-mono text-[9.5px] uppercase tracking-[0.18em]">
           <div className="flex items-center gap-2 min-w-0">
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{ backgroundColor: theme.hex }}
-            />
-            <span className={`font-bold truncate ${theme.text}`}>
+            <span className="text-[#707889] font-bold">
+              [ {String(idx + 1).padStart(2, '0')} ]
+            </span>
+            <span className="text-[#FEFEFE]/85 font-bold truncate">
               {theme.label}
             </span>
           </div>
 
           <span
-            className={`shrink-0 px-2 py-0.5 rounded border font-bold ${
+            className={`shrink-0 px-2 py-0.5 border font-bold ${
               lifecycleBadgeCls[lifecycle] ?? lifecycleBadgeCls.UPCOMING
             }`}
           >
@@ -111,7 +99,7 @@ const EventCard = ({
           </span>
         </div>
 
-        {/* Cover Artwork / Poster Bay */}
+        {/* Cover Artwork / Brochure Bay */}
         {variant !== 'compact' && (
           <div className="p-3.5 pb-0">
             <PosterFrame
@@ -121,17 +109,16 @@ const EventCard = ({
               nodeTag={theme.label}
               subtitle={ev.location}
               icon={theme.icon}
-              accentColor={ev.type === 'Robotics' ? 'volt' : 'gold'}
               onInspect={ev.image ? onFullscreen : undefined}
               onNavigate={() => navigate(`/events/${ev.id}`)}
               badgeLeft={
-                <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider border ${regBadgeCls[regState]}`}>
+                <span className={`px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider border ${regBadgeCls[regState]}`}>
                   {regState}
                 </span>
               }
               badgeRight={
                 (ev.enrollmentXp ?? 0) > 0 ? (
-                  <span className="px-2 py-0.5 rounded bg-[#060913]/90 border border-[#d3ef57]/40 font-mono text-[9px] font-bold text-[#d3ef57]">
+                  <span className="px-2 py-0.5 bg-[#070605]/95 border border-[#707889]/40 font-mono text-[9px] font-bold text-[#D97736]">
                     +{ev.enrollmentXp} XP
                   </span>
                 ) : undefined
@@ -143,37 +130,37 @@ const EventCard = ({
         {/* Body Content */}
         <div className="p-5 pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-[0.14em] mb-2">
-            <span className="text-[#dce3ee]/85 font-semibold">{formatLocalDateTime(ev)}</span>
+            <span className="text-[#707889] font-semibold">{formatLocalDateTime(ev)}</span>
             {countdown && (
-              <span style={{ color: theme.hex }} className="font-bold">
+              <span className="font-bold text-[#D97736]">
                 {countdown}
               </span>
             )}
           </div>
 
           <Link to={`/events/${ev.id}`} className="block">
-            <h3 className="font-['Orbitron'] text-lg font-extrabold uppercase tracking-tight text-white mb-2 leading-snug group-hover:text-[#22d3ee] transition-colors line-clamp-2">
+            <h3 className="font-['Space_Grotesk'] text-lg font-bold uppercase tracking-tight text-[#FEFEFE] mb-2 leading-snug group-hover:text-[#D97736] transition-colors line-clamp-2">
               {ev.title}
             </h3>
           </Link>
 
-          <p className="text-xs text-[#c6c8b0]/85 font-body leading-relaxed line-clamp-2 mb-3.5">
+          <p className="text-xs text-[#9A9593] font-body leading-relaxed line-clamp-2 mb-3.5">
             {ev.description}
           </p>
 
-          {/* Meta Grid: Venue / Online & Deadline */}
-          <div className="space-y-1.5 text-[10.5px] font-mono text-white/60">
+          {/* Meta Grid */}
+          <div className="space-y-1.5 text-[10.5px] font-mono text-[#707889]">
             <div className="flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-sm" style={{ color: theme.hex }}>
+              <span className="material-symbols-outlined text-sm text-[#B4581B]">
                 {isOnline ? 'public' : 'location_on'}
               </span>
-              <span className="truncate">{ev.location}</span>
+              <span className="truncate text-[#FEFEFE]/80">{ev.location}</span>
             </div>
             {deadlineDt && !isCompletedOrCancelled && (
-              <div className="flex items-center gap-1.5 text-white/50">
-                <span className="material-symbols-outlined text-sm text-[#fb923c]">schedule</span>
+              <div className="flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-sm text-[#707889]">schedule</span>
                 <span>
-                  Reg closes {deadlineDt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  Deadline {deadlineDt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 </span>
               </div>
             )}
@@ -184,7 +171,7 @@ const EventCard = ({
               {ev.tags.slice(0, 3).map((tag) => (
                 <span
                   key={tag}
-                  className="px-2 py-0.5 rounded bg-[#070b14] border border-white/10 text-[9px] font-mono uppercase tracking-wider text-white/65"
+                  className="px-2 py-0.5 bg-[#070605] border border-[#707889]/25 text-[9px] font-mono uppercase tracking-wider text-[#9A9593]"
                 >
                   {tag}
                 </span>
@@ -194,26 +181,26 @@ const EventCard = ({
         </div>
       </div>
 
-      {/* Footer Capacity & Actions */}
+      {/* Footer Telemetry & Actions */}
       <div className="px-5 pb-5 pt-2 space-y-3">
-        <div className="rounded-xl bg-[#070b14] border border-white/[0.08] p-3">
+        <div className="bg-[#070605] border border-[#707889]/20 p-3">
           <div className="flex items-center justify-between text-[9.5px] font-mono uppercase tracking-wider mb-1.5">
-            <span className="text-white/50">
-              {ev.total > 0 ? 'Seat Telemetry' : 'Registration'}
+            <span className="text-[#707889]">
+              {ev.total > 0 ? 'CAPACITY' : 'REGISTRATION'}
             </span>
-            <span className="font-bold" style={{ color: ev.slots <= 0 ? '#fca5a5' : theme.hex }}>
+            <span className="font-bold text-[#FEFEFE]">
               {isCompletedOrCancelled
-                ? `${filled} / ${ev.total} attended`
+                ? `${filled} / ${ev.total} ATTENDED`
                 : ev.slots > 0
-                ? `${ev.slots} of ${ev.total} left`
+                ? `${ev.slots} / ${ev.total} LEFT`
                 : ev.waitlistEnabled !== false
-                ? `Full (${ev.waitlistCount ?? 0} on waitlist)`
-                : 'Sold Out'}
+                ? `FULL (${ev.waitlistCount ?? 0} WAITLIST)`
+                : 'SOLD OUT'}
             </span>
           </div>
-          <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+          <div className="w-full bg-[#1C1A18] h-1 overflow-hidden">
             <div
-              className={`h-full rounded-full bg-gradient-to-r ${theme.gradient} transition-all duration-300`}
+              className="h-full bg-[#B4581B] transition-all duration-300"
               style={{ width: `${fillPct}%` }}
             />
           </div>
@@ -222,7 +209,7 @@ const EventCard = ({
         <div className="flex items-center gap-2">
           <Link
             to={`/events/${ev.id}`}
-            className="flex-1 py-2.5 px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-white font-mono text-[10px] font-black uppercase tracking-[0.16em] flex items-center justify-center gap-1.5 transition-colors"
+            className="flex-1 py-2.5 px-3.5 bg-[#141311] hover:bg-[#1C1A18] border border-[#707889]/35 hover:border-[#FEFEFE] text-[#FEFEFE] font-mono text-[10px] font-bold uppercase tracking-[0.16em] flex items-center justify-center gap-1.5 transition-colors"
           >
             <span>INSPECT EVENT</span>
             <span>→</span>
@@ -232,18 +219,11 @@ const EventCard = ({
             type="button"
             disabled={isPending || regState === 'REGISTRATION CLOSED' || regState === 'SOLD OUT'}
             onClick={() => onRegisterClick(ev)}
-            className={`px-3.5 py-2.5 rounded-xl font-mono text-[10px] font-black uppercase tracking-[0.14em] transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+            className={`px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               isRegistered
-                ? 'bg-[#d3ef57]/15 border border-[#d3ef57]/50 text-[#d3ef57]'
-                : regState === 'WAITLIST OPEN'
-                ? 'bg-[#f97316]/20 border border-[#f97316]/60 text-[#fb923c] hover:bg-[#f97316] hover:text-[#060913]'
-                : 'text-[#060913] font-black hover:brightness-110'
+                ? 'bg-[#141311] border border-[#B4581B] text-[#D97736]'
+                : 'bg-[#B4581B] hover:bg-[#D97736] text-[#FEFEFE]'
             }`}
-            style={
-              !isRegistered && regState === 'OPEN'
-                ? { backgroundColor: theme.hex }
-                : undefined
-            }
           >
             {isPending
               ? '...'
@@ -263,7 +243,7 @@ const EventCard = ({
           </button>
         </div>
       </div>
-    </motion.article>
+    </article>
   )
 }
 

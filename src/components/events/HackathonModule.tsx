@@ -15,7 +15,6 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
   const queryClient = useQueryClient()
   const [subTab, setSubTab] = useState<'teams' | 'submit' | 'showcase'>('teams')
 
-  // Team Form State
   const [teamName, setTeamName] = useState('')
   const [looking, setLooking] = useState(true)
   const [skillsNeeded, setSkillsNeeded] = useState('')
@@ -32,7 +31,6 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
     ? submissions.find((s) => (myTeam && s.teamId === myTeam.id) || s.submitterId === user.id)
     : undefined
 
-  // Project Submission Form State
   const [projTitle, setProjTitle] = useState(mySubmission?.title ?? '')
   const [projDesc, setProjDesc] = useState(mySubmission?.description ?? '')
   const [projRepo, setProjRepo] = useState(mySubmission?.repoUrl ?? '')
@@ -53,7 +51,7 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
         skillsNeeded,
       }),
     onSuccess: () => {
-      onFeedback('ok', 'Team created! Share your invite code with teammates.')
+      onFeedback('ok', 'Team created. Share your invite code with teammates.')
       setTeamName('')
       setSkillsNeeded('')
       refreshEvent()
@@ -98,7 +96,7 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
         images: projImage ? [projImage] : [],
       }),
     onSuccess: () => {
-      onFeedback('ok', 'Project submission saved cleanly.')
+      onFeedback('ok', 'Project submission saved.')
       refreshEvent()
       setSubTab('showcase')
     },
@@ -119,21 +117,20 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
   const collaboratorsTeams = teams.filter((t) => t.lookingForTeammates && t.members.length < maxTeamSize)
 
   return (
-    <div className="rounded-2xl bg-[#0b1220] border border-[#a855f7]/35 overflow-hidden shadow-[0_24px_65px_rgba(3,7,18,0.65)]">
-      <div className="h-1 w-full bg-gradient-to-r from-[#a855f7] via-[#22d3ee] to-[#ec4899]" />
+    <div className="bg-[#0E0D0C] border border-[#707889]/30 overflow-hidden">
+      <div className="h-[2px] w-full bg-[#B4581B]" />
 
-      {/* Header + Sub-tabs */}
-      <div className="p-6 bg-[#070b14] border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-6 bg-[#070605] border-b border-[#707889]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="font-mono text-[9.5px] font-bold uppercase tracking-[0.26em] text-[#c084fc]">
-            DEVPOST WORKFLOW // TEAM &amp; BUILD HUB
+          <div className="font-mono text-[9.5px] font-bold uppercase tracking-[0.26em] text-[#D97736]">
+            TEAM &amp; BUILD WORKSPACE
           </div>
-          <h2 className="font-['Orbitron'] font-black uppercase text-xl text-white mt-0.5">
-            HACKATHON &amp; COMPETITION WORKSPACE
+          <h2 className="font-['Space_Grotesk'] font-bold uppercase text-xl text-[#FEFEFE] mt-0.5">
+            HACKATHON &amp; COMPETITION HUB
           </h2>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-[#0b1220] border border-white/10">
+        <div className="flex flex-wrap gap-1 border border-[#707889]/30 bg-[#0E0D0C] p-1">
           {([
             { id: 'teams', label: `Teams (${teams.length})` },
             { id: 'submit', label: mySubmission ? 'Edit Submission' : 'Submit Project' },
@@ -143,10 +140,10 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id)}
-              className={`px-3.5 py-1.5 rounded-lg font-mono text-[10px] font-bold uppercase tracking-wider transition-colors ${
+              className={`px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors ${
                 subTab === t.id
-                  ? 'bg-[#a855f7] text-white'
-                  : 'text-white/60 hover:text-white'
+                  ? 'bg-[#B4581B] text-[#FEFEFE]'
+                  : 'text-[#707889] hover:text-[#FEFEFE]'
               }`}
             >
               {t.label}
@@ -156,43 +153,42 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
       </div>
 
       <div className="p-6">
-        {/* ── TEAMS & TEAMMATE DISCOVERY ── */}
         {subTab === 'teams' && (
           <div className="space-y-6">
             {!user ? (
-              <div className="rounded-xl bg-[#070b14] border border-white/10 p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="bg-[#070605] border border-[#707889]/25 p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
-                  <div className="font-bold text-white text-sm">Sign in to form or join a team</div>
-                  <div className="text-xs text-white/55 font-mono mt-0.5">
+                  <div className="font-bold text-[#FEFEFE] text-sm">Sign in to form or join a team</div>
+                  <div className="text-xs text-[#707889] font-mono mt-0.5">
                     Max team size: {maxTeamSize} · Min size: {event.minTeamSize ?? 1}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={onRequireLogin}
-                  className="px-5 py-2.5 rounded-xl bg-[#22d3ee] text-[#060913] font-mono text-[10px] font-black uppercase tracking-wider"
+                  className="px-5 py-2.5 bg-[#B4581B] hover:bg-[#D97736] text-[#FEFEFE] font-mono text-[10px] font-bold uppercase tracking-wider"
                 >
                   Login to Collaborate
                 </button>
               </div>
             ) : myTeam ? (
-              <div className="rounded-xl bg-[#070b14] border border-[#22d3ee]/40 p-5 space-y-4">
+              <div className="bg-[#070605] border border-[#B4581B]/60 p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <span className="font-mono text-[9.5px] uppercase tracking-widest text-[#22d3ee]">YOUR ACTIVE SQUAD</span>
-                    <h3 className="font-['Orbitron'] font-black text-xl text-white">{myTeam.name}</h3>
+                    <span className="font-mono text-[9.5px] uppercase tracking-widest text-[#D97736]">YOUR SQUAD</span>
+                    <h3 className="font-['Space_Grotesk'] font-bold text-xl text-[#FEFEFE]">{myTeam.name}</h3>
                   </div>
                   <div className="flex items-center gap-2">
                     {myTeam.inviteCode && (
-                      <div className="px-3 py-1.5 rounded-lg bg-[#0b1220] border border-[#d3ef57]/40 font-mono text-xs text-[#d3ef57]">
-                        CODE: <strong className="select-all">{myTeam.inviteCode}</strong>
+                      <div className="px-3 py-1.5 bg-[#0E0D0C] border border-[#707889]/40 font-mono text-xs text-[#FEFEFE]">
+                        CODE: <strong className="select-all text-[#D97736]">{myTeam.inviteCode}</strong>
                       </div>
                     )}
                     <button
                       type="button"
                       onClick={() => leaveTeamMutation.mutate(myTeam.id)}
                       disabled={leaveTeamMutation.isPending}
-                      className="px-3 py-1.5 rounded-lg border border-[#ef4444]/50 text-[#fca5a5] hover:bg-[#ef4444] hover:text-white font-mono text-[10px] uppercase font-bold transition-colors"
+                      className="px-3 py-1.5 border border-[#991b1b] text-[#fca5a5] hover:bg-[#991b1b] hover:text-white font-mono text-[10px] uppercase font-bold transition-colors"
                     >
                       {myTeam.leaderId === user.id ? 'Disband Team' : 'Leave Team'}
                     </button>
@@ -201,12 +197,12 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {myTeam.members.map((m) => (
-                    <div key={m.userId} className="rounded-lg bg-[#0b1220] border border-white/10 px-3.5 py-2.5 flex items-center justify-between">
+                    <div key={m.userId} className="bg-[#0E0D0C] border border-[#707889]/25 px-3.5 py-2.5 flex items-center justify-between">
                       <div>
-                        <div className="font-bold text-xs text-white">{m.name}</div>
-                        <div className="font-mono text-[9.5px] text-white/50">{m.track || 'Member'}</div>
+                        <div className="font-bold text-xs text-[#FEFEFE]">{m.name}</div>
+                        <div className="font-mono text-[9.5px] text-[#707889]">{m.track || 'Member'}</div>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-white/5 font-mono text-[9px] uppercase text-[#c084fc]">
+                      <span className="px-2 py-0.5 bg-[#070605] border border-[#707889]/30 font-mono text-[9px] uppercase text-[#D97736]">
                         {m.role}
                       </span>
                     </div>
@@ -215,15 +211,14 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Create Team */}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault()
                     createTeamMutation.mutate()
                   }}
-                  className="rounded-xl bg-[#070b14] border border-white/10 p-5 space-y-3"
+                  className="bg-[#070605] border border-[#707889]/25 p-5 space-y-3"
                 >
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#22d3ee]">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#D97736]">
                     Create New Team (Max {maxTeamSize})
                   </div>
                   <input
@@ -231,59 +226,58 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
                     required
                     value={teamName}
                     onChange={(e) => setTeamName(e.target.value)}
-                    placeholder="Team Name (e.g. Cyber Knights)"
-                    className="w-full rounded-lg bg-[#0b1220] border border-white/15 px-3 py-2.5 text-xs text-white outline-none focus:border-[#22d3ee]"
+                    placeholder="Team Name"
+                    className="w-full bg-[#0E0D0C] border border-[#707889]/35 px-3 py-2.5 text-xs text-[#FEFEFE] outline-none focus:border-[#B4581B]"
                   />
                   <input
                     type="text"
                     value={skillsNeeded}
                     onChange={(e) => setSkillsNeeded(e.target.value)}
-                    placeholder="Skills needed (e.g. Rust, UI/UX, ML)"
-                    className="w-full rounded-lg bg-[#0b1220] border border-white/15 px-3 py-2.5 text-xs text-white outline-none focus:border-[#22d3ee]"
+                    placeholder="Skills needed (e.g. Rust, UI, ML)"
+                    className="w-full bg-[#0E0D0C] border border-[#707889]/35 px-3 py-2.5 text-xs text-[#FEFEFE] outline-none focus:border-[#B4581B]"
                   />
-                  <label className="flex items-center gap-2 text-xs font-mono text-white/70 cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs font-mono text-[#9A9593] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={looking}
                       onChange={(e) => setLooking(e.target.checked)}
-                      className="accent-[#22d3ee]"
+                      className="accent-[#B4581B]"
                     />
                     <span>List team as looking for collaborators</span>
                   </label>
                   <button
                     type="submit"
                     disabled={createTeamMutation.isPending}
-                    className="w-full py-2.5 rounded-lg bg-[#22d3ee] text-[#060913] font-mono text-[10px] font-black uppercase tracking-wider hover:brightness-110 disabled:opacity-50"
+                    className="w-full py-2.5 bg-[#B4581B] hover:bg-[#D97736] text-[#FEFEFE] font-mono text-[10px] font-bold uppercase tracking-wider disabled:opacity-50"
                   >
                     {createTeamMutation.isPending ? 'Creating...' : 'Create Team & Generate Code'}
                   </button>
                 </form>
 
-                {/* Join Team */}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault()
                     joinTeamMutation.mutate()
                   }}
-                  className="rounded-xl bg-[#070b14] border border-white/10 p-5 space-y-3 flex flex-col justify-between"
+                  className="bg-[#070605] border border-[#707889]/25 p-5 space-y-3 flex flex-col justify-between"
                 >
                   <div className="space-y-3">
-                    <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#c084fc]">
-                      Join Existing Team via Invite Code
+                    <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#FEFEFE]">
+                      Join Team via Invite Code
                     </div>
                     <input
                       type="text"
                       required
                       value={inviteCode}
                       onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                      placeholder="Enter 6-char invite code (e.g. A1B2C3)"
-                      className="w-full rounded-lg bg-[#0b1220] border border-white/15 px-3 py-2.5 text-xs font-mono uppercase text-white outline-none focus:border-[#a855f7]"
+                      placeholder="6-char invite code"
+                      className="w-full bg-[#0E0D0C] border border-[#707889]/35 px-3 py-2.5 text-xs font-mono uppercase text-[#FEFEFE] outline-none focus:border-[#B4581B]"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={joinTeamMutation.isPending}
-                    className="w-full py-2.5 rounded-lg bg-[#a855f7] text-white font-mono text-[10px] font-black uppercase tracking-wider hover:brightness-110 disabled:opacity-50"
+                    className="w-full py-2.5 bg-[#FEFEFE] hover:bg-[#B4581B] hover:text-[#FEFEFE] text-[#070605] font-mono text-[10px] font-bold uppercase tracking-wider disabled:opacity-50 transition-colors"
                   >
                     {joinTeamMutation.isPending ? 'Joining...' : 'Join Team →'}
                   </button>
@@ -291,29 +285,28 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
               </div>
             )}
 
-            {/* Collaborator Finder */}
             <div>
-              <h4 className="font-mono text-[10px] uppercase tracking-widest text-white/55 mb-3">
+              <h4 className="font-mono text-[10px] uppercase tracking-widest text-[#707889] mb-3">
                 Teams Looking for Collaborators ({collaboratorsTeams.length})
               </h4>
               {collaboratorsTeams.length === 0 ? (
-                <div className="rounded-xl bg-[#070b14] border border-white/10 p-5 text-xs font-mono text-white/45">
-                  No teams currently recruiting — create a team above to recruit teammates!
+                <div className="bg-[#070605] border border-[#707889]/20 p-5 text-xs font-mono text-[#707889]">
+                  No teams currently recruiting — create a team above to recruit teammates.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {collaboratorsTeams.map((t) => (
-                    <div key={t.id} className="rounded-xl bg-[#070b14] border border-white/10 p-4 flex flex-col justify-between gap-2">
+                    <div key={t.id} className="bg-[#070605] border border-[#707889]/25 p-4 flex flex-col justify-between gap-2">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-sm text-white">{t.name}</span>
-                        <span className="font-mono text-[9.5px] text-[#d3ef57]">
+                        <span className="font-bold text-sm text-[#FEFEFE]">{t.name}</span>
+                        <span className="font-mono text-[9.5px] text-[#D97736]">
                           {t.members.length} / {maxTeamSize} members
                         </span>
                       </div>
                       {t.skillsNeeded.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
                           {t.skillsNeeded.map((sk) => (
-                            <span key={sk} className="px-2 py-0.5 rounded bg-white/5 text-[9px] font-mono text-[#22d3ee]">
+                            <span key={sk} className="px-2 py-0.5 bg-[#0E0D0C] border border-[#707889]/25 text-[9px] font-mono text-[#9A9593]">
                               Need: {sk}
                             </span>
                           ))}
@@ -327,22 +320,21 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
           </div>
         )}
 
-        {/* ── PROJECT SUBMISSION FORM ── */}
         {subTab === 'submit' && (
           <div>
             {!user ? (
-              <div className="rounded-xl bg-[#070b14] border border-white/10 p-6 flex items-center justify-between">
-                <span className="text-xs font-mono text-white/70">Sign in to submit your team project.</span>
+              <div className="bg-[#070605] border border-[#707889]/25 p-6 flex items-center justify-between">
+                <span className="text-xs font-mono text-[#9A9593]">Sign in to submit your team project.</span>
                 <button
                   type="button"
                   onClick={onRequireLogin}
-                  className="px-5 py-2.5 rounded-xl bg-[#22d3ee] text-[#060913] font-mono text-[10px] font-black uppercase"
+                  className="px-5 py-2.5 bg-[#B4581B] text-[#FEFEFE] font-mono text-[10px] font-bold uppercase"
                 >
                   Login
                 </button>
               </div>
             ) : event.submissionsLocked ? (
-              <div className="rounded-xl bg-[#070b14] border border-[#ef4444]/40 p-6 text-center font-mono text-xs text-[#fca5a5]">
+              <div className="bg-[#070605] border border-[#991b1b] p-6 text-center font-mono text-xs text-[#fca5a5]">
                 Submissions are locked by the organizer. Judging is in progress.
               </div>
             ) : (
@@ -355,7 +347,7 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block font-mono text-[9.5px] uppercase tracking-widest text-white/60 mb-1">
+                    <label className="block font-mono text-[9.5px] uppercase tracking-widest text-[#707889] mb-1">
                       Project Title *
                     </label>
                     <input
@@ -364,11 +356,11 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
                       value={projTitle}
                       onChange={(e) => setProjTitle(e.target.value)}
                       placeholder="e.g. Autonomous Drone Telemetry OS"
-                      className="w-full rounded-xl bg-[#070b14] border border-white/15 focus:border-[#22d3ee] px-3.5 py-2.5 text-xs text-white outline-none"
+                      className="w-full bg-[#070605] border border-[#707889]/35 focus:border-[#B4581B] px-3.5 py-2.5 text-xs text-[#FEFEFE] outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block font-mono text-[9.5px] uppercase tracking-widest text-white/60 mb-1">
+                    <label className="block font-mono text-[9.5px] uppercase tracking-widest text-[#707889] mb-1">
                       Technologies Used (comma separated)
                     </label>
                     <input
@@ -376,13 +368,13 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
                       value={projTech}
                       onChange={(e) => setProjTech(e.target.value)}
                       placeholder="React, Rust, PostgreSQL, ROS2"
-                      className="w-full rounded-xl bg-[#070b14] border border-white/15 focus:border-[#22d3ee] px-3.5 py-2.5 text-xs text-white outline-none"
+                      className="w-full bg-[#070605] border border-[#707889]/35 focus:border-[#B4581B] px-3.5 py-2.5 text-xs text-[#FEFEFE] outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-mono text-[9.5px] uppercase tracking-widest text-white/60 mb-1">
+                  <label className="block font-mono text-[9.5px] uppercase tracking-widest text-[#707889] mb-1">
                     Project Description &amp; Problem Solved *
                   </label>
                   <textarea
@@ -391,7 +383,7 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
                     value={projDesc}
                     onChange={(e) => setProjDesc(e.target.value)}
                     placeholder="Explain architecture, challenges tackled, and key results..."
-                    className="w-full rounded-xl bg-[#070b14] border border-white/15 focus:border-[#22d3ee] px-3.5 py-2.5 text-xs text-white outline-none resize-none"
+                    className="w-full bg-[#070605] border border-[#707889]/35 focus:border-[#B4581B] px-3.5 py-2.5 text-xs text-[#FEFEFE] outline-none resize-none"
                   />
                 </div>
 
@@ -401,21 +393,21 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
                     value={projRepo}
                     onChange={(e) => setProjRepo(e.target.value)}
                     placeholder="GitHub Repo URL"
-                    className="w-full rounded-xl bg-[#070b14] border border-white/15 px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#22d3ee]"
+                    className="w-full bg-[#070605] border border-[#707889]/35 px-3.5 py-2.5 text-xs text-[#FEFEFE] outline-none focus:border-[#B4581B]"
                   />
                   <input
                     type="url"
                     value={projDemo}
                     onChange={(e) => setProjDemo(e.target.value)}
                     placeholder="Live Demo URL"
-                    className="w-full rounded-xl bg-[#070b14] border border-white/15 px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#22d3ee]"
+                    className="w-full bg-[#070605] border border-[#707889]/35 px-3.5 py-2.5 text-xs text-[#FEFEFE] outline-none focus:border-[#B4581B]"
                   />
                   <input
                     type="url"
                     value={projVideo}
                     onChange={(e) => setProjVideo(e.target.value)}
                     placeholder="Video Presentation URL"
-                    className="w-full rounded-xl bg-[#070b14] border border-white/15 px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#22d3ee]"
+                    className="w-full bg-[#070605] border border-[#707889]/35 px-3.5 py-2.5 text-xs text-[#FEFEFE] outline-none focus:border-[#B4581B]"
                   />
                 </div>
 
@@ -423,18 +415,18 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
                   type="url"
                   value={projImage}
                   onChange={(e) => setProjImage(e.target.value)}
-                  placeholder="Project Artwork / Screenshot Image URL (optional)"
-                  className="w-full rounded-xl bg-[#070b14] border border-white/15 px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#22d3ee]"
+                  placeholder="Project Artwork / Screenshot URL (optional)"
+                  className="w-full bg-[#070605] border border-[#707889]/35 px-3.5 py-2.5 text-xs text-[#FEFEFE] outline-none focus:border-[#B4581B]"
                 />
 
                 <div className="flex items-center justify-between pt-2">
-                  <span className="font-mono text-[10px] text-white/50">
+                  <span className="font-mono text-[10px] text-[#707889]">
                     {myTeam ? `Submitting as Team: ${myTeam.name}` : 'Submitting as Individual'}
                   </span>
                   <button
                     type="submit"
                     disabled={submitProjectMutation.isPending}
-                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#a855f7] to-[#22d3ee] text-white font-mono text-[10px] font-black uppercase tracking-wider hover:brightness-110 disabled:opacity-50"
+                    className="px-6 py-2.5 bg-[#B4581B] hover:bg-[#D97736] text-[#FEFEFE] font-mono text-[10px] font-bold uppercase tracking-wider disabled:opacity-50"
                   >
                     {submitProjectMutation.isPending
                       ? 'Saving...'
@@ -448,39 +440,38 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
           </div>
         )}
 
-        {/* ── PROJECT SHOWCASE GALLERY & VOTING ── */}
         {subTab === 'showcase' && (
           <div>
             {submissions.length === 0 ? (
-              <div className="rounded-xl bg-[#070b14] border border-white/10 p-8 text-center font-mono text-xs text-white/50">
-                No project submissions uploaded yet. Be the first team to ship!
+              <div className="bg-[#070605] border border-[#707889]/20 p-8 text-center font-mono text-xs text-[#707889]">
+                No project submissions uploaded yet.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {submissions.map((sub) => (
                   <div
                     key={sub.id}
-                    className="rounded-xl bg-[#070b14] border border-white/10 p-5 flex flex-col justify-between gap-4"
+                    className="bg-[#070605] border border-[#707889]/25 p-5 flex flex-col justify-between gap-4"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="font-mono text-[9.5px] uppercase tracking-wider text-[#22d3ee]">
+                        <span className="font-mono text-[9.5px] uppercase tracking-wider text-[#D97736]">
                           {sub.teamName ? `TEAM ${sub.teamName}` : sub.submitterName || 'Builder'}
                         </span>
                         {sub.award && (
-                          <span className="px-2 py-0.5 rounded bg-[#d3ef57]/15 border border-[#d3ef57]/40 font-mono text-[9px] font-bold text-[#d3ef57] uppercase">
-                            🏆 {sub.award}
+                          <span className="px-2 py-0.5 bg-[#B4581B]/20 border border-[#B4581B] font-mono text-[9px] font-bold text-[#FEFEFE] uppercase">
+                            {sub.award}
                           </span>
                         )}
                       </div>
-                      <h4 className="font-['Orbitron'] font-bold text-base text-white mb-1.5">{sub.title}</h4>
-                      <p className="text-xs text-[#c6c8b0]/85 font-body leading-relaxed mb-3">
+                      <h4 className="font-['Space_Grotesk'] font-bold text-base text-[#FEFEFE] mb-1.5">{sub.title}</h4>
+                      <p className="text-xs text-[#9A9593] font-body leading-relaxed mb-3">
                         {sub.description}
                       </p>
                       {sub.techStack?.length > 0 && (
                         <div className="flex flex-wrap gap-1.5 mb-3">
                           {sub.techStack.map((tech) => (
-                            <span key={tech} className="px-2 py-0.5 rounded bg-white/5 text-[9px] font-mono text-white/70">
+                            <span key={tech} className="px-2 py-0.5 bg-[#0E0D0C] border border-[#707889]/25 text-[9px] font-mono text-[#9A9593]">
                               {tech}
                             </span>
                           ))}
@@ -488,14 +479,14 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
                       )}
                     </div>
 
-                    <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                    <div className="pt-3 border-t border-[#707889]/20 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         {sub.repoUrl && (
                           <a
                             href={sub.repoUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 font-mono text-[9.5px] text-white/80"
+                            className="px-2.5 py-1 bg-[#0E0D0C] border border-[#707889]/30 font-mono text-[9.5px] text-[#FEFEFE]"
                           >
                             GitHub ↗
                           </a>
@@ -505,9 +496,9 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
                             href={sub.demoUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-2.5 py-1 rounded bg-[#22d3ee]/15 font-mono text-[9.5px] text-[#22d3ee]"
+                            className="px-2.5 py-1 bg-[#B4581B]/20 border border-[#B4581B]/50 font-mono text-[9.5px] text-[#D97736]"
                           >
-                            Live Demo ↗
+                            Demo ↗
                           </a>
                         )}
                         {sub.videoUrl && (
@@ -515,7 +506,7 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
                             href={sub.videoUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-2.5 py-1 rounded bg-[#a855f7]/15 font-mono text-[9.5px] text-[#c084fc]"
+                            className="px-2.5 py-1 bg-[#0E0D0C] border border-[#707889]/30 font-mono text-[9.5px] text-[#9A9593]"
                           >
                             Video ↗
                           </a>
@@ -529,10 +520,10 @@ const HackathonModule = ({ event, onRequireLogin, onFeedback }: HackathonModuleP
                             if (!user) return onRequireLogin()
                             voteMutation.mutate(sub.id)
                           }}
-                          className={`px-3 py-1 rounded-lg font-mono text-[10px] font-bold flex items-center gap-1 transition-colors ${
+                          className={`px-3 py-1 font-mono text-[10px] font-bold flex items-center gap-1 transition-colors ${
                             sub.votedByMe
-                              ? 'bg-[#d3ef57] text-[#060913]'
-                              : 'bg-white/5 border border-white/15 text-white/80 hover:border-[#d3ef57]'
+                              ? 'bg-[#B4581B] text-[#FEFEFE]'
+                              : 'bg-[#0E0D0C] border border-[#707889]/35 text-[#FEFEFE] hover:border-[#B4581B]'
                           }`}
                         >
                           <span>▲</span>

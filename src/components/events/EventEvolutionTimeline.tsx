@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import PosterFrame from '../ui/PosterFrame'
 import {
   formatCompactCountdown,
@@ -10,6 +9,15 @@ import {
 } from '../../lib/eventsPlatform'
 
 export type TimelineEventItem = PlatformEvent
+
+const MAP_COORDS = [
+  '13.0827° N · SEC-01',
+  '13.1154° N · LAB-02',
+  '13.0991° N · HUB-03',
+  '13.0742° N · AUD-04',
+  '13.0618° N · ARC-05',
+  '13.0885° N · SYS-06',
+]
 
 const EventEvolutionTimeline = ({
   events,
@@ -131,8 +139,8 @@ const EventEvolutionTimeline = ({
 
   return (
     <section
-      className={`relative ${compactTopPadding ? 'pt-12 md:pt-14' : 'pt-24 md:pt-28'} pb-10 bg-[#060913] border-b border-white/10 select-none overflow-x-clip`}
-      aria-label="Smart Event Timeline"
+      className={`relative ${compactTopPadding ? 'pt-12 md:pt-14' : 'pt-24 md:pt-28'} pb-12 bg-[#070605] border-b border-[#707889]/25 select-none overflow-x-clip`}
+      aria-label="Event Deployment Sector Map"
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight') {
           e.preventDefault()
@@ -144,43 +152,53 @@ const EventEvolutionTimeline = ({
       }}
       tabIndex={0}
     >
-      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-6 md:px-10 mb-5">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      {/* Topographic Engineering Blueprint Grid Background */}
+      <div
+        className="absolute inset-0 pointer-events-none opacity-25"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(112,120,137,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(112,120,137,0.16) 1px, transparent 1px)',
+          backgroundSize: '48px 48px',
+        }}
+      />
+
+      {/* Sector Header + Coordinate Node Controls */}
+      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-6 md:px-10 mb-6">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#707889]/25">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0b1220] border border-[#a855f7]/35 font-mono text-[10px] uppercase tracking-[0.24em] text-[#c084fc] mb-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee]" />
-              SMART CHRONOLOGICAL TIMELINE
+            <div className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#707889] mb-2">
+              SECTOR DEPLOYMENT MAP // CHRONOLOGICAL WAYPOINTS
             </div>
             <div className="flex flex-wrap items-baseline gap-4">
-              <h2 className="font-['Orbitron'] font-black uppercase text-2xl sm:text-3xl tracking-tight text-white">
-                EVENT <span className="text-[#22d3ee]">TIMELINE</span>
+              <h2 className="font-['Space_Grotesk'] font-bold uppercase text-2xl sm:text-3xl tracking-tight text-[#FEFEFE]">
+                OPERATIONS <span className="text-[#B4581B]">ROUTE MAP</span>
               </h2>
               <button
                 type="button"
                 onClick={onSelectFallback}
-                className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/55 hover:text-[#d3ef57] transition-colors inline-flex items-center gap-1"
+                className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#707889] hover:text-[#FEFEFE] transition-colors inline-flex items-center gap-1"
               >
-                <span>Jump to Grid</span>
+                <span>Spec Table Below</span>
                 <span>↓</span>
               </button>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="hidden sm:flex items-center gap-1 p-1 rounded-xl bg-[#0b1220] border border-white/10">
+            <div className="hidden sm:flex items-center border border-[#707889]/30 bg-[#0E0D0C]">
               {items.map((ev, idx) => {
                 const isSelected = idx === activeIdx
-                const t = getCategoryTheme(ev.type)
                 return (
                   <button
                     key={ev.id}
                     type="button"
                     onClick={() => scrollToIndex(idx)}
                     title={ev.title}
-                    className={`px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold tracking-wider transition-colors ${
-                      isSelected ? 'text-[#060913]' : 'text-white/50 hover:text-white hover:bg-white/5'
+                    className={`px-3 py-1.5 font-mono text-[10px] font-bold tracking-wider border-r border-[#707889]/25 last:border-r-0 transition-colors ${
+                      isSelected
+                        ? 'bg-[#B4581B] text-[#FEFEFE]'
+                        : 'text-[#707889] hover:text-[#FEFEFE] hover:bg-[#141311]'
                     }`}
-                    style={isSelected ? { backgroundColor: t.hex } : undefined}
                   >
                     {String(idx + 1).padStart(2, '0')}
                   </button>
@@ -188,13 +206,13 @@ const EventEvolutionTimeline = ({
               })}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => scrollToIndex(activeIdx - 1)}
                 disabled={!canPrev && activeIdx === 0}
-                aria-label="Previous event"
-                className="w-9 h-9 rounded-xl bg-[#0b1220] border border-white/15 flex items-center justify-center text-white hover:border-[#22d3ee] hover:text-[#22d3ee] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                aria-label="Previous waypoint"
+                className="w-9 h-9 bg-[#0E0D0C] border border-[#707889]/35 flex items-center justify-center text-[#FEFEFE] hover:border-[#B4581B] hover:text-[#D97736] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
                 <span className="material-symbols-outlined text-base">arrow_back</span>
               </button>
@@ -202,8 +220,8 @@ const EventEvolutionTimeline = ({
                 type="button"
                 onClick={() => scrollToIndex(activeIdx + 1)}
                 disabled={!canNext && activeIdx >= items.length - 1}
-                aria-label="Next event"
-                className="w-9 h-9 rounded-xl bg-[#22d3ee] text-[#060913] flex items-center justify-center hover:brightness-110 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                aria-label="Next waypoint"
+                className="w-9 h-9 bg-[#B4581B] hover:bg-[#D97736] text-[#FEFEFE] flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
                 <span className="material-symbols-outlined text-base">arrow_forward</span>
               </button>
@@ -212,12 +230,13 @@ const EventEvolutionTimeline = ({
         </div>
       </div>
 
+      {/* Horizontal Map Track */}
       <div className="relative z-10 max-w-[1440px] mx-auto">
         <div className="px-4 sm:px-6 md:px-10 mb-2">
-          <div className="relative h-[2px] w-full bg-white/10 overflow-hidden rounded-full">
+          <div className="relative h-[2px] w-full bg-[#707889]/20 overflow-hidden">
             <div
               ref={barFillRef}
-              className="h-full w-full origin-left bg-gradient-to-r from-[#22d3ee] via-[#a855f7] to-[#f97316] transition-transform duration-100"
+              className="h-full w-full origin-left bg-[#B4581B] transition-transform duration-100"
               style={{ transform: 'scaleX(0.08)' }}
             />
           </div>
@@ -232,7 +251,7 @@ const EventEvolutionTimeline = ({
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           onPointerLeave={endDrag}
-          className={`flex items-stretch gap-5 overflow-x-auto no-scrollbar px-4 sm:px-6 md:px-10 py-4 scroll-smooth ${
+          className={`flex items-stretch gap-5 overflow-x-auto no-scrollbar px-4 sm:px-6 md:px-10 py-5 scroll-smooth ${
             isDragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
           style={{
@@ -245,9 +264,10 @@ const EventEvolutionTimeline = ({
             const isActive = i === activeIdx
             const lifecycle = getLifecycleState(ev)
             const countdown = formatCompactCountdown(ev)
+            const coord = MAP_COORDS[i % MAP_COORDS.length]
 
             return (
-              <motion.div
+              <div
                 key={ev.id}
                 ref={(el) => {
                   cardRefs.current[i] = el
@@ -256,34 +276,51 @@ const EventEvolutionTimeline = ({
                   if (dragState.current.moved) return
                   if (!isActive) scrollToIndex(i)
                 }}
-                whileHover={{ y: -4 }}
                 style={{ scrollSnapAlign: 'start' }}
-                className="group shrink-0 w-[285px] sm:w-[340px] flex flex-col will-change-transform"
+                className="group shrink-0 w-[290px] sm:w-[345px] flex flex-col"
               >
-                <div className="flex items-center mb-2.5 px-1">
-                  <span
-                    className={`w-2.5 h-2.5 rounded-full transition-transform ${
-                      isActive ? 'scale-125' : ''
+                {/* Waypoint Header Coordinates */}
+                <div className="flex items-center justify-between mb-2 px-1 font-mono text-[9.5px]">
+                  <span className={isActive ? 'text-[#D97736] font-bold' : 'text-[#707889]'}>
+                    [ {coord} ]
+                  </span>
+                  <span className="text-[#9A9593] uppercase">{ev.date}</span>
+                </div>
+
+                {/* Connected Route Pin Vector */}
+                <div className="flex items-center mb-3 px-1">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      scrollToIndex(i)
+                    }}
+                    className={`w-3 h-3 border transition-all ${
+                      isActive
+                        ? 'bg-[#B4581B] border-[#FEFEFE] scale-110'
+                        : 'bg-[#070605] border-[#707889] group-hover:border-[#B4581B]'
                     }`}
-                    style={{ backgroundColor: theme.hex }}
+                    aria-label={`Focus ${ev.title}`}
                   />
-                  <div className="h-[1px] flex-1 border-b border-dashed border-white/15 ml-2.5" />
-                  <span className="ml-2.5 font-mono text-[9.5px] font-bold uppercase tracking-widest" style={{ color: theme.hex }}>
-                    {ev.date}
+                  <div className="h-[1px] flex-1 border-b border-dashed border-[#707889]/40 group-hover:border-[#B4581B]/60 transition-colors ml-2.5" />
+                  <span className="ml-2.5 font-mono text-[9px] text-[#707889]">
+                    WP-{String(i + 1).padStart(2, '0')}
                   </span>
                 </div>
 
+                {/* Sharp Architectural Waypoint Panel */}
                 <div
-                  className={`flex-1 rounded-2xl bg-[#0b1220] border transition-colors overflow-hidden flex flex-col justify-between ${
-                    isActive ? 'border-white/30' : 'border-white/10 group-hover:border-white/25'
+                  className={`flex-1 bg-[#0E0D0C] border transition-colors overflow-hidden flex flex-col justify-between ${
+                    isActive
+                      ? 'border-[#B4581B]'
+                      : 'border-[#707889]/25 group-hover:border-[#B4581B]/65'
                   }`}
                 >
-                  <div className={`h-[2px] w-full bg-gradient-to-r ${theme.gradient}`} />
                   <div className="p-4 flex flex-col flex-1 justify-between">
                     <div>
-                      <div className="flex items-center justify-between gap-2 mb-3 font-mono text-[9px] uppercase tracking-widest">
-                        <span className={theme.text}>{ev.type}</span>
-                        <span className="px-2 py-0.5 rounded bg-[#070b14] border border-white/10 text-white/75">
+                      <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#707889]/20 font-mono text-[9px] uppercase tracking-widest">
+                        <span className="text-[#D97736] font-bold">{ev.type}</span>
+                        <span className="px-2 py-0.5 bg-[#070605] border border-[#707889]/30 text-[#FEFEFE]/85">
                           {lifecycle}
                         </span>
                       </div>
@@ -296,21 +333,20 @@ const EventEvolutionTimeline = ({
                           nodeTag={theme.label}
                           subtitle={ev.location}
                           icon={theme.icon}
-                          accentColor={ev.type === 'Robotics' ? 'volt' : 'gold'}
                           onNavigate={() => navigate(`/events/${ev.id}`)}
                         />
                       </div>
 
-                      <h3 className="font-['Orbitron'] font-bold text-base uppercase text-white group-hover:text-[#22d3ee] transition-colors mb-1.5 line-clamp-1">
+                      <h3 className="font-['Space_Grotesk'] font-bold text-base uppercase text-[#FEFEFE] group-hover:text-[#D97736] transition-colors mb-1.5 line-clamp-1">
                         {ev.title}
                       </h3>
-                      <p className="text-xs text-[#c6c8b0]/80 font-body line-clamp-2 mb-3">
+                      <p className="text-xs text-[#9A9593] font-body line-clamp-2 mb-3">
                         {ev.description}
                       </p>
                     </div>
 
-                    <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
-                      <span className="font-mono text-[9.5px] text-white/55 truncate">
+                    <div className="pt-2.5 border-t border-[#707889]/20 flex items-center justify-between gap-2">
+                      <span className="font-mono text-[9.5px] text-[#707889] truncate">
                         {countdown || ev.location}
                       </span>
                       <button
@@ -319,25 +355,24 @@ const EventEvolutionTimeline = ({
                           e.stopPropagation()
                           navigate(`/events/${ev.id}`)
                         }}
-                        className="font-mono text-[10px] font-black uppercase tracking-wider hover:underline shrink-0"
-                        style={{ color: theme.hex }}
+                        className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#FEFEFE] hover:text-[#D97736] shrink-0"
                       >
                         INSPECT →
                       </button>
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             )
           })}
         </div>
 
-        <div className="px-4 sm:px-6 md:px-10 mt-1 flex flex-wrap items-center justify-between gap-3 font-mono text-[10px] text-white/50">
+        <div className="px-4 sm:px-6 md:px-10 mt-1 flex flex-wrap items-center justify-between gap-3 font-mono text-[10px] text-[#707889]">
           <span>
-            NODE {String(activeIdx + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')} · PROGRESS{' '}
-            <span ref={pctRef} className="text-white/80">0%</span>
+            WAYPOINT {String(activeIdx + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')} · ROUTE PROGRESS{' '}
+            <span ref={pctRef} className="text-[#FEFEFE]">0%</span>
           </span>
-          <span className="hidden sm:inline text-white/40">SWIPE SIDEWAYS · DRAG · OR USE ARROWS</span>
+          <span className="hidden sm:inline">DRAG ROUTE · SWIPE HORIZONTALLY · OR STEP WITH ARROWS</span>
         </div>
       </div>
     </section>

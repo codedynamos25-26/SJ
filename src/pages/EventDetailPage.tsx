@@ -28,7 +28,6 @@ const ensureAbsoluteUrl = (url?: string | null) => {
   return `https://${url}`
 }
 
-/** Deterministic SVG QR-like pass matrix seeded from ticketCode for check-in scanning */
 const TicketMatrixQr = ({ code }: { code: string }) => {
   const size = 11
   let hash = 2166136261
@@ -48,10 +47,10 @@ const TicketMatrixQr = ({ code }: { code: string }) => {
   )
 
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="w-24 h-24 rounded-lg bg-white p-1.5 shrink-0">
+    <svg viewBox={`0 0 ${size} ${size}`} className="w-24 h-24 bg-[#FEFEFE] p-1.5 shrink-0">
       {cells.flatMap((row, r) =>
         row.map((on, c) =>
-          on ? <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#060913" /> : null,
+          on ? <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#070605" /> : null,
         ),
       )}
     </svg>
@@ -139,8 +138,8 @@ const EventDetailPage = () => {
   if (isLoading) {
     return (
       <PublicLayout>
-        <div className="flex items-center justify-center h-96 bg-[#060913]">
-          <span className="font-mono text-[#22d3ee] text-xs tracking-[0.3em] uppercase animate-pulse">
+        <div className="flex items-center justify-center h-96 bg-[#070605]">
+          <span className="font-mono text-[#D97736] text-xs tracking-[0.3em] uppercase animate-pulse">
             LOADING EVENT DETAILS...
           </span>
         </div>
@@ -151,9 +150,9 @@ const EventDetailPage = () => {
   if (isError || !event) {
     return (
       <PublicLayout>
-        <div className="flex flex-col items-center justify-center h-96 gap-4 bg-[#060913]">
+        <div className="flex flex-col items-center justify-center h-96 gap-4 bg-[#070605]">
           <span className="font-mono text-[#fca5a5] text-sm">Event not found or unpublished.</span>
-          <Link to="/events" className="text-[#22d3ee] font-mono text-xs uppercase tracking-widest hover:underline">
+          <Link to="/events" className="text-[#D97736] font-mono text-xs uppercase tracking-widest hover:underline">
             ← Back to Events
           </Link>
         </div>
@@ -194,37 +193,37 @@ const EventDetailPage = () => {
 
   return (
     <PublicLayout>
-      {/* Top Breadcrumb + Social Share + Add to Calendar Bar */}
-      <div className="px-4 sm:px-8 py-4 bg-[#060913] border-b border-white/10">
+      {/* Top Bar */}
+      <div className="px-4 sm:px-8 py-4 bg-[#070605] border-b border-[#707889]/25">
         <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/events"
-            className="text-[10px] font-mono text-white/70 hover:text-[#22d3ee] transition-colors uppercase tracking-[0.22em] inline-flex items-center gap-2"
+            className="text-[10px] font-mono text-[#707889] hover:text-[#FEFEFE] transition-colors uppercase tracking-[0.22em] inline-flex items-center gap-2"
           >
             <span>←</span>
             <span>All Events</span>
           </Link>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <a
               href={buildGoogleCalendarUrl(event)}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-lg bg-[#0b1220] border border-white/15 hover:border-[#22d3ee] font-mono text-[10px] uppercase tracking-wider text-white/80 hover:text-[#22d3ee] transition-colors"
+              className="px-3 py-1.5 bg-[#0E0D0C] border border-[#707889]/35 hover:border-[#B4581B] font-mono text-[10px] uppercase tracking-wider text-[#FEFEFE] hover:text-[#D97736] transition-colors"
             >
               + Google Calendar
             </a>
             <button
               type="button"
               onClick={() => downloadEventIcs(event)}
-              className="px-3 py-1.5 rounded-lg bg-[#0b1220] border border-white/15 hover:border-[#d3ef57] font-mono text-[10px] uppercase tracking-wider text-white/80 hover:text-[#d3ef57] transition-colors"
+              className="px-3 py-1.5 bg-[#0E0D0C] border border-[#707889]/35 hover:border-[#B4581B] font-mono text-[10px] uppercase tracking-wider text-[#FEFEFE] hover:text-[#D97736] transition-colors"
             >
               Download .ICS
             </button>
             <button
               type="button"
               onClick={handleShare}
-              className="px-3 py-1.5 rounded-lg bg-[#0b1220] border border-white/15 hover:border-[#a855f7] font-mono text-[10px] uppercase tracking-wider text-white/80 hover:text-[#c084fc] transition-colors"
+              className="px-3 py-1.5 bg-[#0E0D0C] border border-[#707889]/35 hover:border-[#B4581B] font-mono text-[10px] uppercase tracking-wider text-[#FEFEFE] hover:text-[#D97736] transition-colors"
             >
               {shareCopied ? 'Link Copied ✓' : 'Share ↗'}
             </button>
@@ -232,8 +231,8 @@ const EventDetailPage = () => {
         </div>
       </div>
 
-      {/* Cover Artwork / Official Brochure */}
-      <div className="bg-[#060913] px-4 sm:px-8 pt-6">
+      {/* Poster Showcase */}
+      <div className="bg-[#070605] px-4 sm:px-8 pt-6">
         <div className="max-w-[1440px] mx-auto group">
           <PosterFrame
             src={event.image}
@@ -242,54 +241,53 @@ const EventDetailPage = () => {
             nodeTag={theme.label}
             subtitle={event.location}
             icon={theme.icon}
-            accentColor={event.type === 'Robotics' ? 'volt' : 'gold'}
             onInspect={event.image ? () => setLightbox(true) : undefined}
           />
         </div>
       </div>
 
-      {/* Hero Metadata Section */}
-      <section className="py-10 sm:py-12 px-4 sm:px-8 bg-[#060913] border-b border-white/10">
+      {/* Hero Specs */}
+      <section className="py-10 sm:py-12 px-4 sm:px-8 bg-[#070605] border-b border-[#707889]/25">
         <div className="max-w-[1440px] mx-auto">
-          <div className="flex flex-wrap items-center gap-2.5 mb-4">
-            <span className={`text-[10px] font-mono font-bold px-3 py-1 rounded uppercase tracking-widest ${theme.badge}`}>
+          <div className="flex flex-wrap items-center gap-2 mb-4">
+            <span className="text-[10px] font-mono font-bold px-3 py-1 bg-[#B4581B] text-[#FEFEFE] uppercase tracking-widest">
               {event.type}
             </span>
-            <span className="text-[10px] font-mono px-3 py-1 rounded border border-white/15 bg-[#0b1220] text-[#22d3ee] font-bold uppercase">
+            <span className="text-[10px] font-mono px-3 py-1 border border-[#707889]/40 bg-[#0E0D0C] text-[#FEFEFE] font-bold uppercase">
               {lifecycle}
             </span>
-            <span className="text-[10px] font-mono px-3 py-1 rounded border border-white/15 bg-[#0b1220] text-[#d3ef57] uppercase">
+            <span className="text-[10px] font-mono px-3 py-1 border border-[#707889]/35 bg-[#0E0D0C] text-[#D97736] uppercase">
               {regState}
             </span>
             {countdown && (
-              <span className="text-[10px] font-mono px-3 py-1 rounded border border-[#f97316]/40 bg-[#f97316]/10 text-[#fb923c] font-bold">
+              <span className="text-[10px] font-mono px-3 py-1 border border-[#B4581B]/60 bg-[#0E0D0C] text-[#D97736] font-bold">
                 {countdown}
               </span>
             )}
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight mb-4 max-w-4xl font-['Orbitron'] text-white">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold uppercase tracking-tight mb-4 max-w-4xl font-['Space_Grotesk'] text-[#FEFEFE]">
             {event.title}
           </h1>
 
-          <div className="flex flex-wrap gap-5 text-xs sm:text-sm font-mono text-[#c6c8b0]">
+          <div className="flex flex-wrap gap-5 text-xs sm:text-sm font-mono text-[#9A9593]">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-lg" style={{ color: theme.hex }}>calendar_month</span>
-              <span>{formatLocalDateTime(event)}</span>
+              <span className="material-symbols-outlined text-lg text-[#B4581B]">calendar_month</span>
+              <span className="text-[#FEFEFE]">{formatLocalDateTime(event)}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-lg text-[#22d3ee]">location_on</span>
+              <span className="material-symbols-outlined text-lg text-[#707889]">location_on</span>
               {event.venueUrl ? (
-                <a href={ensureAbsoluteUrl(event.venueUrl)} target="_blank" rel="noopener noreferrer" className="underline hover:text-[#22d3ee]">
+                <a href={ensureAbsoluteUrl(event.venueUrl)} target="_blank" rel="noopener noreferrer" className="underline text-[#FEFEFE] hover:text-[#D97736]">
                   {event.location} ↗
                 </a>
               ) : (
-                <span>{event.location}</span>
+                <span className="text-[#FEFEFE]">{event.location}</span>
               )}
             </div>
             {event.organizerName && (
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-lg text-[#c084fc]">shield_person</span>
+                <span className="material-symbols-outlined text-lg text-[#707889]">shield_person</span>
                 <span>Organizer: {event.organizerName}</span>
               </div>
             )}
@@ -297,37 +295,33 @@ const EventDetailPage = () => {
         </div>
       </section>
 
-      {/* Main Content */}
-      <section className="py-10 sm:py-14 px-4 sm:px-8 bg-[#060913]">
-        <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-10">
-          {/* Left 2 Cols */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Event Announcements (from Organizer Command Center) */}
+      {/* Main Layout */}
+      <section className="py-10 sm:py-14 px-4 sm:px-8 bg-[#070605]">
+        <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-6">
             {event.announcements && event.announcements.length > 0 && (
-              <div className="rounded-2xl bg-[#0b1220] border border-[#22d3ee]/40 p-6 space-y-3">
-                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.26em] text-[#22d3ee]">
+              <div className="bg-[#0E0D0C] border border-[#B4581B]/60 p-6 space-y-3">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.26em] text-[#D97736]">
                   ORGANIZER DISPATCHES
                 </div>
                 {event.announcements.map((a) => (
-                  <div key={a.id} className="rounded-xl bg-[#070b14] border border-white/10 p-4">
-                    <div className="font-bold text-sm text-white">{a.title}</div>
-                    <p className="text-xs text-[#c6c8b0] mt-1 font-body">{a.message}</p>
+                  <div key={a.id} className="bg-[#070605] border border-[#707889]/25 p-4">
+                    <div className="font-bold text-sm text-[#FEFEFE]">{a.title}</div>
+                    <p className="text-xs text-[#9A9593] mt-1 font-body">{a.message}</p>
                   </div>
                 ))}
               </div>
             )}
 
-            {/* Full Description */}
-            <div className="rounded-2xl bg-[#0b1220] border border-white/10 p-6 sm:p-8">
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#22d3ee] mb-3">
-                About This Event
+            <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6 sm:p-8">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-3">
+                Overview
               </h2>
-              <p className="text-sm sm:text-base font-body text-[#dce3ee] leading-relaxed whitespace-pre-line">
+              <p className="text-sm sm:text-base font-body text-[#E7E5E4] leading-relaxed whitespace-pre-line">
                 {event.description}
               </p>
             </div>
 
-            {/* Winners if completed */}
             {event.winners && event.winners.length > 0 && (
               <WinnerShowcase
                 title="Official Event Results"
@@ -337,7 +331,6 @@ const EventDetailPage = () => {
               />
             )}
 
-            {/* Hackathon & Competition Workspace (Only shown for Hackathons, Robotics, Competitions) */}
             {isHackathonOrComp(event.type) && (
               <HackathonModule
                 event={event}
@@ -348,19 +341,18 @@ const EventDetailPage = () => {
               />
             )}
 
-            {/* Prizes & Benefits */}
             {(prizes.length > 0 || (event.benefits?.length ?? 0) > 0) && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {prizes.length > 0 && (
-                  <div className="rounded-2xl bg-[#0b1220] border border-white/10 p-6">
-                    <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#d3ef57] mb-4">
+                  <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6">
+                    <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#D97736] mb-4">
                       Prizes &amp; Rewards
                     </h2>
                     <div className="space-y-3">
                       {prizes.map((p, i) => (
-                        <div key={i} className="flex items-center justify-between gap-3 py-2 border-b border-white/[0.06] last:border-0">
-                          <span className="font-mono text-xs font-bold text-[#d3ef57]">{p.place}</span>
-                          <span className="font-body text-sm text-white text-right">{p.reward}</span>
+                        <div key={i} className="flex items-center justify-between gap-3 py-2 border-b border-[#707889]/20 last:border-0">
+                          <span className="font-mono text-xs font-bold text-[#D97736]">{p.place}</span>
+                          <span className="font-body text-sm text-[#FEFEFE] text-right">{p.reward}</span>
                         </div>
                       ))}
                     </div>
@@ -368,14 +360,14 @@ const EventDetailPage = () => {
                 )}
 
                 {event.benefits && event.benefits.length > 0 && (
-                  <div className="rounded-2xl bg-[#0b1220] border border-white/10 p-6">
-                    <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#22d3ee] mb-4">
+                  <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6">
+                    <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-4">
                       Perks &amp; Deliverables
                     </h2>
                     <ul className="space-y-2.5">
                       {event.benefits.map((b) => (
-                        <li key={b} className="flex items-start gap-2.5 text-sm font-body text-[#c6c8b0]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee] mt-2 shrink-0" />
+                        <li key={b} className="flex items-start gap-2.5 text-sm font-body text-[#9A9593]">
+                          <span className="w-1.5 h-1.5 bg-[#B4581B] mt-2 shrink-0" />
                           <span>{b}</span>
                         </li>
                       ))}
@@ -385,36 +377,34 @@ const EventDetailPage = () => {
               </div>
             )}
 
-            {/* Interactive Schedule / Milestones */}
             {schedule.length > 0 && (
-              <div className="rounded-2xl bg-[#0b1220] border border-white/10 p-6 sm:p-8">
-                <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#c084fc] mb-6">
-                  {isHackathonOrComp(event.type) ? 'Hackathon Schedule & Milestones' : 'Event Schedule'}
+              <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6 sm:p-8">
+                <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-6">
+                  {isHackathonOrComp(event.type) ? 'Schedule & Route Milestones' : 'Event Schedule'}
                 </h2>
-                <div className="space-y-0 border-l-2 border-[#a855f7]/35 pl-6">
+                <div className="space-y-0 border-l border-[#707889]/35 pl-6">
                   {schedule.map((s, i) => (
                     <div key={i} className="relative pb-6 last:pb-0">
-                      <div className="absolute -left-[29px] top-1 w-3 h-3 rounded-full border-2 border-[#22d3ee] bg-[#060913]" />
-                      <div className="text-[10px] font-mono uppercase tracking-widest mb-1 text-[#22d3ee]">{s.time}</div>
-                      <div className="text-sm font-body text-white">{s.activity}</div>
+                      <div className="absolute -left-[29px] top-1 w-2.5 h-2.5 border border-[#B4581B] bg-[#070605]" />
+                      <div className="text-[10px] font-mono uppercase tracking-widest mb-1 text-[#D97736]">{s.time}</div>
+                      <div className="text-sm font-body text-[#FEFEFE]">{s.activity}</div>
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Eligibility & Rules */}
             {((event.requirements?.length ?? 0) > 0 || (event.rules?.length ?? 0) > 0) && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {event.requirements && event.requirements.length > 0 && (
-                  <div className="rounded-2xl bg-[#0b1220] border border-white/10 p-6">
-                    <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#fb923c] mb-4">
+                  <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6">
+                    <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-4">
                       Eligibility &amp; Requirements
                     </h2>
                     <ul className="space-y-2.5">
                       {event.requirements.map((r) => (
-                        <li key={r} className="flex items-start gap-2.5 text-sm font-body text-[#c6c8b0]">
-                          <span className="material-symbols-outlined text-sm text-[#d3ef57] mt-0.5">check_circle</span>
+                        <li key={r} className="flex items-start gap-2.5 text-sm font-body text-[#9A9593]">
+                          <span className="material-symbols-outlined text-sm text-[#B4581B] mt-0.5">check_circle</span>
                           <span>{r}</span>
                         </li>
                       ))}
@@ -422,14 +412,14 @@ const EventDetailPage = () => {
                   </div>
                 )}
                 {event.rules && event.rules.length > 0 && (
-                  <div className="rounded-2xl bg-[#0b1220] border border-white/10 p-6">
-                    <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#f472b6] mb-4">
+                  <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6">
+                    <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-4">
                       Rules &amp; Guidelines
                     </h2>
                     <ul className="space-y-2.5">
                       {event.rules.map((r) => (
-                        <li key={r} className="flex items-start gap-2.5 text-sm font-body text-[#c6c8b0]">
-                          <span className="material-symbols-outlined text-sm text-[#f472b6] mt-0.5">gavel</span>
+                        <li key={r} className="flex items-start gap-2.5 text-sm font-body text-[#9A9593]">
+                          <span className="material-symbols-outlined text-sm text-[#707889] mt-0.5">gavel</span>
                           <span>{r}</span>
                         </li>
                       ))}
@@ -439,29 +429,28 @@ const EventDetailPage = () => {
               </div>
             )}
 
-            {/* FAQs Accordion */}
             {faqs.length > 0 && (
-              <div className="rounded-2xl bg-[#0b1220] border border-white/10 p-6 sm:p-8">
-                <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-white/60 mb-4">
+              <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6 sm:p-8">
+                <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-4">
                   Frequently Asked Questions
                 </h2>
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {faqs.map((faq, idx) => {
                     const open = openFaqIdx === idx
                     return (
-                      <div key={idx} className="rounded-xl bg-[#070b14] border border-white/10 overflow-hidden">
+                      <div key={idx} className="bg-[#070605] border border-[#707889]/25 overflow-hidden">
                         <button
                           type="button"
                           onClick={() => setOpenFaqIdx(open ? null : idx)}
-                          className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 text-sm font-bold text-white"
+                          className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 text-sm font-bold text-[#FEFEFE]"
                         >
                           <span>{faq.q}</span>
-                          <span className="material-symbols-outlined text-base text-[#22d3ee]">
+                          <span className="material-symbols-outlined text-base text-[#D97736]">
                             {open ? 'expand_less' : 'expand_more'}
                           </span>
                         </button>
                         {open && (
-                          <div className="px-4 pb-3.5 text-xs text-[#c6c8b0] font-body leading-relaxed border-t border-white/[0.06] pt-2.5">
+                          <div className="px-4 pb-3.5 text-xs text-[#9A9593] font-body leading-relaxed border-t border-[#707889]/20 pt-2.5">
                             {faq.a}
                           </div>
                         )}
@@ -472,15 +461,14 @@ const EventDetailPage = () => {
               </div>
             )}
 
-            {/* Sponsors Strip */}
             {event.sponsors && event.sponsors.length > 0 && (
-              <div className="rounded-2xl bg-[#0b1220] border border-white/10 p-6">
-                <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-white/50 mb-3">
+              <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6">
+                <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-3">
                   Partners &amp; Sponsors
                 </h2>
-                <div className="flex flex-wrap gap-2.5">
+                <div className="flex flex-wrap gap-2">
                   {event.sponsors.map((sp) => (
-                    <span key={sp} className="px-3.5 py-2 rounded-xl bg-[#070b14] border border-white/10 font-mono text-xs font-bold text-white">
+                    <span key={sp} className="px-3.5 py-2 bg-[#070605] border border-[#707889]/30 font-mono text-xs font-bold text-[#FEFEFE]">
                       {sp}
                     </span>
                   ))}
@@ -489,36 +477,32 @@ const EventDetailPage = () => {
             )}
           </div>
 
-          {/* Right Sticky Registration & Ticket Pass Sidebar */}
+          {/* Right Sticky Registration Spec Card */}
           <div className="lg:sticky lg:top-24 self-start space-y-5">
-            <div className="rounded-2xl bg-[#0b1220] border border-white/15 overflow-hidden shadow-[0_24px_65px_rgba(3,7,18,0.75)]">
-              <div className={`h-1.5 w-full bg-gradient-to-r ${theme.gradient}`} />
+            <div className="bg-[#0E0D0C] border border-[#707889]/35 overflow-hidden">
+              <div className="h-[2px] w-full bg-[#B4581B]" />
               <div className="p-6 sm:p-7">
                 <div className="flex items-end justify-between mb-4">
                   <div>
-                    <div className="text-[10px] font-mono uppercase tracking-widest text-white/50 mb-1">
+                    <div className="text-[10px] font-mono uppercase tracking-widest text-[#707889] mb-1">
                       Capacity Status
                     </div>
-                    <div className="font-['Orbitron'] text-3xl font-black text-white">
+                    <div className="font-['Space_Grotesk'] text-3xl font-bold text-[#FEFEFE]">
                       {filled}
-                      <span className="text-sm font-mono text-white/45 ml-2">/ {event.total}</span>
+                      <span className="text-sm font-mono text-[#707889] ml-2">/ {event.total}</span>
                     </div>
                   </div>
                   {(event.enrollmentXp ?? 0) > 0 && (
-                    <span className="px-2.5 py-1 rounded-lg bg-[#d3ef57]/15 border border-[#d3ef57]/40 font-mono text-[10px] font-bold text-[#d3ef57]">
+                    <span className="px-2.5 py-1 bg-[#070605] border border-[#707889]/40 font-mono text-[10px] font-bold text-[#D97736]">
                       +{event.enrollmentXp} XP
                     </span>
                   )}
                 </div>
 
-                <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden mb-5">
-                  <div
-                    className={`h-full rounded-full bg-gradient-to-r ${theme.gradient}`}
-                    style={{ width: `${fillPct}%` }}
-                  />
+                <div className="w-full bg-[#1C1A18] h-1 overflow-hidden mb-5">
+                  <div className="h-full bg-[#B4581B]" style={{ width: `${fillPct}%` }} />
                 </div>
 
-                {/* Registration Action Controls */}
                 {!hasActiveReg ? (
                   <button
                     type="button"
@@ -530,17 +514,11 @@ const EventDetailPage = () => {
                       }
                       setRegModalOpen(true)
                     }}
-                    className="w-full py-3.5 rounded-xl font-mono text-xs font-black uppercase tracking-[0.2em] text-[#060913] transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-                    style={{
-                      backgroundColor:
-                        regState === 'WAITLIST OPEN'
-                          ? '#f97316'
-                          : regState === 'REGISTRATION CLOSED' || regState === 'SOLD OUT'
-                          ? '#334155'
-                          : theme.hex,
-                      color:
-                        regState === 'REGISTRATION CLOSED' || regState === 'SOLD OUT' ? '#94a3b8' : '#060913',
-                    }}
+                    className={`w-full py-3.5 font-mono text-xs font-bold uppercase tracking-[0.2em] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                      regState === 'REGISTRATION CLOSED' || regState === 'SOLD OUT'
+                        ? 'bg-[#141311] border border-[#707889]/30 text-[#707889]'
+                        : 'bg-[#B4581B] hover:bg-[#D97736] text-[#FEFEFE]'
+                    }`}
                   >
                     {regState === 'WAITLIST OPEN'
                       ? 'JOIN WAITLIST →'
@@ -554,19 +532,18 @@ const EventDetailPage = () => {
                   </button>
                 ) : (
                   <div className="space-y-4">
-                    {/* Live QR Check-in Ticket */}
                     {myReg?.ticketCode && (
-                      <div className="rounded-xl bg-[#070b14] border border-[#22d3ee]/40 p-4 flex items-center gap-4">
+                      <div className="bg-[#070605] border border-[#B4581B]/60 p-4 flex items-center gap-4">
                         <TicketMatrixQr code={myReg.ticketCode} />
                         <div className="min-w-0">
-                          <div className="font-mono text-[9px] uppercase tracking-widest text-[#22d3ee]">
-                            EVENT ENTRY PASS
+                          <div className="font-mono text-[9px] uppercase tracking-widest text-[#707889]">
+                            ENTRY PASS
                           </div>
-                          <div className="font-mono text-sm font-black text-white mt-0.5 select-all">
+                          <div className="font-mono text-sm font-bold text-[#FEFEFE] mt-0.5 select-all">
                             {myReg.ticketCode}
                           </div>
-                          <div className="font-mono text-[9.5px] uppercase mt-1 text-[#d3ef57]">
-                            Status: {myReg.regStatus} {myReg.checkedIn ? '· CHECKED IN ✓' : ''}
+                          <div className="font-mono text-[9.5px] uppercase mt-1 text-[#D97736]">
+                            {myReg.regStatus} {myReg.checkedIn ? '· CHECKED IN ✓' : ''}
                           </div>
                         </div>
                       </div>
@@ -577,7 +554,7 @@ const EventDetailPage = () => {
                         type="button"
                         onClick={() => cancelMutation.mutate()}
                         disabled={cancelMutation.isPending}
-                        className="w-full py-3 rounded-xl border border-[#ef4444]/50 text-[#fca5a5] hover:bg-[#ef4444] hover:text-white font-mono text-[10px] font-black uppercase tracking-[0.18em] transition-colors"
+                        className="w-full py-3 border border-[#991b1b] text-[#fca5a5] hover:bg-[#991b1b] hover:text-white font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition-colors"
                       >
                         {cancelMutation.isPending ? 'Cancelling...' : 'Cancel Registration'}
                       </button>
@@ -586,7 +563,7 @@ const EventDetailPage = () => {
                 )}
 
                 {actionMsg && (
-                  <p className={`text-xs font-mono mt-3 text-center ${actionMsg.type === 'ok' ? 'text-[#22d3ee]' : 'text-[#fca5a5]'}`}>
+                  <p className={`text-xs font-mono mt-3 text-center ${actionMsg.type === 'ok' ? 'text-[#D97736]' : 'text-[#fca5a5]'}`}>
                     {actionMsg.text}
                   </p>
                 )}
@@ -596,7 +573,7 @@ const EventDetailPage = () => {
                     href={isCompletedOrCancelled ? undefined : ensureAbsoluteUrl(event.externalUrl)}
                     target={isCompletedOrCancelled ? undefined : '_blank'}
                     rel="noopener noreferrer"
-                    className={`w-full mt-3 py-3 rounded-xl border border-[#22d3ee]/45 text-[#22d3ee] hover:bg-[#22d3ee] hover:text-[#060913] font-mono text-[10px] font-black uppercase tracking-[0.18em] text-center block transition-colors ${
+                    className={`w-full mt-3 py-3 border border-[#707889]/40 hover:border-[#B4581B] text-[#FEFEFE] hover:text-[#D97736] font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-center block transition-colors ${
                       isCompletedOrCancelled ? 'opacity-40 pointer-events-none' : ''
                     }`}
                   >
@@ -604,16 +581,15 @@ const EventDetailPage = () => {
                   </a>
                 )}
 
-                {/* Meta Telemetry */}
-                <div className="mt-6 pt-5 border-t border-white/10 space-y-2.5 text-[10.5px] font-mono text-white/60">
+                <div className="mt-6 pt-5 border-t border-[#707889]/20 space-y-2.5 text-[10.5px] font-mono text-[#707889]">
                   <div className="flex justify-between gap-2">
                     <span>Available Seats</span>
-                    <span className="text-white font-bold">{event.slots} / {event.total}</span>
+                    <span className="text-[#FEFEFE] font-bold">{event.slots} / {event.total}</span>
                   </div>
                   {deadlineDt && (
                     <div className="flex justify-between gap-2">
                       <span>Reg Deadline</span>
-                      <span className="text-[#fb923c] text-right">
+                      <span className="text-[#D97736] text-right">
                         {deadlineDt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
@@ -621,13 +597,13 @@ const EventDetailPage = () => {
                   {(event.waitlistCount ?? 0) > 0 && (
                     <div className="flex justify-between gap-2">
                       <span>Waitlist Queue</span>
-                      <span className="text-[#fb923c]">{event.waitlistCount} waiting</span>
+                      <span className="text-[#D97736]">{event.waitlistCount} waiting</span>
                     </div>
                   )}
                   {event.organizerContact && (
                     <div className="flex justify-between gap-2">
                       <span>Contact</span>
-                      <span className="text-[#22d3ee] truncate">{event.organizerContact}</span>
+                      <span className="text-[#FEFEFE] truncate">{event.organizerContact}</span>
                     </div>
                   )}
                 </div>
@@ -637,7 +613,6 @@ const EventDetailPage = () => {
         </div>
       </section>
 
-      {/* Registration Modal */}
       <EventRegistrationModal
         event={regModalOpen ? event : null}
         user={user}
@@ -646,7 +621,6 @@ const EventDetailPage = () => {
         onSubmit={(payload) => rsvpMutation.mutate(payload)}
       />
 
-      {/* Lightbox */}
       <AnimatePresence>
         {lightbox && event.image && (
           <motion.div
@@ -657,13 +631,13 @@ const EventDetailPage = () => {
             onClick={() => setLightbox(false)}
           >
             <button
-              className="absolute top-6 right-6 w-10 h-10 rounded-xl border border-white/20 flex items-center justify-center text-white hover:border-[#22d3ee]"
+              className="absolute top-6 right-6 w-10 h-10 border border-[#707889]/40 flex items-center justify-center text-[#FEFEFE] hover:border-[#B4581B]"
               onClick={() => setLightbox(false)}
             >
               <span className="material-symbols-outlined">close</span>
             </button>
             <div className="max-w-6xl w-full" onClick={(e) => e.stopPropagation()}>
-              <img src={event.image} alt={event.title} className="w-full max-h-[85vh] object-contain rounded-xl border border-white/10" />
+              <img src={event.image} alt={event.title} className="w-full max-h-[85vh] object-contain border border-[#707889]/30" />
             </div>
           </motion.div>
         )}
