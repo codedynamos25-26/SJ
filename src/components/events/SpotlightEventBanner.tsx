@@ -2,284 +2,265 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import PosterFrame from '../ui/PosterFrame'
-import type { ArenaEvent, ClosestEventMatch } from '../../data/fallbackArena'
+import {
+  buildGoogleCalendarUrl,
+  downloadEventIcs,
+  formatCountdownParts,
+  formatLocalDateTime,
+  getCategoryTheme,
+  getLifecycleState,
+  getRegistrationState,
+  getStartDate,
+  parseEventTimestamp,
+  type PlatformEvent,
+} from '../../lib/eventsPlatform'
 
-interface LiveClock {
-  days: number
-  hours: number
-  mins: number
-  secs: number
-  started: boolean
-}
-
-const computeLiveClock = (targetMs: number): LiveClock => {
-  const diff = targetMs - Date.now()
-  if (diff <= 0) {
-    return { days: 0, hours: 0, mins: 0, secs: 0, started: true }
-  }
-  const totalSecs = Math.floor(diff / 1000)
-  const days = Math.floor(totalSecs / 86400)
-  const hours = Math.floor((totalSecs % 86400) / 3600)
-  const mins = Math.floor((totalSecs % 3600) / 60)
-  const secs = totalSecs % 60
-  return { days, hours, mins, secs, started: false }
-}
-
-const LiveCountdownGrid = ({ targetMs }: { targetMs: number }) => {
-  const [clock, setClock] = useState<LiveClock>(() => computeLiveClock(targetMs))
+const LiveCountdownGrid = ({ ev }: { ev: PlatformEvent }) => {
+  const [nowMs, setNowMs] = useState(() => Date.now())
 
   useEffect(() => {
-    setClock(computeLiveClock(targetMs))
-    const timer = window.setInterval(() => {
-      setClock(computeLiveClock(targetMs))
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [targetMs])
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  const lifecycle = getLifecycleState(ev, nowMs)
+  const target =
+    lifecycle === 'LIVE NOW'
+      ? parseEventTimestamp(ev.endsAt) ?? getStartDate(ev)
+      : getStartDate(ev)
+
+  const targetMs = target?.getTime() ?? nowMs
+  const { days, hours, mins, secs } = formatCountdownParts(targetMs, nowMs)
 
   const cells = [
-    { label: 'DAYS', val: String(clock.days).padStart(2, '0') },
-    { label: 'HRS', val: String(clock.hours).padStart(2, '0') },
-    { label: 'MIN', val: String(clock.mins).padStart(2, '0') },
-    { label: 'SEC', val: String(clock.secs).padStart(2, '0') },
+    { label: 'DAYS', val: String(days).padStart(2, '0'), color: '#22d3ee' },
+    { label: 'HRS', val: String(hours).padStart(2, '0'), color: '#a855f7' },
+    { label: 'MIN', val: String(mins).padStart(2, '0'), color: '#d3ef57' },
+    { label: 'SEC', val: String(secs).padStart(2, '0'), color: '#f97316' },
   ]
 
   return (
-    <div className="grid grid-cols-4 gap-2 sm:gap-3">
-      {cells.map((c) => (
-        <div
-          key={c.label}
-          className="rounded-lg bg-[#080f16] border border-white/10 px-3 py-2.5 text-center"
-        >
-          <div className="font-['Orbitron'] text-xl sm:text-2xl font-black text-primary tabular-nums leading-none">
-            {c.val}
+    <div>
+      <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/50 mb-2">
+        {lifecycle === 'LIVE NOW' ? 'SESSION ENDS IN' : 'LAUNCH COUNTDOWN (LOCAL TIME)'}
+      </div>
+      <div className="grid grid-cols-4 gap-2 sm:gap-3">
+        {cells.map((c) => (
+          <div
+            key={c.label}
+            className="rounded-xl bg-[#070b14] border border-white/10 px-3 py-2.5 text-center"
+          >
+            <div
+              className="font-['Orbitron'] text-xl sm:text-2xl font-black tabular-nums leading-none"
+              style={{ color: c.color }}
+            >
+              {c.val}
+            </div>
+            <div className="font-mono text-[8.5px] tracking-[0.22em] text-white/45 mt-1.5">
+              {c.label}
+            </div>
           </div>
-          <div className="font-mono text-[8.5px] tracking-[0.22em] text-white/45 mt-1.5">
-            {c.label}
-          </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   )
 }
 
 interface SpotlightEventBannerProps {
-  match: ClosestEventMatch
-  user: unknown
+  event: PlatformEvent
   isPending: boolean
-  onRsvp: (ev: ArenaEvent) => void
-  onInspectPoster: (ev: ArenaEvent) => void
+  onRegisterClick: (ev: PlatformEvent) => void
+  onInspectPoster: (ev: PlatformEvent) => void
   onScrollToOthers: () => void
   otherCount: number
 }
 
 const SpotlightEventBanner = ({
-  match,
-  user,
+  event,
   isPending,
-  onRsvp,
+  onRegisterClick,
   onInspectPoster,
   onScrollToOthers,
   otherCount,
 }: SpotlightEventBannerProps) => {
-  const { event, targetMs, daysAway, isImminent } = match
-  const isFull = event.slots <= 0
+  const theme = getCategoryTheme(event.type)
+  const lifecycle = getLifecycleState(event)
+  const regState = getRegistrationState(event)
   const filled = Math.max(0, event.total - event.slots)
   const fillPct = event.total > 0 ? Math.min(100, Math.round((filled / event.total) * 100)) : 0
-
-  const badgeText =
-    daysAway === 0
-      ? 'HAPPENING TODAY // LIVE BROADCAST'
-      : daysAway === 1
-      ? 'TOMORROW // IMMINENT DISPATCH'
-      : isImminent
-      ? `INCOMING IN ${daysAway} DAYS // PRIORITY DISPATCH`
-      : `NEXT EVENT // IN ${daysAway} DAYS`
+  const myStatus = event.myRegistration?.regStatus
+  const isRegistered = myStatus === 'confirmed' || myStatus === 'pending' || myStatus === 'waitlisted'
 
   return (
-    <section
-      className="relative pt-24 md:pt-28 pb-10 px-4 sm:px-6 md:px-10 bg-[#07090d] border-b border-white/10 overflow-hidden"
-      aria-label="Next Upcoming Event Big Screen Spotlight"
-    >
-      {/* Subtle Robo Dot-Matrix + Masked Arena Frame Backdrop */}
-      <img
-        src="/frames/seq_159.webp"
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover opacity-[0.12] pointer-events-none select-none"
-      />
-      <div
-        className="absolute inset-0 pointer-events-none opacity-[0.06]"
-        style={{
-          backgroundImage: 'radial-gradient(rgba(211,239,87,0.5) 1px, transparent 1px)',
-          backgroundSize: '20px 20px',
-        }}
-      />
-      <div className="scanline" />
-
-      <div className="max-w-[1440px] mx-auto relative z-10">
-        {/* Top Broadcast Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-md bg-[#0c1018] border border-primary/40 font-mono text-[10px] font-bold uppercase tracking-[0.26em] text-primary">
-            <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-pulse" />
-            {badgeText}
-          </div>
-
-          {otherCount > 0 && (
-            <button
-              type="button"
-              onClick={onScrollToOthers}
-              className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/60 hover:text-primary transition-colors inline-flex items-center gap-1.5"
-            >
-              <span>VIEW OTHER {otherCount} EVENTS</span>
-              <span>↓</span>
-            </button>
-          )}
+    <div className="mt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full bg-[#10192b] border border-[#22d3ee]/40 font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-[#22d3ee]">
+          <span className="w-2 h-2 rounded-full bg-[#22d3ee] animate-pulse" />
+          FEATURED NEXT OPERATION // {lifecycle}
         </div>
 
-        {/* Giant Widescreen Chamfered Robo Billboard */}
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: 'easeOut' }}
-          style={{
-            clipPath:
-              'polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px))',
-          }}
-          className="p-[1px] bg-primary/55 shadow-[0_28px_80px_rgba(0,0,0,0.85)]"
-        >
-          <div
-            style={{
-              clipPath:
-                'polygon(0 0, calc(100% - 23px) 0, 100% 23px, 100% 100%, 23px 100%, 0 calc(100% - 23px))',
-            }}
-            className="relative bg-[#0c1018] overflow-hidden"
+        {otherCount > 0 && (
+          <button
+            type="button"
+            onClick={onScrollToOthers}
+            className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/60 hover:text-[#22d3ee] transition-colors inline-flex items-center gap-1.5"
           >
-            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#dc2626] via-primary to-[#74facb] z-20" />
+            <span>EXPLORE ALL {otherCount} OTHER EVENTS</span>
+            <span>↓</span>
+          </button>
+        )}
+      </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-              {/* Left 5 Cols: Giant Uncropped Event Brochure / Poster Billboard */}
-              <div className="lg:col-span-5 p-4 sm:p-6 bg-[#080f16] border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col justify-center">
-                <PosterFrame
-                  src={event.image}
-                  alt={event.title}
-                  variant="detail"
-                  nodeTag={`FEATURED // ${event.type.toUpperCase()}`}
-                  subtitle={event.location}
-                  icon={event.platform ? 'terminal' : 'campaign'}
-                  accentColor="volt"
-                  onInspect={event.image ? () => onInspectPoster(event) : undefined}
-                  badgeLeft={
-                    <span className="px-2.5 py-0.5 rounded bg-primary text-[#090b10] font-mono text-[9.5px] font-black uppercase tracking-wider">
-                      {event.type}
-                    </span>
-                  }
-                  badgeRight={
-                    (event.enrollmentXp ?? 0) > 0 ? (
-                      <span className="px-2.5 py-0.5 rounded bg-[#080f16]/95 border border-primary/45 font-mono text-[9.5px] font-bold text-primary">
-                        +{event.enrollmentXp} XP
-                      </span>
-                    ) : undefined
-                  }
-                />
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: 'easeOut' }}
+        className="rounded-2xl bg-[#0b1220] border border-white/15 overflow-hidden shadow-[0_28px_75px_rgba(3,7,18,0.75)]"
+      >
+        <div className={`h-1 w-full bg-gradient-to-r ${theme.gradient}`} />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          {/* Left 5 Cols: Cover Artwork / Poster Bay */}
+          <div className="lg:col-span-5 p-4 sm:p-6 bg-[#070b14] border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col justify-center">
+            <PosterFrame
+              src={event.image}
+              alt={event.title}
+              variant="detail"
+              nodeTag={`PRIORITY // ${theme.label}`}
+              subtitle={event.location}
+              icon={theme.icon}
+              accentColor={event.type === 'Robotics' ? 'volt' : 'gold'}
+              onInspect={event.image ? () => onInspectPoster(event) : undefined}
+              badgeLeft={
+                <span className={`px-2.5 py-0.5 rounded font-mono text-[9.5px] font-black uppercase tracking-wider ${theme.badge}`}>
+                  {event.type}
+                </span>
+              }
+              badgeRight={
+                (event.enrollmentXp ?? 0) > 0 ? (
+                  <span className="px-2.5 py-0.5 rounded bg-[#060913]/90 border border-[#d3ef57]/45 font-mono text-[9.5px] font-bold text-[#d3ef57]">
+                    +{event.enrollmentXp} XP
+                  </span>
+                ) : undefined
+              }
+            />
+          </div>
+
+          {/* Right 7 Cols: Command Info, Countdown & Actions */}
+          <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <div>
+              <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono uppercase tracking-[0.2em] mb-3">
+                <span className="text-[#22d3ee] font-bold">{formatLocalDateTime(event)}</span>
+                <span className="text-white/25">//</span>
+                <span className="text-white/80">{event.location}</span>
+                {event.organizerName && (
+                  <>
+                    <span className="text-white/25">//</span>
+                    <span className="text-[#c084fc]">BY {event.organizerName.toUpperCase()}</span>
+                  </>
+                )}
               </div>
 
-              {/* Right 7 Cols: Big-Screen Telemetry, Live Clock & Primary Registration CTA */}
-              <div className="lg:col-span-7 p-6 sm:p-8 md:p-10 flex flex-col justify-between gap-6">
-                <div>
-                  <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono uppercase tracking-[0.22em] mb-3">
-                    <span className="text-primary font-bold">{event.date}</span>
-                    <span className="text-white/25">//</span>
-                    <span className="text-[#74facb]">{event.location}</span>
-                    {event.platform && (
-                      <>
-                        <span className="text-white/25">//</span>
-                        <span className="text-white/70">{event.platform.toUpperCase()}</span>
-                      </>
-                    )}
-                  </div>
+              <Link to={`/events/${event.id}`} className="group inline-block">
+                <h2 className="font-['Orbitron'] font-black uppercase tracking-tight text-2xl sm:text-4xl text-white group-hover:text-[#22d3ee] transition-colors mb-3 leading-tight">
+                  {event.title}
+                </h2>
+              </Link>
 
-                  <Link to={`/events/${event.id}`} className="group inline-block">
-                    <h1 className="font-['Orbitron'] font-black italic uppercase tracking-tight text-3xl sm:text-4xl md:text-5xl text-white group-hover:text-primary transition-colors mb-3 leading-[1.05]">
-                      {event.title}
-                    </h1>
-                  </Link>
+              <p className="text-sm text-[#c6c8b0] font-body leading-relaxed max-w-2xl mb-5">
+                {event.description}
+              </p>
 
-                  <p className="text-sm sm:text-base text-[#c6c8b0] font-body leading-relaxed max-w-2xl mb-6">
-                    {event.description}
-                  </p>
+              <LiveCountdownGrid ev={event} />
+            </div>
 
-                  {/* Live Digital Countdown */}
-                  <div className="mb-6">
-                    <div className="font-mono text-[9.5px] uppercase tracking-[0.26em] text-white/50 mb-2">
-                      LAUNCH COUNTDOWN TELEMETRY
-                    </div>
-                    <LiveCountdownGrid targetMs={targetMs} />
-                  </div>
+            <div className="space-y-4 pt-5 border-t border-white/10">
+              <div>
+                <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider mb-1.5">
+                  <span className="text-white/55">
+                    STATUS: <strong className="text-white">{regState}</strong>
+                  </span>
+                  <span style={{ color: event.slots <= 0 ? '#fca5a5' : theme.hex }} className="font-bold">
+                    {event.slots > 0
+                      ? `${event.slots} / ${event.total} seats open`
+                      : event.waitlistEnabled !== false
+                      ? `Capacity full · ${event.waitlistCount ?? 0} waitlisted`
+                      : 'Sold Out'}
+                  </span>
                 </div>
+                <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full bg-gradient-to-r ${theme.gradient} transition-all duration-500`}
+                    style={{ width: `${fillPct}%` }}
+                  />
+                </div>
+              </div>
 
-                {/* Bottom Capacity Bar + Dual High-Contrast CTAs */}
-                <div className="space-y-4 pt-5 border-t border-white/10">
-                  <div>
-                    <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider mb-1.5">
-                      <span className="text-white/55">SQUAD ALLOCATION</span>
-                      <span className={isFull ? 'text-[#ef4444] font-bold' : 'text-primary font-bold'}>
-                        {isFull
-                          ? 'FULL (WAITLIST)'
-                          : `${event.slots} SLOTS REMAINING · ${filled}/${event.total} LOCKED`}
-                      </span>
-                    </div>
-                    <div className="w-full bg-white/10 h-1.5 overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-500 ${isFull ? 'bg-[#ef4444]' : 'bg-primary'}`}
-                        style={{ width: `${fillPct}%` }}
-                      />
-                    </div>
-                  </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onRegisterClick(event)}
+                  disabled={isPending || regState === 'REGISTRATION CLOSED' || regState === 'SOLD OUT'}
+                  className={`px-6 py-3 rounded-xl font-mono text-xs font-black uppercase tracking-[0.18em] flex items-center gap-2 transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                    isRegistered
+                      ? 'bg-[#d3ef57]/15 border border-[#d3ef57]/55 text-[#d3ef57]'
+                      : regState === 'WAITLIST OPEN'
+                      ? 'bg-[#f97316] text-[#060913] hover:brightness-110'
+                      : 'bg-gradient-to-r from-[#22d3ee] to-[#3b82f6] text-[#060913] hover:brightness-110'
+                  }`}
+                >
+                  <span>
+                    {isPending
+                      ? 'SYNCING...'
+                      : myStatus === 'confirmed'
+                      ? 'REGISTERED ✓'
+                      : myStatus === 'waitlisted'
+                      ? 'ON WAITLIST ✓'
+                      : myStatus === 'pending'
+                      ? 'APPROVAL PENDING'
+                      : regState === 'WAITLIST OPEN'
+                      ? 'JOIN WAITLIST'
+                      : regState === 'REGISTRATION CLOSED'
+                      ? 'REG CLOSED'
+                      : regState === 'SOLD OUT'
+                      ? 'SOLD OUT'
+                      : 'REGISTER NOW →'}
+                  </span>
+                </button>
 
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => onRsvp(event)}
-                      disabled={isFull || isPending}
-                      className={`px-7 py-3.5 rounded-lg font-mono text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2.5 transition-colors cursor-pointer ${
-                        event.enrolledByMe
-                          ? 'bg-primary/15 border border-primary/55 text-primary hover:bg-[#ef4444]/15 hover:border-[#ef4444] hover:text-[#ef4444]'
-                          : isFull
-                          ? 'bg-white/[0.04] border border-white/10 text-white/40 cursor-not-allowed'
-                          : 'bg-white text-[#090b10] hover:bg-primary active:scale-[0.98]'
-                      }`}
-                    >
-                      <span>
-                        {isPending
-                          ? 'SYNCING...'
-                          : event.enrolledByMe
-                          ? 'REGISTERED ✓'
-                          : isFull
-                          ? 'QUEUE FULL'
-                          : event.id.startsWith('demo-')
-                          ? 'OPEN EVENT BRIEF'
-                          : user
-                          ? 'CLAIM SEAT NOW'
-                          : 'LOGIN TO REGISTER'}
-                      </span>
-                      {!isFull && !event.enrolledByMe && <span>→</span>}
-                    </button>
+                <Link
+                  to={`/events/${event.id}`}
+                  className="px-5 py-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-white font-mono text-xs font-bold uppercase tracking-[0.16em] inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <span>INSPECT EVENT</span>
+                  <span className="material-symbols-outlined text-sm">north_east</span>
+                </Link>
 
-                    <Link
-                      to={`/events/${event.id}`}
-                      className="px-6 py-3.5 rounded-lg bg-[#080f16] border border-white/20 hover:border-primary text-white hover:text-primary font-mono text-xs font-bold uppercase tracking-[0.18em] flex items-center gap-2 transition-colors"
-                    >
-                      <span>FULL BRIEF &amp; SCHEDULE</span>
-                      <span className="material-symbols-outlined text-base">north_east</span>
-                    </Link>
-                  </div>
+                <div className="ml-auto flex items-center gap-1.5">
+                  <a
+                    href={buildGoogleCalendarUrl(event)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-2.5 rounded-xl bg-[#070b14] border border-white/10 hover:border-[#22d3ee] font-mono text-[10px] uppercase text-white/75 hover:text-[#22d3ee] transition-colors"
+                    title="Add to Google Calendar"
+                  >
+                    + GCal
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => downloadEventIcs(event)}
+                    className="px-3 py-2.5 rounded-xl bg-[#070b14] border border-white/10 hover:border-[#d3ef57] font-mono text-[10px] uppercase text-white/75 hover:text-[#d3ef57] transition-colors"
+                    title="Download .ICS Calendar File"
+                  >
+                    .ICS
+                  </button>
                 </div>
               </div>
             </div>
           </div>
-        </motion.div>
-      </div>
-    </section>
+        </div>
+      </motion.div>
+    </div>
   )
 }
 
