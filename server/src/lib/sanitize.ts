@@ -32,7 +32,7 @@ export function sanitizeHttpUrl(raw: unknown): string | null | undefined {
   }
 }
 
-export function sanitizeImageInput(raw: unknown, maxBytes = 1_500_000): string | null | undefined {
+export function sanitizeImageInput(raw: unknown, maxBytes = 4_000_000): string | null | undefined {
   if (raw === undefined) return undefined
   if (raw === null) return null
   if (typeof raw !== 'string') return null
@@ -47,7 +47,7 @@ export function sanitizeImageInput(raw: unknown, maxBytes = 1_500_000): string |
 
   // Allow raster data URIs only (explicitly exclude image/svg+xml which can execute scripts)
   const compactDataUri = trimmed.replace(/\s+/g, '')
-  if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(compactDataUri)) {
+  if (/^data:image\/(png|jpe?g|webp|gif|bmp|avif|x-png|pjpeg)(?:;[a-z0-9_.+=-]+)*;base64,[A-Za-z0-9+/=_-]+$/i.test(compactDataUri)) {
     if (compactDataUri.length > maxBytes) {
       throw new Error('Uploaded image is too large')
     }

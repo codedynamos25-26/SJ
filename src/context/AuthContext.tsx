@@ -33,6 +33,19 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+const safePersistUser = (userData: AuthUser) => {
+  try {
+    localStorage.setItem('cd_user', JSON.stringify(userData))
+  } catch {
+    try {
+      const compact: AuthUser = { ...userData, avatar: undefined }
+      localStorage.setItem('cd_user', JSON.stringify(compact))
+    } catch {
+      // ignore storage quota errors; server DB remains source of truth
+    }
+  }
+}
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(() => {
     const stored = localStorage.getItem('cd_user')
@@ -53,7 +66,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     api.get<AuthUser>('/auth/me')
       .then((res) => {
         setUser(res.data)
-        localStorage.setItem('cd_user', JSON.stringify(res.data))
+        safePersistUser(res.data)
       })
       .catch((err: { response?: { status?: number } }) => {
         if (err.response?.status === 401) {
@@ -88,7 +101,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (res.data.token) {
         localStorage.setItem('cd_token', res.data.token)
       }
-      localStorage.setItem('cd_user', JSON.stringify(res.data.user))
+      safePersistUser(res.data.user)
       setUser(res.data.user)
       return res.data.user
     } finally {
@@ -103,7 +116,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (res.data.token) {
         localStorage.setItem('cd_token', res.data.token)
       }
-      localStorage.setItem('cd_user', JSON.stringify(res.data.user))
+      safePersistUser(res.data.user)
       setUser(res.data.user)
       return res.data.user
     } finally {
@@ -115,7 +128,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser((prev) => {
       if (!prev) return prev
       const next = { ...prev, ...partial }
-      localStorage.setItem('cd_user', JSON.stringify(next))
+      safePersistUser(next)
       return next
     })
   }, [])

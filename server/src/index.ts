@@ -49,8 +49,8 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }))
-app.use(express.json({ limit: '5mb' }))
-app.use(express.urlencoded({ extended: true, limit: '5mb' }))
+app.use(express.json({ limit: '10mb' }))
+app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 app.use(cookieParser())
 
 // Anti-Suspension & Health Check Endpoint
@@ -103,6 +103,14 @@ app.use((_req, res) => res.status(404).json({ error: 'Endpoint not found' }))
 
 // Global Error Handling Middleware to prevent server crashes
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (err?.type === 'entity.too.large' || err?.status === 413) {
+    res.status(413).json({ error: 'Uploaded image payload is too large. Please try a smaller photo.' })
+    return
+  }
+  if (err instanceof SyntaxError && 'body' in err) {
+    res.status(400).json({ error: 'Malformed JSON payload' })
+    return
+  }
   console.error('Unhandled Server Error:', err)
   res.status(500).json({
     error: 'Internal server error',

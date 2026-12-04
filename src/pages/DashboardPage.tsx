@@ -43,6 +43,8 @@ const DashboardPage = () => {
   const [draftValue, setDraftValue] = useState('')
   const [avatarUrlInput, setAvatarUrlInput] = useState('')
   const [showPhotoUrlInput, setShowPhotoUrlInput] = useState(false)
+  const [isProcessingPhoto, setIsProcessingPhoto] = useState(false)
+  const [avatarLoadError, setAvatarLoadError] = useState(false)
   const [profileNotice, setProfileNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const avatarFileRef = useRef<HTMLInputElement>(null)
 
@@ -50,13 +52,14 @@ const DashboardPage = () => {
     setProfileNotice({ type, text })
     setTimeout(() => {
       setProfileNotice((prev) => (prev?.text === text ? null : prev))
-    }, 3200)
+    }, type === 'error' ? 6000 : 3200)
   }
 
   const updateProfile = useMutation({
     mutationFn: (updates: Partial<DashboardData['user']>) => api.put<DashboardData['user']>('/user/profile', updates),
     onMutate: async (updates) => {
       setProfileNotice(null)
+      if ('avatar' in updates) setAvatarLoadError(false)
       await queryClient.cancelQueries({ queryKey: ['dashboard'] })
       const previous = queryClient.getQueryData<DashboardData>(['dashboard'])
       queryClient.setQueryData<DashboardData>(['dashboard'], (old) => {
@@ -67,12 +70,17 @@ const DashboardPage = () => {
     },
     onError: (err: unknown, _updates, context) => {
       if (context?.previous) queryClient.setQueryData(['dashboard'], context.previous)
-      const apiErr = err as { response?: { data?: { error?: string } } }
-      notify('error', apiErr?.response?.data?.error || 'Could not save profile changes. Please try again.')
+      const apiErr = err as { code?: string; message?: string; response?: { data?: { error?: string } } }
+      const detail =
+        apiErr?.response?.data?.error ||
+        (apiErr?.code === 'ECONNABORTED' ? 'Upload timed out waiting for server. Please try again.' : apiErr?.message) ||
+        'Could not save profile changes. Please try again.'
+      notify('error', detail)
     },
     onSuccess: (res) => {
       const serverUser = res?.data
       if (serverUser) {
+        setAvatarLoadError(false)
         updateUser(serverUser)
         queryClient.setQueryData<DashboardData>(['dashboard'], (old) => {
           if (!old) return old
@@ -133,14 +141,21 @@ const DashboardPage = () => {
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (!file) return
+    if (!file || isProcessingPhoto || updateProfile.isPending) return
+    setIsProcessingPhoto(true)
+    setProfileNotice(null)
     try {
       const compressed = await compressImage(file, 480, 480, 0.82)
-      updateProfile.mutate({ avatar: compressed })
+      await updateProfile.mutateAsync({ avatar: compressed })
     } catch (err: unknown) {
-      console.error('Avatar compression failed:', err)
-      const msg = err instanceof Error ? err.message : 'Unable to process this image. Please try PNG/JPG/WebP.'
-      notify('error', msg)
+      // Server errors are already surfaced cleanly in updateProfile.onError
+      if (!(err && typeof err === 'object' && 'response' in err)) {
+        console.error('Avatar compression/upload failed:', err)
+        const msg = err instanceof Error ? err.message : 'Unable to process this image. Please try PNG/JPG/WebP.'
+        notify('error', msg)
+      }
+    } finally {
+      setIsProcessingPhoto(false)
     }
   }
 
@@ -209,10 +224,11 @@ const DashboardPage = () => {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-outline-variant/15">
             <div className="flex items-center gap-5 sm:gap-6">
               <div className="relative group shrink-0">
-                {user.avatar ? (
+                {user.avatar && !avatarLoadError ? (
                   <img
                     src={user.avatar}
                     alt={displayName}
+                    onError={() => setAvatarLoadError(true)}
                     className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-primary shadow-[0_0_24px_rgba(211,239,87,0.28)] logo-color"
                   />
                 ) : (
@@ -223,15 +239,16 @@ const DashboardPage = () => {
                 <button
                   type="button"
                   onClick={() => avatarFileRef.current?.click()}
+                  disabled={isProcessingPhoto || updateProfile.isPending}
                   title="Upload Profile Photo"
-                  className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg hover:scale-110 transition-transform"
+                  className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg hover:scale-110 transition-transform disabled:opacity-50"
                 >
                   <span className="material-symbols-outlined text-base">photo_camera</span>
                 </button>
                 <input
                   ref={avatarFileRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif"
                   onChange={handleAvatarUpload}
                   className="hidden"
                 />
@@ -252,10 +269,10 @@ const DashboardPage = () => {
                 <button
                   type="button"
                   onClick={() => avatarFileRef.current?.click()}
-                  disabled={updateProfile.isPending}
+                  disabled={isProcessingPhoto || updateProfile.isPending}
                   className="px-4 py-2 bg-primary text-on-primary text-[11px] font-mono font-black uppercase tracking-wider rounded-lg hover:brightness-110 transition-all disabled:opacity-50"
                 >
-                  Upload Photo
+                  {isProcessingPhoto ? 'Preparing Photo...' : 'Upload Photo'}
                 </button>
                 <button
                   type="button"
@@ -324,12 +341,12 @@ const DashboardPage = () => {
                 </div>
               )}
 
-              {updateProfile.isPending && (
+              {(isProcessingPhoto || updateProfile.isPending) && (
                 <span className="text-[11px] font-mono uppercase tracking-widest text-amber-300 animate-pulse">
-                  Saving changes...
+                  {isProcessingPhoto && !updateProfile.isPending ? 'Optimizing image...' : 'Saving changes...'}
                 </span>
               )}
-              {profileNotice && !updateProfile.isPending && (
+              {profileNotice && !isProcessingPhoto && !updateProfile.isPending && (
                 <div
                   className={`text-[11px] font-mono uppercase tracking-widest px-3.5 py-1.5 rounded-lg border ${
                     profileNotice.type === 'error'

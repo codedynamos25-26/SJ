@@ -146,7 +146,7 @@ router.put('/profile', async (req, res): Promise<void> => {
   try {
     if (typeof githubUrl === 'string') updates.githubUrl = sanitizeHttpUrl(githubUrl) ?? null
     if (typeof linkedinUrl === 'string') updates.linkedinUrl = sanitizeHttpUrl(linkedinUrl) ?? null
-    if (typeof avatar === 'string') updates.avatar = sanitizeImageInput(avatar) ?? null
+    if (typeof avatar === 'string' || avatar === null) updates.avatar = sanitizeImageInput(avatar) ?? null
   } catch (validationErr: any) {
     res.status(400).json({ error: validationErr?.message || 'Invalid profile media or URL format' })
     return
