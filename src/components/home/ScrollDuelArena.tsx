@@ -59,8 +59,8 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t
  * - 0.64..0.82: Card 2 clear plateau on frame 65 (Forged By Builders)
  * - >= 0.84   : Automatic 3.0s fight sequence (frames 65..158) -> holds on final Clash frame (158) with zero extra scroll needed
  */
-const AUTO_FIGHT_TRIGGER_P = 0.84
-const AUTO_FIGHT_REWIND_P = 0.79
+const AUTO_FIGHT_TRIGGER_P = 0.85
+const AUTO_FIGHT_REWIND_P = 0.84
 const AUTO_FIGHT_DURATION_SEC = 3.0
 const AUTO_FIGHT_REVERSE_SEC = 1.6
 
@@ -187,8 +187,12 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
   const card1Opacity = useTransform(smoothProgress, [0.24, 0.30, 0.44, 0.49], [0, 1, 1, 0])
   const card1X = useTransform(smoothProgress, [0.24, 0.30, 0.44, 0.49], [-38, 0, 0, -24])
 
-  const card2Opacity = useTransform(smoothProgress, [0.60, 0.65, 0.79, 0.84], [0, 1, 1, 0])
-  const card2X = useTransform(smoothProgress, [0.60, 0.65, 0.79, 0.84], [42, 0, 0, 26])
+  const card2BaseOpacity = useTransform(smoothProgress, [0.60, 0.65, 0.78, 0.835], [0, 1, 1, 0])
+  const card2Opacity = useTransform(
+    [card2BaseOpacity, autoFightMV],
+    ([op, af]: number[]) => (af > 0.01 ? 0 : op),
+  )
+  const card2X = useTransform(smoothProgress, [0.60, 0.65, 0.78, 0.835], [42, 0, 0, 26])
 
   const duelOpacity = useTransform(autoFightMV, [0.02, 0.14, 0.78, 0.90], [0, 1, 1, 0])
   const duelScale = useTransform(autoFightMV, [0, 0.5, 1], [0.96, 1, 1.02])
@@ -203,16 +207,18 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
       setActiveBeat((prev) => (prev !== 0 ? 0 : prev))
     } else if (p < 0.54) {
       setActiveBeat((prev) => (prev !== 1 ? 1 : prev))
-    } else if (p < AUTO_FIGHT_TRIGGER_P && autoFightRef.current < 0.05) {
+    } else if (p < AUTO_FIGHT_REWIND_P && autoFightRef.current <= 0.01) {
       setActiveBeat((prev) => (prev !== 2 ? 2 : prev))
     }
   })
 
   useMotionValueEvent(autoFightMV, 'change', (af) => {
     const p = clamp01(smoothProgress.get())
-    if (p >= AUTO_FIGHT_TRIGGER_P || af > 0.05) {
+    if (af > 0.01) {
       const nextBeat = af >= 0.86 ? 4 : 3
       setActiveBeat((prev) => (prev !== nextBeat ? nextBeat : prev))
+    } else if (p < AUTO_FIGHT_REWIND_P && p >= 0.54) {
+      setActiveBeat((prev) => (prev !== 2 ? 2 : prev))
     }
   })
 
