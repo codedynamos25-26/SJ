@@ -419,6 +419,7 @@ router.post('/restore', async (req, res) => {
             name: t.name,
             role: t.role,
             dept: t.dept,
+            githubUrl: t.githubUrl ?? null,
             instagramUrl: t.instagramUrl,
             linkedinUrl: t.linkedinUrl,
             tier: t.tier ?? 'Core',
@@ -696,6 +697,7 @@ router.post('/restore/auto', async (_req, res) => {
             name: t.name,
             role: t.role,
             dept: t.dept,
+            githubUrl: t.githubUrl ?? null,
             instagramUrl: t.instagramUrl,
             linkedinUrl: t.linkedinUrl,
             tier: t.tier ?? 'Core',
@@ -922,6 +924,7 @@ router.delete('/announcements/:id', async (req, res): Promise<void> => {
 // ── Team CRUD ──────────────────────────────────────────────────────────────
 router.get('/team', async (_req, res) => {
   try {
+    await db.execute(sql`ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "github_url" text;`).catch(() => {})
     res.json(await db.select().from(teamMembers))
   } catch (err) {
     console.warn('Admin team fetch fallback:', (err as Error)?.message)
@@ -935,22 +938,26 @@ router.get('/team', async (_req, res) => {
       tier: teamMembers.tier,
       image: teamMembers.image,
     }).from(teamMembers)
-    res.json(fallback.map((m) => ({ ...m, year: '2025-26' })))
+    res.json(fallback.map((m) => ({ ...m, githubUrl: null, year: '2025-26' })))
   }
 })
 
 router.post('/team', async (req, res): Promise<void> => {
   try {
-    await db.execute(sql`ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "year" text NOT NULL DEFAULT '2025-26';`).catch(() => {})
-    const { name, role, dept, instagramUrl, linkedinUrl, tier, year, image } = req.body
+    await db.execute(sql`
+      ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "year" text NOT NULL DEFAULT '2025-26';
+      ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "github_url" text;
+    `).catch(() => {})
+    const { name, role, dept, githubUrl, instagramUrl, linkedinUrl, tier, year, image } = req.body
     if (!name || !role || !dept) { res.status(400).json({ error: 'name, role, dept are required' }); return }
     const [member] = await db.insert(teamMembers).values({
       id: `tm${Date.now()}`,
       name,
       role,
       dept,
-      instagramUrl: instagramUrl ?? null,
-      linkedinUrl: linkedinUrl ?? null,
+      githubUrl: typeof githubUrl === 'string' && githubUrl.trim() ? githubUrl.trim() : null,
+      instagramUrl: typeof instagramUrl === 'string' && instagramUrl.trim() ? instagramUrl.trim() : null,
+      linkedinUrl: typeof linkedinUrl === 'string' && linkedinUrl.trim() ? linkedinUrl.trim() : null,
       tier: tier ?? 'Core',
       year: typeof year === 'string' && year.trim() ? year.trim() : '2025-26',
       image: image ?? null,
@@ -965,7 +972,10 @@ router.post('/team', async (req, res): Promise<void> => {
 
 router.patch('/team/:id', async (req, res): Promise<void> => {
   try {
-    await db.execute(sql`ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "year" text NOT NULL DEFAULT '2025-26';`).catch(() => {})
+    await db.execute(sql`
+      ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "year" text NOT NULL DEFAULT '2025-26';
+      ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "github_url" text;
+    `).catch(() => {})
     const input = req.body as Record<string, unknown>
     const fields: Partial<typeof teamMembers.$inferInsert> = {}
     if (typeof input.name === 'string') fields.name = input.name.trim()
@@ -973,6 +983,7 @@ router.patch('/team/:id', async (req, res): Promise<void> => {
     if (typeof input.dept === 'string') fields.dept = input.dept.trim()
     if (typeof input.tier === 'string') fields.tier = input.tier.trim() || 'Core'
     if (typeof input.year === 'string') fields.year = input.year.trim() || '2025-26'
+    if (input.githubUrl !== undefined) fields.githubUrl = typeof input.githubUrl === 'string' && input.githubUrl.trim() ? input.githubUrl.trim() : null
     if (input.instagramUrl !== undefined) fields.instagramUrl = typeof input.instagramUrl === 'string' && input.instagramUrl.trim() ? input.instagramUrl.trim() : null
     if (input.linkedinUrl !== undefined) fields.linkedinUrl = typeof input.linkedinUrl === 'string' && input.linkedinUrl.trim() ? input.linkedinUrl.trim() : null
     if (input.image !== undefined) fields.image = typeof input.image === 'string' && input.image.trim() ? input.image.trim() : null

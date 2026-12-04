@@ -15,6 +15,7 @@ interface TeamMember {
   tier: string
   year?: string
   image?: string
+  githubUrl?: string
   instagramUrl?: string
   linkedinUrl?: string
 }
@@ -49,7 +50,8 @@ const FALLBACK_TEAM: TeamMember[] = [
     tier: 'Core',
     year: '2025-26',
     image: '/demo/member_2.webp',
-    linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
+    githubUrl: 'https://github.com/sujaljondhale',
+    linkedinUrl: 'https://www.linkedin.com/in/sujal-jondhale-b355a3334/',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
   },
   {
@@ -60,7 +62,8 @@ const FALLBACK_TEAM: TeamMember[] = [
     tier: 'Core',
     year: '2025-26',
     image: '/demo/member_3.webp',
-    linkedinUrl: 'https://www.linkedin.com/company/code-dynamos-cmru',
+    githubUrl: 'https://github.com/Jayaduran',
+    linkedinUrl: 'https://www.linkedin.com/in/jayaduran-t/',
     instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
   },
   {
@@ -659,12 +662,23 @@ const TeamPage = () => {
                   </div>
                 </div>
 
-                {(selectedMember.linkedinUrl || selectedMember.instagramUrl) && (
+                {(selectedMember.githubUrl || selectedMember.linkedinUrl || selectedMember.instagramUrl) && (
                   <div>
                     <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/45 mb-2.5">
                       Connect &amp; Socials
                     </div>
                     <div className="flex flex-wrap gap-3">
+                      {selectedMember.githubUrl && (
+                        <a
+                          href={ensureAbsoluteUrl(selectedMember.githubUrl)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/25 bg-white/5 text-xs font-mono uppercase text-white hover:bg-white hover:text-black transition-colors"
+                        >
+                          <span>GitHub</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      )}
                       {selectedMember.linkedinUrl && (
                         <a
                           href={ensureAbsoluteUrl(selectedMember.linkedinUrl)}

@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { asc } from 'drizzle-orm'
+import { asc, sql } from 'drizzle-orm'
 import { db, teamMembers } from '../db'
 import { getOrSetCache } from '../lib/cache'
 
@@ -15,6 +15,7 @@ router.get('/', async (_req, res) => {
   try {
     const { data, hit } = await getOrSetCache('team:all', 60, async () => {
       try {
+        await db.execute(sql`ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "github_url" text;`).catch(() => {})
         const all = await db.select().from(teamMembers).orderBy(asc(teamMembers.id))
         return [...all].sort((a, b) => {
           const yDiff = parseYearStart(b.year) - parseYearStart(a.year)
@@ -32,7 +33,7 @@ router.get('/', async (_req, res) => {
           tier: teamMembers.tier,
           image: teamMembers.image,
         }).from(teamMembers).orderBy(asc(teamMembers.id))
-        return fallback.map((m) => ({ ...m, year: '2025-26' }))
+        return fallback.map((m) => ({ ...m, githubUrl: null, year: '2025-26' }))
       }
     })
     res.setHeader('X-Cache', hit ? 'HIT' : 'MISS')

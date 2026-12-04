@@ -80,8 +80,16 @@ const PublicLayout = ({
     navigate('/')
   }
 
-  const initials = user
-    ? user.name
+  const displayName = user
+    ? ((user.email?.split('@')[0] || user.name || 'Member')
+        .split(/[._-]+/)
+        .filter(Boolean)
+        .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+        .join(' '))
+    : ''
+
+  const initials = displayName
+    ? displayName
         .split(' ')
         .map((n) => n[0])
         .join('')
@@ -195,7 +203,7 @@ const PublicLayout = ({
                   Logout
                 </button>
                 <AnimatedProfileBadge
-                  name={user.name}
+                  name={displayName}
                   initials={initials}
                   avatar={user.avatar}
                   to="/dashboard"

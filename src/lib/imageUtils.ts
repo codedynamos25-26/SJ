@@ -52,25 +52,36 @@ export const compressImage = (file: File, maxWidth = 1200, maxHeight = 1200, qua
           }
         }
 
-        const canvas = document.createElement('canvas')
-        canvas.width = width
-        canvas.height = height
-        const ctx = canvas.getContext('2d')
-        if (!ctx) {
-          resolve(event.target?.result as string)
-          return
+        const encodeWithSize = (w: number, h: number, q: number): string => {
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.max(1, w)
+          canvas.height = Math.max(1, h)
+          const ctx = canvas.getContext('2d')
+          if (!ctx) return event.target?.result as string
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+          const webp = canvas.toDataURL('image/webp', q)
+          if (webp && webp.length > 50 && webp.startsWith('data:image/webp')) {
+            return webp
+          }
+          return canvas.toDataURL('image/jpeg', q)
         }
 
-        ctx.drawImage(img, 0, 0, width, height)
+        // Iteratively guarantee encoded data URI stays comfortably below server upload limit
+        let currentW = width
+        let currentH = height
+        let currentQ = quality
+        let out = encodeWithSize(currentW, currentH, currentQ)
 
-        const compressed = canvas.toDataURL('image/webp', quality)
-        if (compressed && compressed.length > 50 && compressed.startsWith('data:image/webp')) {
-          resolve(compressed)
-        } else {
-          resolve(canvas.toDataURL('image/jpeg', quality))
+        for (let attempt = 0; attempt < 4 && out.length > 450_000; attempt++) {
+          currentQ = Math.max(0.45, currentQ - 0.14)
+          currentW = Math.round(currentW * 0.8)
+          currentH = Math.round(currentH * 0.8)
+          out = encodeWithSize(currentW, currentH, currentQ)
         }
+
+        resolve(out)
       }
-      img.onerror = () => resolve(event.target?.result as string)
+      img.onerror = () => reject(new Error('Could not decode this image file. Please choose a valid PNG, JPG, or WebP.'))
       img.src = event.target?.result as string
     }
     reader.onerror = (err) => reject(err)

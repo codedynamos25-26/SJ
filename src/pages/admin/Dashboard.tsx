@@ -13,7 +13,7 @@ interface Event { id: string; type: string; date: string; title: string; descrip
 interface Challenge { id: string; title: string; difficulty: string; xp: number; pool: number; completions: number; participants: number; tags: string[]; description: string; status: string; enrollmentXp?: number; externalUrl?: string; endsAt?: string | null; closedByTime?: boolean; requirements?: string[]; timeline?: string[]; prizes?: string[]; image?: string }
 interface GalleryPhoto { id: string; tag: string; year: string; label: string; span: string; img: string; driveUrl?: string | null; eventTitle?: string | null; date?: string | null }
 interface Project { id: string; title: string; description: string; status: string; tech: string[]; stars: number; forks: number; img: string; githubUrl?: string }
-interface TeamMember { id: string; name: string; role: string; dept: string; tier: string; year?: string; image?: string; instagramUrl?: string; linkedinUrl?: string }
+interface TeamMember { id: string; name: string; role: string; dept: string; tier: string; year?: string; image?: string; githubUrl?: string; instagramUrl?: string; linkedinUrl?: string }
 interface Developer { id: number; name: string; role: string; dept?: string; year: string; bio: string; highlights: string[]; githubUrl?: string | null; linkedinUrl?: string | null; instagramUrl?: string | null; image?: string | null; isFounder: boolean }
 
 const DIFF_COLORS: Record<string, string> = { Legendary: 'text-primary', Hard: 'text-error', Medium: 'text-secondary', Easy: 'text-tertiary-fixed' }
@@ -105,7 +105,7 @@ const blankChallenge = (): Partial<Challenge> => ({
 })
 const blankPhoto = (): Partial<GalleryPhoto> => ({ tag: 'Workshops', year: String(new Date().getFullYear()), date: new Date().toISOString().slice(0, 10), eventTitle: '', label: '', span: '', img: '', driveUrl: '' })
 const blankProject = (): Partial<Project> => ({ title: '', description: '', status: 'Beta', tech: [], stars: 0, forks: 0, img: '', githubUrl: '' })
-const blankTeamMember = (): Partial<TeamMember> => ({ name: '', role: '', dept: '', tier: 'Operator', year: '2025-26', image: '', instagramUrl: '', linkedinUrl: '' })
+const blankTeamMember = (): Partial<TeamMember> => ({ name: '', role: '', dept: '', tier: 'Operator', year: '2025-26', image: '', githubUrl: '', instagramUrl: '', linkedinUrl: '' })
 const blankDeveloper = (): Partial<Developer> => ({ name: '', role: '', dept: 'CSE', year: '2026-27', bio: '', highlights: [], githubUrl: '', linkedinUrl: '', instagramUrl: '', image: '', isFounder: false })
 
 const AdminDashboard = () => {
@@ -1653,6 +1653,7 @@ const AdminDashboard = () => {
                 { field: 'dept', label: 'Department (e.g. CSE, AIML)', type: 'text' },
                 { field: 'tier', label: 'Unit / Category', type: 'select', options: ['Faculty', 'Student Coordinators', 'Core', 'Technical', 'Marketing', 'Creative', 'Operator'] },
                 { field: 'year', label: 'Academic Year (e.g. 2025-26, 2026-27)', type: 'text' },
+                { field: 'githubUrl', label: 'GitHub URL', type: 'text' },
                 { field: 'instagramUrl', label: 'Instagram URL', type: 'text' },
                 { field: 'linkedinUrl', label: 'LinkedIn URL', type: 'text' },
               ] as Array<{ field: keyof TeamMember; label: string; type: string; options?: string[] }>).map(({ field, label, type, options }) => (
@@ -1810,6 +1811,7 @@ const AdminDashboard = () => {
                                 role: member.role,
                                 dept: member.dept || 'CSE',
                                 year: member.year || '2025-26',
+                                githubUrl: member.githubUrl ?? '',
                                 linkedinUrl: member.linkedinUrl ?? '',
                                 instagramUrl: member.instagramUrl ?? '',
                                 image: member.image ?? '',
@@ -2000,6 +2002,11 @@ function TeamTab({ team, onEdit, onDelete, onNew }: { team: TeamMember[], onEdit
                   </td>
                   <td className="px-4 py-4 max-w-xs">
                     <div className="flex flex-wrap gap-2">
+                      {m.githubUrl && (
+                        <a href={m.githubUrl} target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-white transition-colors" title="GitHub">
+                          <span className="material-symbols-outlined text-sm">code</span>
+                        </a>
+                      )}
                       {m.instagramUrl && (
                         <a href={m.instagramUrl} target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors" title="Instagram">
                           <span className="material-symbols-outlined text-sm">photo_camera</span>
@@ -2010,7 +2017,7 @@ function TeamTab({ team, onEdit, onDelete, onNew }: { team: TeamMember[], onEdit
                           <span className="material-symbols-outlined text-sm">work</span>
                         </a>
                       )}
-                      {!m.instagramUrl && !m.linkedinUrl && <span className="text-[10px] text-on-surface-variant font-mono">None</span>}
+                      {!m.githubUrl && !m.instagramUrl && !m.linkedinUrl && <span className="text-[10px] text-on-surface-variant font-mono">None</span>}
                     </div>
                   </td>
                   <td className="px-4 py-4">

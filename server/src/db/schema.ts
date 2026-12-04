@@ -38,6 +38,7 @@ export const teamMembers = pgTable('team_members', {
   name: text('name').notNull(),
   role: text('role').notNull(),
   dept: text('department').notNull(),
+  githubUrl: text('github_url'),
   instagramUrl: text('instagram_url'),
   linkedinUrl: text('linkedin_url'),
   tier: text('category').notNull().default('Core'),

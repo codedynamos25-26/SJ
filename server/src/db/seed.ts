@@ -51,8 +51,9 @@ async function seed() {
       role: 'President',
       dept: 'Core',
       tier: 'Core',
-      instagramUrl: null,
-      linkedinUrl: null,
+      githubUrl: 'https://github.com/sujaljondhale',
+      instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
+      linkedinUrl: 'https://www.linkedin.com/in/sujal-jondhale-b355a3334/',
       image: null
     },
     {
@@ -61,8 +62,9 @@ async function seed() {
       role: 'Vice President',
       dept: 'Core',
       tier: 'Core',
-      instagramUrl: null,
-      linkedinUrl: null,
+      githubUrl: 'https://github.com/Jayaduran',
+      instagramUrl: 'https://www.instagram.com/codingclub_cmru/',
+      linkedinUrl: 'https://www.linkedin.com/in/jayaduran-t/',
       image: null
     },
     {
