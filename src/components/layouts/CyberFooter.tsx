@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, useInView } from 'framer-motion'
+import { motion, useInView, useMotionValue, useSpring } from 'framer-motion'
 import { Mail, MapPin, RotateCcw } from 'lucide-react'
 import footerCyberImg from '../../assets/footer-cyber.png'
 import cmruLogo from '../../assets/cmru-official.png'
@@ -74,8 +74,34 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
   const keysInView = useInView(keysRef, { once: true, amount: 0.15 })
   const [layoutVersion, setLayoutVersion] = useState(0)
 
+  // Subtle GPU-composited cursor parallax for Cyber Samurai Sentinel centerpiece
+  const rawSentinelX = useMotionValue(0)
+  const rawSentinelY = useMotionValue(0)
+  const rawSentinelTilt = useMotionValue(0)
+  const sentinelX = useSpring(rawSentinelX, { stiffness: 140, damping: 20, mass: 0.4 })
+  const sentinelY = useSpring(rawSentinelY, { stiffness: 140, damping: 20, mass: 0.4 })
+  const sentinelTilt = useSpring(rawSentinelTilt, { stiffness: 140, damping: 20, mass: 0.4 })
+
+  const handleSentinelMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2
+    rawSentinelX.set(nx * 14)
+    rawSentinelY.set(ny * 10)
+    rawSentinelTilt.set(nx * 2.5)
+  }
+
+  const handleSentinelLeave = () => {
+    rawSentinelX.set(0)
+    rawSentinelY.set(0)
+    rawSentinelTilt.set(0)
+  }
+
   return (
     <footer
+      onMouseMove={handleSentinelMove}
+      onMouseLeave={handleSentinelLeave}
       className="relative text-white p-2.5 sm:p-4 md:p-5 overflow-hidden select-none"
       style={{
         background:
@@ -187,14 +213,19 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
               </div>
             </div>
 
-            {/* Centerpiece: Custom Cyber Samurai Sentinel */}
+            {/* Centerpiece: Custom Cyber Samurai Sentinel with slight cursor parallax */}
             <div className="lg:col-span-4 flex flex-col items-center justify-end relative">
               <div className="relative flex justify-center items-end">
                 <div className="absolute bottom-6 w-60 h-60 rounded-full bg-[#dc2626]/20 blur-3xl pointer-events-none" />
-                <img
+                <motion.img
                   src={footerCyberImg}
                   alt="Code Dynamos Cyber Samurai Sentinel"
-                  className="logo-color relative z-10 h-64 sm:h-72 md:h-[320px] w-auto object-contain drop-shadow-[0_20px_42px_rgba(0,0,0,0.9)]"
+                  style={{
+                    x: sentinelX,
+                    y: sentinelY,
+                    rotate: sentinelTilt,
+                  }}
+                  className="logo-color relative z-10 h-64 sm:h-72 md:h-[320px] w-auto object-contain drop-shadow-[0_20px_42px_rgba(0,0,0,0.9)] will-change-transform"
                 />
               </div>
             </div>

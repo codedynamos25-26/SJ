@@ -60,8 +60,9 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t
  * - >= 0.84   : Automatic 3.0s fight sequence (frames 65..158) -> holds on final Clash frame (158) with zero extra scroll needed
  */
 const AUTO_FIGHT_TRIGGER_P = 0.84
-const AUTO_FIGHT_REWIND_P = 0.78
+const AUTO_FIGHT_REWIND_P = 0.79
 const AUTO_FIGHT_DURATION_SEC = 3.0
+const AUTO_FIGHT_REVERSE_SEC = 1.6
 
 function mapScrollToPreFightFrame(p: number): number {
   if (p <= 0.14) {
@@ -159,7 +160,9 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
 
   const displayedFrameRef = useRef<number>(0)
   const autoFightRef = useRef<number>(0)
+  const bypassLockRef = useRef<boolean>(false)
   const autoFightMV = useMotionValue<number>(0)
+  const totalBarMV = useMotionValue<number>(0)
 
   const [heroLoaded, setHeroLoaded] = useState(false)
   const [activeBeat, setActiveBeat] = useState<number>(0)
@@ -193,8 +196,6 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
   const clashOpacity = useTransform(autoFightMV, [0.85, 0.97, 1], [0, 1, 1])
   const clashTextScale = useTransform(autoFightMV, [0.85, 0.97, 1], [1.05, 1, 0.99])
   const clashCtaY = useTransform(autoFightMV, [0.86, 0.98], [20, 0])
-
-  const progressBarWidth = useTransform(smoothProgress, [0, 1], ['0%', '100%'])
 
   useMotionValueEvent(smoothProgress, 'change', (v) => {
     const p = clamp01(v)
@@ -308,6 +309,56 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
     ro?.observe(canvas)
 
+    // Gate scroll strictly until active forward/reverse fight transition completes, regardless of scroll speed
+    const getArenaMetrics = () => {
+      const el = containerRef.current
+      if (!el) return null
+      const rect = el.getBoundingClientRect()
+      const maxScroll = Math.max(1, el.offsetHeight - window.innerHeight)
+      const topDoc = window.scrollY + rect.top
+      const rawP = clamp01((window.scrollY - topDoc) / maxScroll)
+      return { maxScroll, topDoc, rawP }
+    }
+
+    const onWheel = (e: WheelEvent) => {
+      if (bypassLockRef.current) return
+      const m = getArenaMetrics()
+      if (!m) return
+      const af = autoFightRef.current
+
+      // Scrolling down past Forged By Builders: hold until 3s clash finishes at frame 158
+      if (e.deltaY > 0 && m.rawP >= AUTO_FIGHT_TRIGGER_P && af < 1) {
+        e.preventDefault()
+        return
+      }
+      // Scrolling up from Clash Finale: hold at duel boundary until reverse transition finishes at frame 65
+      if (e.deltaY < 0 && m.rawP <= AUTO_FIGHT_REWIND_P && af > 0) {
+        e.preventDefault()
+      }
+    }
+
+    const onScroll = () => {
+      if (bypassLockRef.current) return
+      const m = getArenaMetrics()
+      if (!m) return
+      const af = autoFightRef.current
+
+      if (m.rawP >= AUTO_FIGHT_TRIGGER_P && af < 1) {
+        const lockY = m.topDoc + m.maxScroll * 0.89
+        if (Math.abs(window.scrollY - lockY) > 6) {
+          window.scrollTo({ top: lockY, behavior: 'auto' })
+        }
+      } else if (m.rawP < AUTO_FIGHT_REWIND_P && af > 0) {
+        const rewindLockY = m.topDoc + m.maxScroll * AUTO_FIGHT_REWIND_P
+        if (window.scrollY < rewindLockY - 6) {
+          window.scrollTo({ top: rewindLockY, behavior: 'auto' })
+        }
+      }
+    }
+
+    window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('scroll', onScroll, { passive: true })
+
     sparksRef.current = Array.from({ length: 40 }, () => createSpark(w, h, 'ambient'))
 
     const render = (now: number) => {
@@ -315,6 +366,8 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
       prevNow = now
 
       const p = clamp01(smoothProgress.get())
+      const rawMetrics = getArenaMetrics()
+      const rawP = rawMetrics ? rawMetrics.rawP : p
       const imgs = imagesRef.current
 
       ctx.fillStyle = '#07090d'
@@ -325,15 +378,27 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
         const idleWave = 0.5 - 0.5 * Math.cos(tSec * 2.1)
         const idleFrame = idleWave * IDLE_MAX_FRAME
 
-        // Auto-play 3.0s fight sequence right after Forged By Builders scroll (p >= 0.84)
-        if (p >= AUTO_FIGHT_TRIGGER_P) {
+        // Auto-play 3.0s fight forward after Forged By Builders, or smoothly reverse to frame 65 when scrolling up
+        if (rawP >= AUTO_FIGHT_TRIGGER_P || p >= AUTO_FIGHT_TRIGGER_P) {
           if (autoFightRef.current < 1) {
             autoFightRef.current = Math.min(1, autoFightRef.current + dt / AUTO_FIGHT_DURATION_SEC)
             autoFightMV.set(autoFightRef.current)
           }
-        } else if (p < AUTO_FIGHT_REWIND_P && autoFightRef.current > 0) {
-          autoFightRef.current = Math.max(0, autoFightRef.current - dt * 1.4)
+          if (rawMetrics && autoFightRef.current < 1 && !bypassLockRef.current) {
+            const lockY = rawMetrics.topDoc + rawMetrics.maxScroll * 0.89
+            if (Math.abs(window.scrollY - lockY) > 6) {
+              window.scrollTo({ top: lockY, behavior: 'auto' })
+            }
+          }
+        } else if (rawP < AUTO_FIGHT_REWIND_P && autoFightRef.current > 0) {
+          autoFightRef.current = Math.max(0, autoFightRef.current - dt / AUTO_FIGHT_REVERSE_SEC)
           autoFightMV.set(autoFightRef.current)
+          if (rawMetrics && autoFightRef.current > 0 && !bypassLockRef.current) {
+            const rewindLockY = rawMetrics.topDoc + rawMetrics.maxScroll * AUTO_FIGHT_REWIND_P
+            if (window.scrollY < rewindLockY - 6) {
+              window.scrollTo({ top: rewindLockY, behavior: 'auto' })
+            }
+          }
         }
 
         const scrollFrame = mapScrollToPreFightFrame(p)
@@ -342,7 +407,11 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
         const af = autoFightRef.current
         const desiredFrame = af > 0 ? lerp(65, 158, af) : preFightTarget
 
-        // Direct crisp 60fps tracking during 3.0s auto-play & smooth slewing on manual scroll
+        // Unified bottom progress bar synced continuously across scroll beats (0..65%) + 3s clash (65%..100%)
+        const barRatio = af > 0 ? lerp(0.65, 1.0, af) : clamp01(p / AUTO_FIGHT_TRIGGER_P) * 0.65
+        totalBarMV.set(barRatio)
+
+        // Direct crisp 60fps tracking during forward/reverse fight & smooth slewing on manual scroll
         if (af > 0 && af < 1) {
           displayedFrameRef.current = desiredFrame
         } else {
@@ -430,9 +499,11 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
     return () => {
       cancelAnimationFrame(rafId)
       window.removeEventListener('resize', resize)
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('scroll', onScroll)
       ro?.disconnect()
     }
-  }, [smoothProgress, autoFightMV])
+  }, [smoothProgress, autoFightMV, totalBarMV])
 
   return (
     <section
@@ -770,7 +841,16 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
               </Link>
               <button
                 type="button"
-                onClick={onExploreSprints}
+                onClick={() => {
+                  bypassLockRef.current = true
+                  autoFightRef.current = 1
+                  autoFightMV.set(1)
+                  totalBarMV.set(1)
+                  onExploreSprints()
+                  setTimeout(() => {
+                    bypassLockRef.current = false
+                  }, 1200)
+                }}
                 className="bg-black/65 backdrop-blur-md border border-white/25 text-white px-6 py-3.5 rounded-lg font-black text-xs uppercase tracking-[0.2em] hover:border-amber-300/70 hover:text-amber-300 transition-all"
               >
                 Active Sprints ↓
@@ -779,11 +859,11 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
           </motion.div>
         </motion.div>
 
-        {/* Bottom Scroll Progress Hairline */}
-        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/10 z-30">
+        {/* Bottom Scroll Progress Hairline (GPU scaleX synced across Beats + 3s Duel) */}
+        <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-white/10 z-30 overflow-hidden">
           <motion.div
-            style={{ width: progressBarWidth }}
-            className="h-full bg-gradient-to-r from-[#ef4444] via-amber-400 to-[#F4F1EA]"
+            style={{ scaleX: totalBarMV }}
+            className="h-full w-full origin-left bg-gradient-to-r from-[#ef4444] via-amber-400 to-[#F4F1EA]"
           />
         </div>
       </div>
