@@ -11,19 +11,19 @@ interface PosterFrameProps {
   badgeRight?: ReactNode
   onInspect?: () => void
   onNavigate?: () => void
-  accentColor?: 'crimson' | 'gold'
+  accentColor?: 'volt' | 'crimson' | 'gold'
 }
 
 const variantClasses: Record<NonNullable<PosterFrameProps['variant']>, string> = {
-  timeline: 'h-36 rounded-xl',
-  card: 'h-48 rounded-xl',
-  detail: 'min-h-[260px] max-h-[520px] rounded-2xl',
+  timeline: 'h-36 rounded-lg',
+  card: 'h-48 rounded-lg',
+  detail: 'min-h-[260px] max-h-[520px] rounded-xl',
 }
 
 /**
- * Framed poster / brochure viewport.
- * Renders full uncropped brochures/posters via ambient backdrop + object-contain,
- * and preserves a clean reserved architectural slot when no brochure is uploaded yet.
+ * Robo-HUD Optical Media Bay for event/challenge brochures and posters.
+ * Renders full uncropped artwork via ambient backdrop + object-contain,
+ * and keeps an architectural blueprint slot when no image is uploaded yet.
  */
 const PosterFrame = ({
   src,
@@ -36,71 +36,80 @@ const PosterFrame = ({
   badgeRight,
   onInspect,
   onNavigate,
-  accentColor = 'gold',
+  accentColor = 'volt',
 }: PosterFrameProps) => {
   const heightCls = variantClasses[variant]
   const isDetail = variant === 'detail'
-  const cornerA = accentColor === 'crimson' ? 'border-[#ef4444]/75' : 'border-[#fbbf24]/75'
-  const cornerB = accentColor === 'crimson' ? 'border-[#fbbf24]/75' : 'border-[#ef4444]/75'
+
+  const cornerA =
+    accentColor === 'crimson'
+      ? 'border-[#ef4444]/80'
+      : accentColor === 'gold'
+      ? 'border-[#fbbf24]/80'
+      : 'border-primary/80'
+  const cornerB =
+    accentColor === 'crimson'
+      ? 'border-primary/70'
+      : accentColor === 'gold'
+      ? 'border-primary/70'
+      : 'border-[#74facb]/70'
 
   const content = src ? (
-    <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-[#06080c]">
-      {/* Soft ambient blurred frame fill so portrait A4 brochures & wide banners both look crisp */}
+    <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-[#06090e]">
       <img
         src={src}
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-30 pointer-events-none select-none"
+        className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-25 pointer-events-none select-none"
       />
       <img
         src={src}
         alt={alt}
         loading="lazy"
-        className={`relative z-10 w-full h-full object-contain transition-transform duration-700 ${
+        className={`relative z-10 w-full h-full object-contain transition-transform duration-500 ${
           isDetail ? 'max-h-[500px] p-2 sm:p-4' : 'p-1.5 group-hover:scale-[1.03]'
         }`}
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#07090d]/80 via-transparent to-black/25 pointer-events-none z-10" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#080f16]/85 via-transparent to-black/25 pointer-events-none z-10" />
     </div>
   ) : (
     <div
       className={`w-full h-full flex flex-col items-center justify-center font-mono relative overflow-hidden ${
-        isDetail ? 'p-8 sm:p-12 min-h-[260px]' : 'p-4'
+        isDetail ? 'p-8 sm:p-12 min-h-[260px]' : 'p-3.5'
       }`}
       style={{
         backgroundImage:
-          'linear-gradient(rgba(251,191,36,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(239,68,68,0.06) 1px, transparent 1px)',
-        backgroundSize: '22px 22px',
+          'linear-gradient(rgba(211,239,87,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(211,239,87,0.06) 1px, transparent 1px)',
+        backgroundSize: '20px 20px',
       }}
     >
-      {/* Dashed inner brochure placement frame */}
       <div
-        className={`w-full h-full rounded-lg border border-dashed border-white/15 group-hover:border-[#fbbf24]/45 transition-colors flex flex-col items-center justify-center text-center ${
+        className={`w-full h-full rounded border border-dashed border-white/15 group-hover:border-primary/50 transition-colors flex flex-col items-center justify-center text-center ${
           isDetail ? 'p-6 sm:p-10' : 'p-3'
         }`}
       >
         <div
           className={`${
             isDetail ? 'w-14 h-14' : 'w-10 h-10'
-          } rounded-xl border border-white/15 bg-white/[0.03] flex items-center justify-center mb-2.5 group-hover:scale-110 group-hover:border-[#fbbf24]/70 transition-all`}
+          } rounded-lg border border-primary/30 bg-primary/5 flex items-center justify-center mb-2.5 group-hover:border-primary/80 transition-colors`}
         >
           <span
             className={`material-symbols-outlined ${
               isDetail ? 'text-2xl' : 'text-xl'
-            } text-[#fbbf24]/80 group-hover:text-[#fbbf24]`}
+            } text-primary/85 group-hover:text-primary`}
           >
             {icon}
           </span>
         </div>
-        <div className="text-[9.5px] font-bold uppercase tracking-[0.26em] text-white/65">
-          {isDetail ? 'OFFICIAL BROCHURE / POSTER SLOT' : 'POSTER / BROCHURE SLOT'}
+        <div className="text-[9.5px] font-bold uppercase tracking-[0.26em] text-[#dce3ee]/80">
+          {isDetail ? 'OFFICIAL BROCHURE / POSTER BAY' : 'BROCHURE / POSTER SLOT'}
         </div>
         <div className="text-[9px] text-white/40 uppercase tracking-[0.2em] mt-1 max-w-xs line-clamp-1">
           {subtitle ? `${nodeTag} · ${subtitle}` : nodeTag}
         </div>
         {isDetail && (
-          <div className="mt-3 text-[10px] text-white/45 max-w-md leading-relaxed">
-            Space reserved for event brochure or poster artwork (upload via Admin Dashboard or place image in <code className="text-[#fbbf24]/80">public/posters/</code>).
+          <div className="mt-3 text-[10px] text-[#c6c8b0]/65 max-w-md leading-relaxed">
+            Optical bay reserved for event poster or brochure artwork (upload in Admin or place file in <code className="text-primary">public/posters/</code>).
           </div>
         )}
       </div>
@@ -109,11 +118,11 @@ const PosterFrame = ({
 
   return (
     <div
-      className={`relative w-full overflow-hidden bg-[#07090d] border border-white/10 group-hover:border-[#fbbf24]/45 transition-colors ${heightCls}`}
+      className={`relative w-full overflow-hidden bg-[#080f16] border border-white/10 group-hover:border-primary/45 transition-colors ${heightCls}`}
     >
-      {/* HUD Corner Reticle Brackets */}
-      <span className={`pointer-events-none absolute top-2 left-2 w-2.5 h-2.5 border-t-2 border-l-2 ${cornerA} z-20`} />
-      <span className={`pointer-events-none absolute bottom-2 right-2 w-2.5 h-2.5 border-b-2 border-r-2 ${cornerB} z-20`} />
+      {/* Square Robo Optical Corner Brackets */}
+      <span className={`pointer-events-none absolute top-1.5 left-1.5 w-2.5 h-2.5 border-t-2 border-l-2 ${cornerA} z-20`} />
+      <span className={`pointer-events-none absolute bottom-1.5 right-1.5 w-2.5 h-2.5 border-b-2 border-r-2 ${cornerB} z-20`} />
 
       {onNavigate ? (
         <div
@@ -134,7 +143,6 @@ const PosterFrame = ({
         content
       )}
 
-      {/* Inspect / Full Brochure Zoom Button */}
       {src && onInspect && (
         <button
           type="button"
@@ -142,8 +150,8 @@ const PosterFrame = ({
             e.stopPropagation()
             onInspect()
           }}
-          className={`absolute top-2.5 right-2.5 z-30 rounded-lg bg-black/80 border border-white/20 text-white/85 hover:border-[#fbbf24] hover:text-[#fbbf24] flex items-center justify-center gap-1.5 transition-all hover:scale-105 cursor-pointer ${
-            isDetail ? 'px-3 py-2 text-[10px] font-mono font-bold uppercase tracking-wider' : 'w-8 h-8'
+          className={`absolute top-2.5 right-2.5 z-30 rounded bg-[#080f16]/90 border border-white/20 text-white/85 hover:border-primary hover:text-primary flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            isDetail ? 'px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider' : 'w-8 h-8'
           }`}
           title="View Full Brochure / Poster"
         >
@@ -153,7 +161,7 @@ const PosterFrame = ({
       )}
 
       {(badgeLeft || badgeRight) && (
-        <div className="absolute bottom-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between gap-2 pointer-events-none">
+        <div className="absolute bottom-2 left-2.5 right-2.5 z-20 flex items-center justify-between gap-2 pointer-events-none">
           <div>{badgeLeft}</div>
           <div>{badgeRight}</div>
         </div>

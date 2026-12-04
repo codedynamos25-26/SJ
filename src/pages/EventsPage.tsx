@@ -8,7 +8,7 @@ import PosterFrame from '../components/ui/PosterFrame'
 import EventEvolutionTimeline from '../components/events/EventEvolutionTimeline'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
-import { getCategoryColor, sortNewestFirst } from '../lib/sortByDate'
+import { sortNewestFirst } from '../lib/sortByDate'
 import {
   DEMO_EVENTS,
   formatCountdown,
@@ -25,11 +25,11 @@ type PhaseFilter = typeof PHASE_FILTERS[number]
 const SORT_OPTIONS = ['Newest', 'Filling Fast', 'Most Seats'] as const
 type SortOption = typeof SORT_OPTIONS[number]
 
-const typeBadgeColor: Record<string, string> = {
-  Workshop: 'bg-[#fbbf24] text-[#07090d]',
+const typeChipStyle: Record<string, string> = {
+  Workshop: 'bg-primary text-[#090b10]',
   Hackathon: 'bg-[#dc2626] text-white',
-  Meetup: 'bg-[#10b981] text-[#07090d]',
-  Competition: 'bg-[#0ea5e9] text-[#07090d]',
+  Meetup: 'bg-[#74facb] text-[#090b10]',
+  Competition: 'bg-[#dbb8ff] text-[#090b10]',
 }
 
 const fetchEvents = () =>
@@ -65,7 +65,7 @@ const EventsPage = () => {
       const xp = res.data?.xpAwarded
       setNotice({
         type: 'ok',
-        text: xp && xp > 0 ? `Registration confirmed! +${xp} XP awarded.` : 'Registration confirmed! Seat locked.',
+        text: xp && xp > 0 ? `Registration confirmed. +${xp} XP synced.` : 'Registration confirmed.',
       })
       queryClient.invalidateQueries({ queryKey: ['events'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
@@ -167,7 +167,7 @@ const EventsPage = () => {
 
   return (
     <PublicLayout>
-      {/* Interactive Horizontal Hardware Event Timeline */}
+      {/* Interactive Horizontal Robo Timeline */}
       <EventEvolutionTimeline
         events={events}
         onSelectFallback={() =>
@@ -175,107 +175,104 @@ const EventsPage = () => {
         }
       />
 
-      {/* Queue Hero + Live Telemetry Summary */}
-      <section ref={queueRef} className="py-10 md:py-14 px-4 sm:px-6 md:px-10 bg-[#07090d] border-b border-white/10 relative overflow-hidden">
-        <div
-          className="absolute inset-0 pointer-events-none opacity-[0.04]"
+      {/* Event Queue Header — Matched to ScrollDuelArena Mech Steel Theme */}
+      <section ref={queueRef} className="py-12 md:py-16 px-4 sm:px-6 md:px-10 bg-[#080a10] border-b border-white/10 relative overflow-hidden">
+        {/* Masked Mech Silhouette Watermark from Homepage Arena */}
+        <img
+          src="/frames/seq_065.webp"
+          alt=""
+          aria-hidden="true"
+          className="absolute right-0 top-0 h-full w-full md:w-2/3 object-cover opacity-[0.14] pointer-events-none select-none"
           style={{
-            backgroundImage:
-              'linear-gradient(rgba(239,68,68,0.45) 1px, transparent 1px), linear-gradient(90deg, rgba(251,191,36,0.3) 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
+            WebkitMaskImage: 'linear-gradient(to right, transparent 5%, black 60%)',
+            maskImage: 'linear-gradient(to right, transparent 5%, black 60%)',
           }}
         />
         <div
-          className="absolute inset-0 pointer-events-none opacity-45"
+          className="absolute inset-0 pointer-events-none opacity-[0.045]"
           style={{
-            background:
-              'radial-gradient(circle at 20% 20%, rgba(220,38,38,0.16) 0%, transparent 55%)',
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.45) 1px, transparent 1px)',
+            backgroundSize: '18px 18px',
           }}
         />
+        <div className="scanline" />
 
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.45, ease: 'easeOut' }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.4, ease: 'easeOut' }}
           className="max-w-[1440px] mx-auto relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8"
         >
           <div>
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-white/[0.04] border border-white/10 font-mono text-[10px] font-bold tracking-[0.28em] text-[#ef4444] uppercase mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444] animate-pulse shadow-[0_0_8px_#ef4444]" />
-              LIVE EVENT QUEUE // CMRU
+            <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-md bg-white/[0.04] border border-white/10 font-mono text-[10px] font-bold tracking-[0.28em] text-primary uppercase mb-4">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444] animate-pulse" />
+              SECTOR // EVENT QUEUE · CMRU
             </div>
-            <h1 className="group relative inline-block text-4xl md:text-6xl font-black uppercase tracking-tight mb-4 font-['Montserrat'] text-[#F4F1EA] overflow-hidden pr-3">
-              <span>
-                Event <span className="text-[#ef4444]">Queue</span>
-              </span>
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 w-16 -skew-x-12 bg-gradient-to-r from-transparent via-white/35 to-[#ef4444]/40 -translate-x-[180%] group-hover:translate-x-[700%] transition-transform duration-700 ease-in-out"
-              />
-            </h1>
+            <h2 className="text-4xl md:text-5xl lg:text-6xl font-black italic uppercase tracking-tight mb-4 font-['Orbitron'] text-[#dce3ee]">
+              EVENT <span className="text-primary">QUEUE</span>
+            </h2>
             <motion.div
               initial={{ scaleX: 0 }}
               whileInView={{ scaleX: 1 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.65, ease: 'easeOut' }}
-              className="h-1 w-28 bg-gradient-to-r from-[#dc2626] via-[#fbbf24] to-transparent mb-4 origin-left"
+              transition={{ duration: 0.55, ease: 'easeOut' }}
+              className="h-[2px] w-28 bg-gradient-to-r from-[#dc2626] via-primary to-transparent mb-4 origin-left"
             />
-            <p className="text-white/65 font-body max-w-xl text-sm md:text-base leading-relaxed">
-              Reserve your terminal seat in workshops, hackathons, and competitive knockouts. Live capacity updates and instant XP awards.
+            <p className="text-[#c6c8b0] font-body max-w-xl text-sm md:text-base leading-relaxed border-l-2 border-primary/60 pl-4">
+              High-signal technical sessions, competitive brackets, and workshops. Reserve terminal slots and inspect event brochures below.
             </p>
           </div>
 
-          {/* Live HUD Telemetry Module */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
-            <div className="rounded-xl bg-[#0b0f17] border border-white/10 px-4 py-3">
+          {/* Machined Steel Telemetry Readout Block matching ScrollDuelArena Stats */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#0c1018]/90 border border-white/10 rounded-xl p-4 shrink-0 technical-border">
+            <div className="px-2">
               <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-white/45">Total Ops</div>
-              <div className="font-['Orbitron'] text-xl font-black text-[#F4F1EA] mt-1">{telemetry.total}</div>
+              <div className="font-['Poppins'] text-xl md:text-2xl font-black text-white tabular-nums mt-0.5">{telemetry.total}</div>
             </div>
-            <div className="rounded-xl bg-[#0b0f17] border border-[#ef4444]/30 px-4 py-3">
-              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#ef4444]">Active / Open</div>
-              <div className="font-['Orbitron'] text-xl font-black text-[#ef4444] mt-1">{telemetry.openCount}</div>
+            <div className="px-2">
+              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-primary">Online</div>
+              <div className="font-['Poppins'] text-xl md:text-2xl font-black text-primary tabular-nums mt-0.5">{telemetry.openCount}</div>
             </div>
-            <div className="rounded-xl bg-[#0b0f17] border border-[#fbbf24]/30 px-4 py-3">
-              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#fbbf24]">Seats Free</div>
-              <div className="font-['Orbitron'] text-xl font-black text-[#fbbf24] mt-1">{telemetry.seatsAvailable}</div>
+            <div className="px-2">
+              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#74facb]">Slots Free</div>
+              <div className="font-['Poppins'] text-xl md:text-2xl font-black text-[#74facb] tabular-nums mt-0.5">{telemetry.seatsAvailable}</div>
             </div>
-            <div className="rounded-xl bg-[#0b0f17] border border-white/10 px-4 py-3">
-              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-white/45">Registered</div>
-              <div className="font-['Orbitron'] text-xl font-black text-emerald-400 mt-1">{telemetry.registeredCount}</div>
+            <div className="px-2">
+              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-white/45">Synced</div>
+              <div className="font-['Poppins'] text-xl md:text-2xl font-black text-white tabular-nums mt-0.5">{telemetry.registeredCount}</div>
             </div>
           </div>
         </motion.div>
       </section>
 
-      {/* Live Action Notice */}
+      {/* Action Notification */}
       <AnimatePresence>
         {notice && (
           <motion.div
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
-            className="fixed bottom-6 right-6 z-[90] max-w-sm rounded-xl border px-4 py-3 shadow-[0_20px_50px_rgba(0,0,0,0.85)] bg-[#0b0f17] flex items-center gap-3"
-            style={{ borderColor: notice.type === 'ok' ? 'rgba(251,191,36,0.6)' : 'rgba(239,68,68,0.7)' }}
+            className="fixed bottom-6 right-6 z-[90] max-w-sm rounded-lg border px-4 py-3 shadow-2xl bg-[#0c1018] flex items-center gap-3"
+            style={{ borderColor: notice.type === 'ok' ? 'rgba(211,239,87,0.65)' : 'rgba(239,68,68,0.75)' }}
           >
-            <span className={`material-symbols-outlined text-lg ${notice.type === 'ok' ? 'text-[#fbbf24]' : 'text-[#ef4444]'}`}>
+            <span className={`material-symbols-outlined text-lg ${notice.type === 'ok' ? 'text-primary' : 'text-[#ef4444]'}`}>
               {notice.type === 'ok' ? 'check_circle' : 'error'}
             </span>
-            <span className="font-mono text-xs text-[#F4F1EA]">{notice.text}</span>
+            <span className="font-mono text-xs text-[#dce3ee]">{notice.text}</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Floating Filter + Search Dock */}
+      {/* Command Dock: Search + Phase + Type */}
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="sticky top-3 z-30 mx-3 sm:mx-4 md:mx-10 mt-4 rounded-2xl bg-[#0b0f17]/95 backdrop-blur-md border border-white/10 px-4 md:px-6 py-3.5 shadow-[0_20px_60px_rgba(0,0,0,0.65)]"
+        className="sticky top-3 z-30 mx-3 sm:mx-4 md:mx-10 mt-4 rounded-xl bg-[#0c1018]/95 backdrop-blur-md border border-white/10 px-4 md:px-6 py-3.5 shadow-[0_18px_50px_rgba(0,0,0,0.7)]"
       >
         <div className="max-w-[1440px] mx-auto flex flex-col gap-3">
           <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-            {/* Search Box */}
             <div className="relative flex-1 lg:max-w-xs">
               <span className="material-symbols-outlined text-base text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
                 search
@@ -284,8 +281,8 @@ const EventsPage = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search events, venue, type..."
-                className="w-full bg-white/[0.04] border border-white/10 focus:border-[#fbbf24]/70 rounded-full pl-10 pr-9 py-2 text-xs font-mono text-[#F4F1EA] placeholder:text-white/35 outline-none transition-colors"
+                placeholder="Search title, venue, category..."
+                className="w-full bg-[#080f16] border border-white/10 focus:border-primary/70 rounded-lg pl-10 pr-9 py-2 text-xs font-mono text-white placeholder:text-white/35 outline-none transition-colors"
               />
               {searchQuery && (
                 <button
@@ -315,14 +312,14 @@ const EventsPage = () => {
             </div>
 
             <div className="lg:ml-auto flex items-center gap-3 shrink-0">
-              <span className="font-mono text-[10px] text-[#fbbf24]/85 uppercase tracking-widest">
-                {filtered.length} shown
+              <span className="font-mono text-[10px] text-primary uppercase tracking-widest">
+                {filtered.length} UNITS
               </span>
               {(filter !== 'All' || phaseFilter !== 'All' || searchQuery) && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="font-mono text-[9.5px] uppercase tracking-widest text-white/55 hover:text-[#ef4444] transition-colors underline"
+                  className="font-mono text-[9.5px] uppercase tracking-widest text-white/55 hover:text-primary transition-colors underline"
                 >
                   Reset
                 </button>
@@ -330,24 +327,24 @@ const EventsPage = () => {
             </div>
           </div>
 
-          <div className="flex gap-2 overflow-x-auto no-scrollbar pt-1 border-t border-white/[0.06]">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar pt-1.5 border-t border-white/[0.06]">
             {FILTERS.map((f) => {
               const active = filter === f
               return (
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
-                  className={`relative px-4 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-[0.18em] whitespace-nowrap transition-colors ${
+                  className={`relative px-4 py-1.5 rounded-lg text-[10px] font-mono font-bold uppercase tracking-[0.18em] whitespace-nowrap transition-colors ${
                     active
-                      ? 'text-white'
-                      : 'border border-white/15 text-white/65 hover:border-[#fbbf24]/60 hover:text-white'
+                      ? 'text-[#090b10]'
+                      : 'border border-white/12 text-white/65 hover:border-primary/60 hover:text-white'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="eventsFilterPill"
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-full bg-[#dc2626] shadow-[0_0_18px_rgba(220,38,38,0.4)] -z-10"
+                      className="absolute inset-0 rounded-lg bg-primary -z-10"
                     />
                   )}
                   <span className="relative z-10">{f}</span>
@@ -358,7 +355,7 @@ const EventsPage = () => {
         </div>
       </motion.section>
 
-      {/* Events HUD Frame Grid */}
+      {/* Events Robo Grid */}
       <section className="py-10 md:py-16 px-4 md:px-8 bg-[#07090d]">
         <div className="max-w-[1440px] mx-auto">
           {isLoading ? (
@@ -366,20 +363,20 @@ const EventsPage = () => {
               {[0, 1, 2].map((idx) => (
                 <div
                   key={idx}
-                  className="h-[490px] rounded-2xl bg-[#0b0f17] border border-white/10 p-6 flex flex-col justify-between animate-pulse"
+                  className="h-[490px] rounded-xl bg-[#0c1018] border border-white/10 p-6 flex flex-col justify-between animate-pulse"
                 >
                   <div className="h-4 w-32 bg-white/10 rounded" />
-                  <div className="h-44 rounded-xl bg-white/5" />
+                  <div className="h-44 rounded-lg bg-white/5" />
                   <div className="space-y-3">
                     <div className="h-5 w-3/4 bg-white/10 rounded" />
                     <div className="h-4 w-full bg-white/5 rounded" />
                   </div>
-                  <div className="h-10 w-full bg-white/10 rounded-xl" />
+                  <div className="h-10 w-full bg-white/10 rounded-lg" />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
               {filtered.map((ev, idx) => (
                 <EventCard
                   key={ev.id}
@@ -402,20 +399,20 @@ const EventsPage = () => {
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.35 }}
-                  className="col-span-full relative rounded-2xl bg-[#0b0f17] border border-white/10 p-12 flex flex-col items-center justify-center gap-3 text-center overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.6)]"
+                  className="col-span-full relative rounded-xl bg-[#0c1018] border border-white/10 p-12 flex flex-col items-center justify-center gap-3 text-center overflow-hidden"
                 >
-                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#dc2626] via-[#fbbf24] to-transparent" />
-                  <span className="material-symbols-outlined text-4xl text-[#ef4444]/75">event_busy</span>
-                  <h3 className="font-['Montserrat'] font-black uppercase text-lg text-[#F4F1EA]">
-                    No Matching Operations
+                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#dc2626] via-primary to-transparent" />
+                  <span className="material-symbols-outlined text-4xl text-primary/75">event_busy</span>
+                  <h3 className="font-['Orbitron'] font-black uppercase text-lg text-white">
+                    No Matching Units
                   </h3>
                   <p className="font-mono text-white/55 text-xs uppercase tracking-wider">
-                    Try adjusting search or filter pills to view other events.
+                    Reset filters or adjust search terms to view all operations.
                   </p>
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="mt-2 px-5 py-2 rounded-full bg-[#dc2626] text-white font-mono text-[10px] font-bold uppercase tracking-widest hover:brightness-110 transition-all"
+                    className="mt-2 px-5 py-2 rounded-lg bg-white text-[#090b10] hover:bg-primary font-mono text-[10px] font-black uppercase tracking-widest transition-colors"
                   >
                     Show All Events
                   </button>
@@ -438,7 +435,7 @@ const EventsPage = () => {
             onClick={() => setLightbox(null)}
           >
             <button
-              className="absolute top-6 right-6 w-10 h-10 rounded-xl border border-white/20 flex items-center justify-center text-white hover:border-[#ef4444] hover:text-[#ef4444] transition-colors"
+              className="absolute top-6 right-6 w-10 h-10 rounded-lg border border-white/20 flex items-center justify-center text-white hover:border-primary hover:text-primary transition-colors"
               onClick={() => setLightbox(null)}
             >
               <span className="material-symbols-outlined">close</span>
@@ -451,10 +448,10 @@ const EventsPage = () => {
               className="max-w-6xl w-full"
               onClick={(e) => e.stopPropagation()}
             >
-              <img src={lightbox.img} alt={lightbox.label} className="w-full max-h-[85vh] object-contain rounded-xl border border-white/10" />
+              <img src={lightbox.img} alt={lightbox.label} className="w-full max-h-[85vh] object-contain rounded-lg border border-white/10" />
               <div className="mt-4 flex items-center gap-4">
-                <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[#fbbf24]">{lightbox.tag} / {lightbox.year}</span>
-                <span className="text-[#F4F1EA] font-['Montserrat'] font-bold uppercase text-sm">{lightbox.label}</span>
+                <span className="text-[10px] font-mono font-black uppercase tracking-widest text-primary">{lightbox.tag} / {lightbox.year}</span>
+                <span className="text-white font-['Orbitron'] font-bold uppercase text-sm">{lightbox.label}</span>
               </div>
             </motion.div>
           </motion.div>
@@ -485,80 +482,78 @@ function EventCard({
   const isFull = ev.slots <= 0 && !isFinished
   const filled = Math.max(0, ev.total - ev.slots)
   const fillPct = ev.total > 0 ? Math.min(100, Math.round((filled / ev.total) * 100)) : 0
-  const catColor = getCategoryColor(ev.type)
   const countdown = formatCountdown(ev.endsAt)
   const isLowSlots = !isFinished && !isFull && ev.slots <= 15
 
-  const frameBorder = isFinished
-    ? 'from-white/15 via-white/10 to-white/5'
-    : 'from-[#ef4444]/75 via-[#fbbf24]/45 to-white/15 group-hover:from-[#fbbf24] group-hover:via-[#ef4444] group-hover:to-white/30'
-
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.1 }}
-      transition={{ duration: 0.38, delay: Math.min(idx * 0.05, 0.2), ease: 'easeOut' }}
+      transition={{ duration: 0.35, delay: Math.min(idx * 0.05, 0.2), ease: 'easeOut' }}
       whileHover={
         isFinished
-          ? { y: -3, transition: { type: 'spring', stiffness: 420, damping: 24, delay: 0 } }
-          : { y: -6, transition: { type: 'spring', stiffness: 440, damping: 24, delay: 0 } }
+          ? { y: -3, transition: { type: 'spring', stiffness: 420, damping: 26, delay: 0 } }
+          : { y: -5, transition: { type: 'spring', stiffness: 440, damping: 26, delay: 0 } }
       }
       style={{
         clipPath:
-          'polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px))',
+          'polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px))',
       }}
-      className={`group relative p-[1.5px] bg-gradient-to-br ${frameBorder} shadow-[0_24px_65px_rgba(0,0,0,0.7)] hover:shadow-[0_28px_72px_rgba(220,38,38,0.28)] transition-all duration-300 will-change-transform ${
-        isFinished ? 'opacity-85 hover:opacity-100' : ''
+      className={`group relative p-[1px] bg-white/15 hover:bg-primary/65 transition-colors duration-200 will-change-transform ${
+        isFinished ? 'opacity-80 hover:opacity-100' : ''
       }`}
     >
-      {/* Inner Chamfered Obsidian Chassis */}
       <div
         style={{
           clipPath:
-            'polygon(0 0, calc(100% - 19px) 0, 100% 19px, 100% 100%, 19px 100%, 0 calc(100% - 19px))',
+            'polygon(0 0, calc(100% - 17px) 0, 100% 17px, 100% 100%, 17px 100%, 0 calc(100% - 17px))',
         }}
-        className="relative h-full bg-[#0b0f17] flex flex-col justify-between overflow-hidden min-h-[495px]"
+        className="relative h-full bg-[#0c1018] flex flex-col justify-between overflow-hidden min-h-[495px]"
       >
-        {/* Subtle Precision Katana Sweep */}
+        {/* Top Accent Line matching ScrollDuelArena */}
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#dc2626] via-primary to-transparent z-20" />
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-28 -skew-x-12 bg-gradient-to-r from-transparent via-[#F4F1EA]/20 to-[#ef4444]/15 -translate-x-[160%] group-hover:translate-x-[480%] transition-transform duration-700 ease-out z-20"
+          className="absolute inset-0 opacity-[0.04] group-hover:opacity-[0.07] transition-opacity pointer-events-none"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.4) 1px, transparent 1px)',
+            backgroundSize: '18px 18px',
+          }}
         />
 
-        <div>
-          {/* 1. Top Tactical Telemetry Rail */}
-          <div className="px-4 py-2.5 bg-[#07090d]/90 border-b border-white/10 flex items-center justify-between gap-2 font-mono text-[9.5px] uppercase tracking-[0.2em]">
+        <div className="relative z-10">
+          {/* 1. Machined Telemetry Strip */}
+          <div className="px-4 py-2.5 bg-[#080f16] border-b border-white/10 flex items-center justify-between gap-2 font-mono text-[9.5px] uppercase tracking-[0.2em]">
             <div className="flex items-center gap-2 min-w-0">
-              <span className={`w-2 h-2 rounded-full shrink-0 ${catColor.dot}`} />
+              <span className="w-1.5 h-1.5 rounded-sm bg-primary shrink-0" />
               <span className="text-white/60 truncate">
-                EV-{String(idx + 1).padStart(2, '0')} // {ev.type}
+                UNIT-{String(idx + 1).padStart(2, '0')} // {ev.type}
               </span>
             </div>
 
             <span
               className={`shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded border font-bold ${
                 isFinished
-                  ? 'border-white/10 text-white/45 bg-white/[0.02]'
+                  ? 'border-white/10 text-white/40 bg-white/[0.02]'
                   : phase === 'Upcoming'
-                  ? 'border-[#fbbf24]/40 text-[#fbbf24] bg-[#fbbf24]/10'
-                  : 'border-emerald-400/40 text-emerald-300 bg-emerald-500/10'
+                  ? 'border-primary/40 text-primary bg-primary/10'
+                  : 'border-[#74facb]/40 text-[#74facb] bg-[#74facb]/10'
               }`}
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
                   isFinished
-                    ? 'bg-white/40'
+                    ? 'bg-white/35'
                     : phase === 'Upcoming'
-                    ? 'bg-[#fbbf24] animate-pulse'
-                    : 'bg-emerald-400 animate-pulse'
+                    ? 'bg-primary animate-pulse'
+                    : 'bg-[#74facb] animate-pulse'
                 }`}
               />
-              {phase === 'Active' ? 'LIVE NOW' : phase.toUpperCase()}
+              {phase === 'Active' ? 'LIVE' : phase.toUpperCase()}
             </span>
           </div>
 
-          {/* 2. Inset Poster / Brochure Viewport Frame */}
+          {/* 2. Reserved Poster / Brochure Optical Bay */}
           <div className="m-3.5 mb-0">
             <PosterFrame
               src={ev.image}
@@ -566,18 +561,18 @@ function EventCard({
               variant="card"
               nodeTag={`NODE #${ev.id.slice(-4).toUpperCase()}`}
               subtitle={ev.location}
-              icon={ev.platform ? 'terminal' : 'event'}
-              accentColor="crimson"
+              icon={ev.platform ? 'terminal' : 'precision_manufacturing'}
+              accentColor="volt"
               onInspect={onFullscreen}
               onNavigate={() => navigate(`/events/${ev.id}`)}
               badgeLeft={
-                <span className={`px-2.5 py-0.5 rounded text-[9.5px] font-mono font-bold uppercase tracking-wider shadow-md ${typeBadgeColor[ev.type] ?? 'bg-[#dc2626] text-white'}`}>
+                <span className={`px-2 py-0.5 rounded text-[9.5px] font-mono font-bold uppercase tracking-wider ${typeChipStyle[ev.type] ?? 'bg-primary text-[#090b10]'}`}>
                   {ev.type}
                 </span>
               }
               badgeRight={
                 (ev.enrollmentXp ?? 0) > 0 ? (
-                  <span className="px-2 py-0.5 rounded bg-black/85 border border-[#fbbf24]/45 font-mono text-[9.5px] font-bold text-[#fbbf24]">
+                  <span className="px-2 py-0.5 rounded bg-[#080f16]/95 border border-primary/45 font-mono text-[9.5px] font-bold text-primary">
                     +{ev.enrollmentXp} XP
                   </span>
                 ) : undefined
@@ -585,19 +580,19 @@ function EventCard({
             />
           </div>
 
-          {/* 3. Main Content */}
+          {/* 3. Unit Telemetry Body */}
           <div className="px-5 pt-4 pb-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-[0.16em] text-white/55 mb-2">
-              <span className="text-[#ef4444] font-bold">{ev.date}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-[0.16em] text-white/50 mb-2">
+              <span className="text-primary font-bold">{ev.date}</span>
               {countdown && !isFinished ? (
-                <span className="text-[#fbbf24] font-semibold">{countdown}</span>
+                <span className="text-[#74facb] font-semibold">{countdown}</span>
               ) : (
                 <span>{ev.platform ? ev.platform.toUpperCase() : 'ON CAMPUS'}</span>
               )}
             </div>
 
-            <Link to={`/events/${ev.id}`} className="block group/title">
-              <h3 className="font-['Montserrat'] text-lg sm:text-xl font-black uppercase text-[#F4F1EA] mb-2 leading-snug group-hover:text-[#fbbf24] transition-colors line-clamp-1">
+            <Link to={`/events/${ev.id}`} className="block">
+              <h3 className="font-['Orbitron'] text-lg font-black uppercase tracking-tight text-white mb-2 leading-snug group-hover:text-primary transition-colors line-clamp-1">
                 {ev.title}
               </h3>
             </Link>
@@ -606,35 +601,33 @@ function EventCard({
               {ev.description}
             </p>
 
-            <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-white/50">
-              <span className="material-symbols-outlined text-sm text-[#fbbf24]/80">location_on</span>
+            <div className="flex items-center gap-1.5 text-[10px] font-mono text-white/50">
+              <span className="material-symbols-outlined text-sm text-primary/80">location_on</span>
               <span className="truncate">{ev.location}</span>
             </div>
           </div>
         </div>
 
-        {/* 4. Inset Capacity Tray & Dual Action Footer */}
-        <div className="px-5 pb-5 pt-2 space-y-3.5">
-          <div className="rounded-xl bg-[#07090d] border border-white/10 p-3">
+        {/* 4. Capacity Telemetry & Action Dock */}
+        <div className="relative z-10 px-5 pb-5 pt-2 space-y-3.5">
+          <div className="rounded-lg bg-[#080f16] border border-white/10 p-3">
             <div className="flex items-center justify-between text-[9.5px] font-mono uppercase tracking-wider mb-1.5">
               <span className="text-white/50">Squad Capacity</span>
-              <span className={isFull ? 'text-[#ef4444] font-bold' : isLowSlots ? 'text-amber-300 font-bold' : 'text-[#fbbf24] font-bold'}>
+              <span className={isFull ? 'text-[#ef4444] font-bold' : isLowSlots ? 'text-[#fbbf24] font-bold' : 'text-primary font-bold'}>
                 {isFinished
-                  ? `${filled} / ${ev.total} attended`
+                  ? `${filled} / ${ev.total} LOGGED`
                   : isFull
-                  ? 'FULL (WAITLIST)'
-                  : `${ev.slots} left · ${filled}/${ev.total}`}
+                  ? 'FULL'
+                  : `${ev.slots} FREE · ${filled}/${ev.total}`}
               </span>
             </div>
-            <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+            <div className="w-full bg-white/10 h-1 overflow-hidden">
               <motion.div
                 initial={{ scaleX: 0 }}
                 whileInView={{ scaleX: fillPct / 100 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.55, ease: 'easeOut' }}
-                className={`h-full w-full origin-left ${
-                  isFull ? 'bg-[#ef4444]' : 'bg-gradient-to-r from-[#dc2626] via-[#ef4444] to-[#fbbf24]'
-                }`}
+                className={`h-full w-full origin-left ${isFull ? 'bg-[#ef4444]' : 'bg-primary'}`}
               />
             </div>
           </div>
@@ -644,27 +637,27 @@ function EventCard({
               type="button"
               onClick={() => handleRsvp(ev)}
               disabled={isFull || isPending || isFinished}
-              className={`flex-1 py-3 px-4 rounded-xl text-[10px] font-mono font-black uppercase tracking-[0.18em] flex items-center justify-center gap-2 transition-all duration-200 ${
+              className={`flex-1 py-3 px-4 rounded-lg text-[10px] font-mono font-black uppercase tracking-[0.18em] flex items-center justify-center gap-2 transition-colors duration-200 ${
                 isFinished
                   ? 'bg-white/[0.04] border border-white/10 text-white/40 cursor-not-allowed'
                   : ev.enrolledByMe
-                  ? 'bg-[#fbbf24]/15 border border-[#fbbf24]/60 text-[#fbbf24] hover:bg-[#ef4444]/15 hover:border-[#ef4444]/60 hover:text-[#ef4444] cursor-pointer'
+                  ? 'bg-primary/15 border border-primary/55 text-primary hover:bg-[#ef4444]/15 hover:border-[#ef4444]/60 hover:text-[#ef4444] cursor-pointer'
                   : isFull
                   ? 'bg-[#dc2626]/10 border border-[#ef4444]/30 text-[#ef4444] cursor-not-allowed'
-                  : 'bg-gradient-to-r from-[#dc2626] to-[#991b1b] text-white border border-red-400/40 hover:brightness-115 shadow-[0_0_22px_rgba(220,38,38,0.3)] active:scale-[0.98] cursor-pointer'
+                  : 'bg-white text-[#090b10] hover:bg-primary active:scale-[0.98] cursor-pointer'
               }`}
             >
               <span>
                 {isPending
                   ? 'SYNCING...'
                   : isFinished
-                  ? 'EVENT ENDED'
+                  ? 'ARCHIVED'
                   : ev.enrolledByMe
                   ? 'REGISTERED ✓'
                   : isFull
                   ? 'QUEUE FULL'
                   : ev.id.startsWith('demo-')
-                  ? 'PREVIEW BRIEF'
+                  ? 'OPEN BRIEF'
                   : user
                   ? 'REGISTER NOW'
                   : 'LOGIN TO JOIN'}
@@ -676,8 +669,8 @@ function EventCard({
 
             <Link
               to={`/events/${ev.id}`}
-              className="shrink-0 py-3 px-3.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 hover:border-[#fbbf24]/60 text-white/80 hover:text-[#fbbf24] font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 transition-all"
-              title="Open Full Event Brief"
+              className="shrink-0 py-3 px-3.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/15 hover:border-primary text-white/80 hover:text-primary font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 transition-colors"
+              title="Open Event Specs & Brochure"
             >
               <span>Brief</span>
               <span className="material-symbols-outlined text-sm">north_east</span>

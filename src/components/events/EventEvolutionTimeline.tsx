@@ -6,34 +6,34 @@ import { formatCountdown, getEventPhase, type ArenaEvent } from '../../data/fall
 
 export type TimelineEventItem = ArenaEvent
 
-const COMPUTE_ERAS = [
-  { era: 'ERA 01 // 1954', tech: 'Vacuum Tube & Punchcard' },
-  { era: 'ERA 02 // 1982', tech: 'Phosphor CRT Microcomputer' },
-  { era: 'ERA 03 // 2004', tech: 'Fiber Rack & Cloud Cluster' },
-  { era: 'ERA 04 // 2027', tech: 'Neural Silicon Arena Core' },
-  { era: 'ERA 05 // NEXT', tech: 'Quantum Edge Mesh' },
-  { era: 'ERA 06 // APEX', tech: 'Autonomous Code Foundry' },
+const MECH_UNITS = [
+  { code: 'MK-01 // 1954', spec: 'VACUUM_LOGIC_RELAY' },
+  { code: 'MK-02 // 1982', spec: 'PHOSPHOR_CRT_TERMINAL' },
+  { code: 'MK-03 // 2004', spec: 'FIBER_CLUSTER_NODE' },
+  { code: 'MK-04 // 2027', spec: 'AUTONOMOUS_MECH_CORE' },
+  { code: 'MK-05 // NEXT', spec: 'TACTICAL_EDGE_ARRAY' },
+  { code: 'MK-06 // APEX', spec: 'NEURAL_FOUNDRY_UNIT' },
 ]
 
-function EraHardwareSvg({ idx, active }: { idx: number; active: boolean }) {
-  const stroke = active ? '#fbbf24' : 'rgba(244,241,234,0.42)'
-  const glow = active ? '#ef4444' : 'rgba(239,68,68,0.22)'
+function RoboUnitSvg({ idx, active }: { idx: number; active: boolean }) {
+  const stroke = active ? '#d3ef57' : 'rgba(220,227,238,0.42)'
+  const accent = active ? '#74facb' : 'rgba(211,239,87,0.22)'
   const variant = idx % 4
   if (variant === 0) {
     return (
-      <svg viewBox="0 0 80 80" className="w-12 h-12 sm:w-14 sm:h-14">
-        <rect x="24" y="12" width="32" height="44" rx="16" fill="none" stroke={stroke} strokeWidth="2.2" />
-        <line x1="34" y1="36" x2="46" y2="36" stroke={glow} strokeWidth="3" />
+      <svg viewBox="0 0 80 80" className="w-11 h-11 sm:w-12 sm:h-12">
+        <rect x="24" y="12" width="32" height="44" rx="4" fill="none" stroke={stroke} strokeWidth="2.2" />
+        <line x1="34" y1="36" x2="46" y2="36" stroke={accent} strokeWidth="3" />
         <path d="M35 56 V66 M40 56 V68 M45 56 V66" stroke={stroke} strokeWidth="2" />
-        <circle cx="40" cy="30" r="6" fill={active ? 'rgba(251,191,36,0.35)' : 'none'} stroke={glow} strokeWidth="1.5" />
+        <circle cx="40" cy="27" r="6" fill={active ? 'rgba(211,239,87,0.18)' : 'none'} stroke={accent} strokeWidth="1.6" />
       </svg>
     )
   }
   if (variant === 1) {
     return (
-      <svg viewBox="0 0 80 80" className="w-12 h-12 sm:w-14 sm:h-14">
-        <rect x="14" y="14" width="52" height="38" rx="5" fill="none" stroke={stroke} strokeWidth="2.2" />
-        <rect x="20" y="20" width="40" height="26" rx="2" fill={active ? 'rgba(245,158,11,0.12)' : 'none'} stroke={glow} strokeWidth="1.6" />
+      <svg viewBox="0 0 80 80" className="w-11 h-11 sm:w-12 sm:h-12">
+        <rect x="14" y="14" width="52" height="38" rx="3" fill="none" stroke={stroke} strokeWidth="2.2" />
+        <rect x="20" y="20" width="40" height="26" rx="1.5" fill={active ? 'rgba(211,239,87,0.08)' : 'none'} stroke={accent} strokeWidth="1.6" />
         <path d="M26 30 H48 M26 36 H40" stroke={stroke} strokeWidth="2" />
         <path d="M20 58 H60 L64 66 H16 Z" fill="none" stroke={stroke} strokeWidth="2" />
       </svg>
@@ -41,22 +41,22 @@ function EraHardwareSvg({ idx, active }: { idx: number; active: boolean }) {
   }
   if (variant === 2) {
     return (
-      <svg viewBox="0 0 80 80" className="w-12 h-12 sm:w-14 sm:h-14">
+      <svg viewBox="0 0 80 80" className="w-11 h-11 sm:w-12 sm:h-12">
         <rect x="16" y="14" width="48" height="14" rx="2" fill="none" stroke={stroke} strokeWidth="2" />
         <rect x="16" y="33" width="48" height="14" rx="2" fill="none" stroke={stroke} strokeWidth="2" />
         <rect x="16" y="52" width="48" height="14" rx="2" fill="none" stroke={stroke} strokeWidth="2" />
-        <circle cx="24" cy="21" r="2.2" fill={glow} />
+        <circle cx="24" cy="21" r="2.2" fill={accent} />
         <circle cx="24" cy="40" r="2.2" fill={stroke} />
-        <circle cx="24" cy="59" r="2.2" fill={glow} />
+        <circle cx="24" cy="59" r="2.2" fill={accent} />
         <line x1="34" y1="21" x2="56" y2="21" stroke={stroke} strokeWidth="1.8" />
-        <line x1="34" y1="40" x2="56" y2="40" stroke={glow} strokeWidth="1.8" />
+        <line x1="34" y1="40" x2="56" y2="40" stroke={accent} strokeWidth="1.8" />
       </svg>
     )
   }
   return (
-    <svg viewBox="0 0 80 80" className="w-12 h-12 sm:w-14 sm:h-14">
-      <rect x="22" y="22" width="36" height="36" rx="4" fill={active ? 'rgba(239,68,68,0.18)' : 'none'} stroke={stroke} strokeWidth="2.4" />
-      <rect x="31" y="31" width="18" height="18" rx="2" fill="none" stroke={glow} strokeWidth="2" />
+    <svg viewBox="0 0 80 80" className="w-11 h-11 sm:w-12 sm:h-12">
+      <rect x="22" y="22" width="36" height="36" rx="3" fill={active ? 'rgba(211,239,87,0.12)' : 'none'} stroke={stroke} strokeWidth="2.4" />
+      <rect x="31" y="31" width="18" height="18" rx="1.5" fill="none" stroke={accent} strokeWidth="2" />
       <path d="M30 12 V22 M40 12 V22 M50 12 V22 M30 58 V68 M40 58 V68 M50 58 V68 M12 30 H22 M12 40 H22 M12 50 H22 M58 30 H68 M58 40 H68 M58 50 H68" stroke={stroke} strokeWidth="2" />
     </svg>
   )
@@ -99,7 +99,6 @@ const EventEvolutionTimeline = ({
     setCanPrev(rail.scrollLeft > 12)
     setCanNext(rail.scrollLeft < maxScroll - 12)
 
-    // Detect card closest to rail leading focus anchor
     const railRect = rail.getBoundingClientRect()
     const focusX = railRect.left + Math.min(220, railRect.width * 0.28)
     let closestIdx = 0
@@ -139,8 +138,7 @@ const EventEvolutionTimeline = ({
   )
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Allow interactive buttons/links inside cards without stealing click
-    if ((e.target as HTMLElement).closest('button, a')) return
+    if ((e.target as HTMLElement).closest('button, a, [role="link"]')) return
     const rail = railRef.current
     if (!rail) return
     dragState.current = {
@@ -170,7 +168,6 @@ const EventEvolutionTimeline = ({
     }, 60)
   }
 
-  // Allow Shift+Wheel or horizontal trackpad swipe to scroll horizontally smoothly
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     const rail = railRef.current
     if (!rail) return
@@ -183,8 +180,8 @@ const EventEvolutionTimeline = ({
 
   return (
     <section
-      className="relative pt-20 md:pt-24 pb-10 md:pb-14 bg-[#07090d] border-b border-white/10 select-none overflow-x-clip"
-      aria-label="Live Horizontal Event Timeline"
+      className="relative pt-24 md:pt-28 pb-10 md:pb-12 bg-[#07090d] border-b border-white/10 select-none overflow-x-clip"
+      aria-label="Robo Event Telemetry Timeline"
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight') {
           e.preventDefault()
@@ -196,49 +193,41 @@ const EventEvolutionTimeline = ({
       }}
       tabIndex={0}
     >
-      {/* Subtle Blueprint Grid + Warm Horizon Glow */}
+      {/* Subtle Circuit Dot-Matrix Matching HomePage */}
       <div
-        className="absolute inset-0 pointer-events-none opacity-25"
+        className="absolute inset-0 pointer-events-none opacity-[0.06]"
         style={{
-          backgroundImage:
-            'linear-gradient(rgba(251,191,36,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(239,68,68,0.08) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-        }}
-      />
-      <div
-        className="absolute inset-0 pointer-events-none opacity-55"
-        style={{
-          background:
-            'radial-gradient(circle at 18% 15%, rgba(220,38,38,0.16) 0%, transparent 50%), radial-gradient(circle at 82% 85%, rgba(251,191,36,0.1) 0%, transparent 45%)',
+          backgroundImage: 'radial-gradient(rgba(211,239,87,0.45) 1px, transparent 1px)',
+          backgroundSize: '20px 20px',
         }}
       />
 
-      {/* Header + Tactile Lateral Navigation Controls */}
+      {/* Top HUD Command Header */}
       <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-6 md:px-10 mb-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div>
-            <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full bg-white/[0.04] border border-amber-400/25 font-mono text-[10px] uppercase tracking-[0.28em] text-[#fbbf24] mb-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444] animate-pulse shadow-[0_0_8px_#ef4444]" />
-              INTERACTIVE HARDWARE TIMELINE // SWIPE OR USE ARROWS →
+            <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-md bg-white/[0.04] border border-white/10 font-mono text-[10px] uppercase tracking-[0.28em] text-primary mb-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              ARENA LOG // EVENT BUS SEQUENCE
             </div>
             <div className="flex flex-wrap items-baseline gap-4">
-              <h2 className="font-['Montserrat'] font-black uppercase text-3xl sm:text-5xl tracking-tight text-[#F4F1EA]">
-                Event <span className="text-[#ef4444]">Timeline</span>
-              </h2>
+              <h1 className="font-['Orbitron'] font-black italic uppercase text-3xl sm:text-5xl tracking-tight text-[#dce3ee]">
+                EVENT <span className="text-primary">OPERATIONS</span>
+              </h1>
               <button
                 type="button"
                 onClick={onSelectFallback}
-                className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/55 hover:text-[#fbbf24] transition-colors inline-flex items-center gap-1"
+                className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#c6c8b0]/75 hover:text-primary transition-colors inline-flex items-center gap-1"
               >
-                <span>Jump to Full Queue</span>
+                <span>FULL QUEUE</span>
                 <span>↓</span>
               </button>
             </div>
           </div>
 
-          {/* Right Controls: Era Step Pills + Prev/Next Buttons */}
+          {/* Mech Channel Stepper + Actuator Arrows */}
           <div className="flex flex-wrap items-center gap-3">
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#0b0f17] border border-white/10">
+            <div className="hidden sm:flex items-center gap-1 p-1 rounded-lg bg-[#0c1018] border border-white/10">
               {items.map((ev, idx) => {
                 const isSelected = idx === activeIdx
                 return (
@@ -247,10 +236,10 @@ const EventEvolutionTimeline = ({
                     type="button"
                     onClick={() => scrollToIndex(idx)}
                     title={ev.title}
-                    className={`px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold tracking-wider transition-all ${
+                    className={`px-2.5 py-1 rounded font-mono text-[10px] font-bold tracking-wider transition-colors ${
                       isSelected
-                        ? 'bg-[#dc2626] text-white shadow-[0_0_16px_rgba(220,38,38,0.5)]'
-                        : 'text-white/50 hover:text-[#fbbf24] hover:bg-white/5'
+                        ? 'bg-primary text-[#090b10]'
+                        : 'text-white/50 hover:text-primary hover:bg-white/5'
                     }`}
                   >
                     0{idx + 1}
@@ -265,7 +254,7 @@ const EventEvolutionTimeline = ({
                 onClick={() => scrollToIndex(activeIdx - 1)}
                 disabled={!canPrev && activeIdx === 0}
                 aria-label="Previous event"
-                className="w-10 h-10 rounded-xl bg-[#0b0f17] border border-white/15 flex items-center justify-center text-[#F4F1EA] hover:border-[#fbbf24] hover:text-[#fbbf24] disabled:opacity-35 disabled:cursor-not-allowed transition-all active:scale-95"
+                className="w-10 h-10 rounded-lg bg-[#0c1018] border border-white/15 flex items-center justify-center text-white hover:border-primary hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors active:scale-95"
               >
                 <span className="material-symbols-outlined text-lg">arrow_back</span>
               </button>
@@ -274,7 +263,7 @@ const EventEvolutionTimeline = ({
                 onClick={() => scrollToIndex(activeIdx + 1)}
                 disabled={!canNext && activeIdx >= items.length - 1}
                 aria-label="Next event"
-                className="w-10 h-10 rounded-xl bg-[#dc2626] border border-red-400/50 flex items-center justify-center text-white hover:brightness-115 disabled:opacity-35 disabled:cursor-not-allowed transition-all shadow-[0_0_20px_rgba(220,38,38,0.35)] active:scale-95"
+                className="w-10 h-10 rounded-lg bg-white text-[#090b10] border border-white hover:bg-primary hover:border-primary flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed transition-colors active:scale-95"
               >
                 <span className="material-symbols-outlined text-lg">arrow_forward</span>
               </button>
@@ -283,26 +272,25 @@ const EventEvolutionTimeline = ({
         </div>
       </div>
 
-      {/* Interactive Horizontally Scrollable Rail Container */}
+      {/* Horizontal Bus Rail */}
       <div className="relative z-10 max-w-[1440px] mx-auto">
-        {/* Continuous Hardware Signal Bus Line Behind Nodes */}
         <div className="px-4 sm:px-6 md:px-10 mb-2">
-          <div className="relative h-[3px] w-full bg-white/10 rounded-full overflow-hidden">
+          <div className="relative h-[2px] w-full bg-white/10 overflow-hidden">
             <div
               ref={barFillRef}
-              className="h-full w-full origin-left bg-gradient-to-r from-[#d97706] via-[#ef4444] to-[#fbbf24] shadow-[0_0_16px_rgba(239,68,68,0.65)] transition-transform duration-100"
+              className="h-full w-full origin-left bg-gradient-to-r from-[#dc2626] via-primary to-[#74facb] transition-transform duration-100"
               style={{ transform: 'scaleX(0.08)' }}
             />
           </div>
         </div>
 
-        {/* Floating Side Edge Controls on Desktop */}
+        {/* Desktop Side Chevron Actuators */}
         {canPrev && (
           <button
             type="button"
             onClick={() => scrollToIndex(activeIdx - 1)}
             aria-label="Scroll events left"
-            className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-[#0b0f17]/95 border border-white/20 items-center justify-center text-white hover:border-[#fbbf24] hover:text-[#fbbf24] shadow-[0_12px_32px_rgba(0,0,0,0.85)] transition-all"
+            className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-lg bg-[#0c1018]/95 border border-white/20 items-center justify-center text-white hover:border-primary hover:text-primary shadow-xl transition-colors"
           >
             <span className="material-symbols-outlined">chevron_left</span>
           </button>
@@ -312,13 +300,12 @@ const EventEvolutionTimeline = ({
             type="button"
             onClick={() => scrollToIndex(activeIdx + 1)}
             aria-label="Scroll events right"
-            className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-[#0b0f17]/95 border border-[#fbbf24]/50 items-center justify-center text-[#fbbf24] hover:bg-[#dc2626] hover:border-[#ef4444] hover:text-white shadow-[0_12px_32px_rgba(0,0,0,0.85)] transition-all"
+            className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-lg bg-[#0c1018]/95 border border-primary/45 items-center justify-center text-primary hover:bg-primary hover:text-[#090b10] shadow-xl transition-colors"
           >
             <span className="material-symbols-outlined">chevron_right</span>
           </button>
         )}
 
-        {/* Genuine Scrollable Track: supports Trackpad deltaX, Touch Swipe, Mouse Drag, and Button Smooth Scroll */}
         <div
           ref={railRef}
           onScroll={syncScrollMetrics}
@@ -328,7 +315,7 @@ const EventEvolutionTimeline = ({
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           onPointerLeave={endDrag}
-          className={`flex items-stretch gap-5 sm:gap-7 overflow-x-auto no-scrollbar px-4 sm:px-6 md:px-10 py-5 scroll-smooth ${
+          className={`flex items-stretch gap-5 sm:gap-6 overflow-x-auto no-scrollbar px-4 sm:px-6 md:px-10 py-5 scroll-smooth ${
             isDragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
           style={{
@@ -337,7 +324,7 @@ const EventEvolutionTimeline = ({
           }}
         >
           {items.map((ev, i) => {
-            const eraMeta = COMPUTE_ERAS[i % COMPUTE_ERAS.length]
+            const unitMeta = MECH_UNITS[i % MECH_UNITS.length]
             const isActive = i === activeIdx
             const phase = getEventPhase(ev)
             const countdown = formatCountdown(ev.endsAt)
@@ -353,33 +340,29 @@ const EventEvolutionTimeline = ({
                 }}
                 onClick={() => {
                   if (dragState.current.moved) return
-                  if (!isActive) {
-                    scrollToIndex(i)
-                  }
+                  if (!isActive) scrollToIndex(i)
                 }}
                 whileHover={{
-                  y: -6,
-                  transition: { type: 'spring', stiffness: 420, damping: 24 },
+                  y: -4,
+                  transition: { type: 'spring', stiffness: 420, damping: 26 },
                 }}
                 style={{ scrollSnapAlign: 'start' }}
-                className="group shrink-0 w-[290px] sm:w-[355px] md:w-[390px] flex flex-col will-change-transform"
+                className="group shrink-0 w-[290px] sm:w-[350px] md:w-[385px] flex flex-col will-change-transform"
               >
-                {/* Top Era Hardware Telemetry Header */}
-                <div className="flex items-center justify-between mb-3 px-1">
+                {/* Mech Node Header */}
+                <div className="flex items-center justify-between mb-2.5 px-1">
                   <div>
-                    <div className="font-mono text-[9.5px] font-bold uppercase tracking-[0.24em] text-[#fbbf24]">
-                      {eraMeta.era}
+                    <div className="font-mono text-[9.5px] font-bold uppercase tracking-[0.22em] text-primary">
+                      {unitMeta.code}
                     </div>
-                    <div className="font-mono text-[10px] text-white/55 group-hover:text-white/90 transition-colors">
-                      {eraMeta.tech}
+                    <div className="font-mono text-[9.5px] text-white/45 group-hover:text-white/80 transition-colors">
+                      {unitMeta.spec}
                     </div>
                   </div>
-                  <div className="transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
-                    <EraHardwareSvg idx={i} active={isActive} />
-                  </div>
+                  <RoboUnitSvg idx={i} active={isActive} />
                 </div>
 
-                {/* Bus Node Anchor */}
+                {/* Bus Node Marker */}
                 <div className="flex items-center mb-3 px-1">
                   <button
                     type="button"
@@ -387,54 +370,50 @@ const EventEvolutionTimeline = ({
                       e.stopPropagation()
                       scrollToIndex(i)
                     }}
-                    className={`w-3.5 h-3.5 rounded-full border-2 transition-all duration-300 ${
+                    className={`w-3 h-3 rounded-sm border transition-all duration-200 ${
                       isActive
-                        ? 'bg-[#fbbf24] border-white scale-125 shadow-[0_0_16px_#fbbf24]'
-                        : 'bg-[#07090d] border-white/40 group-hover:border-[#ef4444] group-hover:bg-[#ef4444]'
+                        ? 'bg-primary border-primary scale-125'
+                        : 'bg-[#080f16] border-white/35 group-hover:border-primary'
                     }`}
-                    aria-label={`Focus ${ev.title}`}
+                    aria-label={`Select ${ev.title}`}
                   />
-                  <div className="h-[1px] flex-1 border-b border-dashed border-white/20 group-hover:border-[#fbbf24]/55 transition-colors ml-2.5" />
-                  <span className="ml-2.5 font-mono text-[9px] uppercase tracking-widest text-white/45">
-                    NODE 0{i + 1}
+                  <div className="h-[1px] flex-1 border-b border-dashed border-white/15 group-hover:border-primary/45 transition-colors ml-2.5" />
+                  <span className="ml-2.5 font-mono text-[9px] uppercase tracking-widest text-white/40">
+                    UNIT 0{i + 1}
                   </span>
                 </div>
 
-                {/* New Chamfered Double-Bezel HUD Dossier Frame */}
+                {/* Chamfered Machined Steel Chassis (#0c1018) */}
                 <div
                   style={{
                     clipPath:
-                      'polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px))',
+                      'polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px))',
                   }}
-                  className={`p-[1.5px] flex-1 transition-all duration-300 ${
+                  className={`p-[1px] flex-1 transition-colors duration-200 ${
                     isActive
-                      ? 'bg-gradient-to-br from-[#fbbf24]/85 via-[#ef4444]/65 to-white/15 shadow-[0_24px_65px_rgba(239,68,68,0.28)]'
-                      : 'bg-gradient-to-br from-white/20 via-white/10 to-white/5 group-hover:from-[#ef4444]/80 group-hover:via-[#fbbf24]/50 group-hover:to-white/15'
+                      ? 'bg-primary/65'
+                      : 'bg-white/15 group-hover:bg-primary/55'
                   }`}
                 >
                   <div
                     style={{
                       clipPath:
-                        'polygon(0 0, calc(100% - 17px) 0, 100% 17px, 100% 100%, 17px 100%, 0 calc(100% - 17px))',
+                        'polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 15px 100%, 0 calc(100% - 15px))',
                     }}
-                    className="relative h-full bg-[#0b0f17] p-5 flex flex-col justify-between overflow-hidden"
+                    className="relative h-full bg-[#0c1018] p-4 sm:p-5 flex flex-col justify-between overflow-hidden"
                   >
-                    {/* Katana Sweep + Subtle Corner Brackets */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 left-0 w-24 -skew-x-12 bg-gradient-to-r from-transparent via-[#F4F1EA]/20 to-[#ef4444]/15 -translate-x-[160%] group-hover:translate-x-[480%] transition-transform duration-700 ease-out z-10"
-                    />
+                    {/* Top Hardware Accent Line matching ScrollDuelArena */}
+                    <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#dc2626] via-primary to-transparent" />
 
                     <div>
-                      {/* Top Micro Telemetry Strip */}
-                      <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10 font-mono text-[9.5px] uppercase tracking-widest">
+                      <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-white/10 font-mono text-[9.5px] uppercase tracking-widest">
                         <span
                           className={`inline-flex items-center gap-1.5 font-bold ${
                             phase === 'Finished'
-                              ? 'text-white/45'
+                              ? 'text-white/40'
                               : phase === 'Upcoming'
-                              ? 'text-[#fbbf24]'
-                              : 'text-emerald-400'
+                              ? 'text-primary'
+                              : 'text-[#74facb]'
                           }`}
                         >
                           <span
@@ -442,63 +421,60 @@ const EventEvolutionTimeline = ({
                               phase === 'Finished'
                                 ? 'bg-white/35'
                                 : phase === 'Upcoming'
-                                ? 'bg-[#fbbf24] animate-pulse'
-                                : 'bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]'
+                                ? 'bg-primary animate-pulse'
+                                : 'bg-[#74facb] animate-pulse'
                             }`}
                           />
-                          {phase === 'Active' ? 'LIVE NOW' : phase.toUpperCase()}
+                          {phase === 'Active' ? 'ONLINE // LIVE' : phase.toUpperCase()}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-white/[0.05] border border-white/10 text-white/75">
+                        <span className="px-2 py-0.5 rounded bg-white/[0.04] border border-white/10 text-white/75">
                           {ev.type}
                         </span>
                       </div>
 
-                      {/* Event Poster / Brochure Slot */}
-                      <div className="mb-3.5">
+                      <div className="mb-3">
                         <PosterFrame
                           src={ev.image}
                           alt={ev.title}
                           variant="timeline"
-                          nodeTag={`EV-0${i + 1}`}
+                          nodeTag={`UNIT-0${i + 1}`}
                           subtitle={ev.location}
-                          icon={ev.platform ? 'terminal' : 'event'}
-                          accentColor="crimson"
+                          icon={ev.platform ? 'terminal' : 'precision_manufacturing'}
+                          accentColor="volt"
                           onNavigate={() => navigate(`/events/${ev.id}`)}
                         />
                       </div>
 
-                      {/* Date + Countdown */}
-                      <div className="flex items-center justify-between gap-2 mb-2 font-mono text-[10px] tracking-wider">
-                        <span className="text-[#ef4444] font-bold">{ev.date}</span>
+                      <div className="flex items-center justify-between gap-2 mb-1.5 font-mono text-[10px] tracking-wider">
+                        <span className="text-primary font-bold">{ev.date}</span>
                         {countdown && phase !== 'Finished' && (
-                          <span className="text-[#fbbf24]/85">{countdown}</span>
+                          <span className="text-[#74facb]">{countdown}</span>
                         )}
                       </div>
 
-                      <h3 className="font-['Montserrat'] font-black text-lg sm:text-xl uppercase tracking-tight text-[#F4F1EA] group-hover:text-[#fbbf24] transition-colors mb-2 line-clamp-1">
+                      <h3 className="font-['Orbitron'] font-bold text-base sm:text-lg uppercase tracking-tight text-white group-hover:text-primary transition-colors mb-1.5 line-clamp-1">
                         {ev.title}
                       </h3>
-                      <p className="text-xs text-[#c6c8b0]/85 font-body leading-relaxed line-clamp-2 mb-4">
+                      <p className="text-xs text-[#c6c8b0]/85 font-body leading-relaxed line-clamp-2 mb-3.5">
                         {ev.description}
                       </p>
                     </div>
 
                     <div className="space-y-3 pt-3 border-t border-white/10">
-                      {/* Capacity Mini Bar */}
                       <div>
                         <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-wider text-white/50 mb-1.5">
                           <span className="truncate pr-2">{ev.location}</span>
-                          <span className={isFull ? 'text-[#ef4444] font-bold' : 'text-[#fbbf24] font-bold'}>
+                          <span className={isFull ? 'text-[#ef4444] font-bold' : 'text-primary font-bold'}>
                             {phase === 'Finished'
-                              ? `${filled} attended`
+                              ? `${filled} LOGGED`
                               : isFull
-                              ? 'FULL'
-                              : `${ev.slots} slots left`}
+                              ? 'CAPACITY FULL'
+                              : `${ev.slots} SLOTS FREE`}
                           </span>
                         </div>
-                        <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden">
+                        <div className="h-1 w-full bg-white/10 overflow-hidden">
                           <div
-                            className="h-full bg-gradient-to-r from-[#dc2626] to-[#fbbf24] transition-all duration-300"
+                            className="h-full bg-primary transition-all duration-300"
                             style={{ width: `${fillPct}%` }}
                           />
                         </div>
@@ -510,7 +486,7 @@ const EventEvolutionTimeline = ({
                           e.stopPropagation()
                           navigate(`/events/${ev.id}`)
                         }}
-                        className="w-full py-2.5 px-3.5 rounded-xl bg-white/[0.05] hover:bg-[#dc2626] border border-white/10 hover:border-[#ef4444] font-mono text-[10px] font-black uppercase tracking-[0.2em] text-[#F4F1EA] flex items-center justify-between transition-all cursor-pointer"
+                        className="w-full py-2.5 px-3.5 rounded-lg bg-white text-[#090b10] hover:bg-primary font-mono text-[10px] font-black uppercase tracking-[0.18em] flex items-center justify-between transition-colors cursor-pointer"
                       >
                         <span>Inspect Event</span>
                         <span className="transition-transform group-hover:translate-x-1">→</span>
@@ -523,20 +499,20 @@ const EventEvolutionTimeline = ({
           })}
         </div>
 
-        {/* Bottom Interactive Status Footer */}
-        <div className="px-4 sm:px-6 md:px-10 mt-2 flex flex-wrap items-center justify-between gap-3 font-mono text-[10px] text-white/55">
+        {/* Bottom Bus Readout */}
+        <div className="px-4 sm:px-6 md:px-10 mt-1 flex flex-wrap items-center justify-between gap-3 font-mono text-[10px] text-white/50">
           <div className="flex items-center gap-3">
-            <span className="text-[#fbbf24] font-bold">
-              EVENT 0{activeIdx + 1} / 0{items.length}
+            <span className="text-primary font-bold">
+              UNIT 0{activeIdx + 1} / 0{items.length}
             </span>
-            <span className="hidden sm:inline text-white/25">•</span>
+            <span className="hidden sm:inline text-white/25">//</span>
             <span className="hidden sm:inline">
-              TRACK PROGRESS <span ref={pctRef} className="text-white/85">0%</span>
+              BUS SYNC <span ref={pctRef} className="text-white/80">0%</span>
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden md:inline text-white/40">SWIPE SIDEWAYS · DRAG · OR USE ARROWS</span>
-            <span className="text-[#ef4444] font-bold">ALL EVENTS ↓</span>
+            <span className="hidden md:inline text-white/40">SWIPE SIDEWAYS · DRAG RAIL · OR USE ARROWS</span>
+            <span className="text-primary font-bold">QUEUE BELOW ↓</span>
           </div>
         </div>
       </div>
