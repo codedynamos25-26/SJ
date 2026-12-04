@@ -2,7 +2,7 @@ import { useState, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
-import { compressImage, formatDriveImageUrl } from '../lib/imageUtils'
+import { compressImage, formatDriveImageUrl, safeExternalUrl } from '../lib/imageUtils'
 import { useAuth } from '../context/AuthContext'
 import AnimatedProfileBadge from '../components/ui/AnimatedProfileBadge'
 import LeetCodeSettings from '../components/ui/LeetCodeSettings'
@@ -532,8 +532,8 @@ const DashboardPage = () => {
                   </div>
                 ) : (
                   <div className="flex items-center gap-1.5">
-                    {user.githubUrl ? (
-                      <a href={user.githubUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline font-bold uppercase tracking-wider">GitHub</a>
+                    {safeExternalUrl(user.githubUrl) ? (
+                      <a href={safeExternalUrl(user.githubUrl)} target="_blank" rel="noreferrer" className="text-primary hover:underline font-bold uppercase tracking-wider">GitHub</a>
                     ) : (
                       <span className="text-white/55 font-bold uppercase tracking-wider">GitHub</span>
                     )}
@@ -558,8 +558,8 @@ const DashboardPage = () => {
                   </div>
                 ) : (
                   <div className="flex items-center gap-1.5">
-                    {user.linkedinUrl ? (
-                      <a href={user.linkedinUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline font-bold uppercase tracking-wider">LinkedIn</a>
+                    {safeExternalUrl(user.linkedinUrl) ? (
+                      <a href={safeExternalUrl(user.linkedinUrl)} target="_blank" rel="noreferrer" className="text-primary hover:underline font-bold uppercase tracking-wider">LinkedIn</a>
                     ) : (
                       <span className="text-white/55 font-bold uppercase tracking-wider">LinkedIn</span>
                     )}

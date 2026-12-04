@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuth } from '../../context/AuthContext'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 
 interface LeetCodeStats {
@@ -11,6 +11,32 @@ interface LeetCodeStats {
   hardCount: number
   ranking: number
   contestRating: number
+}
+
+const getStatsCacheKey = (username: string) => `cd_leetcode_stats:${username.toLowerCase()}`
+
+const readCachedStats = (username?: string): LeetCodeStats | undefined => {
+  if (!username) return undefined
+  try {
+    const raw = localStorage.getItem(getStatsCacheKey(username))
+    if (!raw) return undefined
+    const parsed = JSON.parse(raw) as LeetCodeStats
+    if (parsed && typeof parsed.totalSolved === 'number' && typeof parsed.easyCount === 'number') {
+      return parsed
+    }
+  } catch {
+    // ignore storage read/parse error
+  }
+  return undefined
+}
+
+const writeCachedStats = (data: LeetCodeStats) => {
+  if (!data?.username) return
+  try {
+    localStorage.setItem(getStatsCacheKey(data.username), JSON.stringify(data))
+  } catch {
+    // ignore quota error
+  }
 }
 
 // Real LeetCode SVG icon
@@ -24,13 +50,36 @@ const LeetCodeSettings = ({ compact = false }: { compact?: boolean }) => {
   const { user, updateUser } = useAuth()
   const queryClient = useQueryClient()
 
-  const isConnected = !!user?.leetcodeProfile
+  const savedProfile = user?.leetcodeProfile?.trim() || ''
+  const isConnected = !!savedProfile
   const [editing, setEditing] = useState(false)
-  const [leetcodeUsername, setLeetcodeUsername] = useState(user?.leetcodeProfile || '')
+  const [leetcodeUsername, setLeetcodeUsername] = useState(savedProfile)
   const [loading, setLoading] = useState(false)
-  const [stats, setStats] = useState<LeetCodeStats | null>(null)
   const [error, setError] = useState('')
   const [savedMsg, setSavedMsg] = useState('')
+
+  useEffect(() => {
+    if (!editing) {
+      setLeetcodeUsername(savedProfile)
+    }
+  }, [savedProfile, editing])
+
+  // Auto-load full Easy/Medium/Hard breakdown whenever a LeetCode profile is connected,
+  // seeded from localStorage so counts are visible immediately on revisit with zero flicker.
+  const { data: queriedStats, isFetching: fetchingBreakdown } = useQuery<LeetCodeStats>({
+    queryKey: ['leetcode-stats', savedProfile.toLowerCase()],
+    queryFn: async () => {
+      const res = await api.post<LeetCodeStats>('/user/leetcode', { username: savedProfile })
+      writeCachedStats(res.data)
+      return res.data
+    },
+    enabled: isConnected,
+    initialData: () => readCachedStats(savedProfile),
+    staleTime: 1000 * 60 * 15,
+    retry: 1,
+  })
+
+  const stats = queriedStats ?? readCachedStats(savedProfile) ?? null
 
   const handleConnect = async () => {
     if (!leetcodeUsername.trim()) {
@@ -41,10 +90,14 @@ const LeetCodeSettings = ({ compact = false }: { compact?: boolean }) => {
     setError('')
     setSavedMsg('')
     try {
-      const response = await api.post('/user/leetcode', { username: leetcodeUsername.trim() })
-      setStats(response.data)
+      const response = await api.post<LeetCodeStats>('/user/leetcode', { username: leetcodeUsername.trim() })
+      const nextStats = response.data
+      if (nextStats) {
+        writeCachedStats(nextStats)
+        queryClient.setQueryData(['leetcode-stats', nextStats.username.toLowerCase()], nextStats)
+      }
       const profileRes = await api.put('/user/profile', {
-        leetcodeProfile: response.data?.username || leetcodeUsername.trim(),
+        leetcodeProfile: nextStats?.username || leetcodeUsername.trim(),
       })
       updateUser(profileRes.data)
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
@@ -142,11 +195,12 @@ const LeetCodeSettings = ({ compact = false }: { compact?: boolean }) => {
           <div className="mt-3 p-2.5 bg-error/10 border border-error/30 rounded-lg text-error text-xs">{error}</div>
         )}
 
-        {/* Stats grid — show if just fetched OR already connected */}
-        {(stats || (connected && user?.leetcodeSolved !== undefined)) && (
+        {/* Stats grid — always shows Solved + Easy / Medium / Hard whenever connected */}
+        {(stats || isConnected) && (
           <div className="mt-4 pt-4 border-t border-white/10">
-            <div className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant mb-2.5">
-              {stats ? 'Live Stats' : 'Stored Stats'}
+            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-on-surface-variant mb-2.5">
+              <span>{stats ? 'Live Stats' : 'Synced Stats'}</span>
+              {fetchingBreakdown && <span className="text-[#FFA116] animate-pulse">Refreshing...</span>}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-2.5 bg-black/40 border border-[#FFA116]/20 rounded-lg">
@@ -155,22 +209,24 @@ const LeetCodeSettings = ({ compact = false }: { compact?: boolean }) => {
                 </div>
                 <div className="text-[10px] font-mono uppercase text-on-surface-variant">Solved</div>
               </div>
-              {stats && (
-                <>
-                  <div className="p-2.5 bg-black/40 border border-tertiary-fixed/20 rounded-lg">
-                    <div className="text-xl font-black text-tertiary-fixed">{stats.easyCount}</div>
-                    <div className="text-[10px] font-mono uppercase text-on-surface-variant">Easy</div>
-                  </div>
-                  <div className="p-2.5 bg-black/40 border border-yellow-500/20 rounded-lg">
-                    <div className="text-xl font-black text-yellow-400">{stats.mediumCount}</div>
-                    <div className="text-[10px] font-mono uppercase text-on-surface-variant">Medium</div>
-                  </div>
-                  <div className="p-2.5 bg-black/40 border border-red-500/20 rounded-lg">
-                    <div className="text-xl font-black text-red-400">{stats.hardCount}</div>
-                    <div className="text-[10px] font-mono uppercase text-on-surface-variant">Hard</div>
-                  </div>
-                </>
-              )}
+              <div className="p-2.5 bg-black/40 border border-tertiary-fixed/20 rounded-lg">
+                <div className="text-xl font-black text-tertiary-fixed">
+                  {stats ? stats.easyCount : fetchingBreakdown ? '...' : '—'}
+                </div>
+                <div className="text-[10px] font-mono uppercase text-on-surface-variant">Easy</div>
+              </div>
+              <div className="p-2.5 bg-black/40 border border-yellow-500/20 rounded-lg">
+                <div className="text-xl font-black text-yellow-400">
+                  {stats ? stats.mediumCount : fetchingBreakdown ? '...' : '—'}
+                </div>
+                <div className="text-[10px] font-mono uppercase text-on-surface-variant">Medium</div>
+              </div>
+              <div className="p-2.5 bg-black/40 border border-red-500/20 rounded-lg">
+                <div className="text-xl font-black text-red-400">
+                  {stats ? stats.hardCount : fetchingBreakdown ? '...' : '—'}
+                </div>
+                <div className="text-[10px] font-mono uppercase text-on-surface-variant">Hard</div>
+              </div>
             </div>
           </div>
         )}

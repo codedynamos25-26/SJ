@@ -42,9 +42,39 @@ app.use(helmet({
   crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
 }))
 
-// In dev, allow all origins. In production, restrict to the Vercel frontend URL.
+// Restrict CORS to trusted frontend origins while permitting local dev & server-to-server requests
+const configuredOrigins = (process.env.CORS_ORIGINS || process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean)
+
+const isAllowedOrigin = (origin?: string): boolean => {
+  if (!origin) return true // curl, Render health pings, native mobile clients
+  const normalized = origin.replace(/\/+$/, '')
+  if (configuredOrigins.includes(normalized)) return true
+  try {
+    const parsed = new URL(normalized)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
+    const host = parsed.hostname.toLowerCase()
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return true
+    if (host.endsWith('.vercel.app') && parsed.protocol === 'https:') return true
+    if (process.env.NODE_ENV !== 'production' && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) {
+      return true
+    }
+  } catch {
+    return false
+  }
+  return false
+}
+
 app.use(cors({
-  origin: true,
+  origin: (origin, callback) => {
+    if (isAllowedOrigin(origin)) {
+      callback(null, true)
+    } else {
+      callback(null, false)
+    }
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']

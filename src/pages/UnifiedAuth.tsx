@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { GoogleLogin } from '@react-oauth/google'
+import { GoogleLogin, type CredentialResponse } from '@react-oauth/google'
 import { api } from '../lib/api'
-import { useAuth } from '../context/AuthContext'
+import { useAuth, type AuthUser } from '../context/AuthContext'
 import logoImg from '../assets/logo.jpeg'
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -21,7 +21,7 @@ export default function UnifiedAuth() {
     }
   }, [user, fromPath, navigate])
 
-  const handleGoogleSuccess = async (credentialResponse: any) => {
+  const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
     setError('')
     setLoading(true)
     const credential = credentialResponse.credential
@@ -30,7 +30,7 @@ export default function UnifiedAuth() {
       // Send token securely to backend to login or auto-register with default empty fields
       const res = await api.post<{
         token?: string
-        user?: any
+        user?: AuthUser
         error?: string
       }>('/auth/google', { credential })
 
@@ -39,13 +39,22 @@ export default function UnifiedAuth() {
           localStorage.setItem('cd_token', res.data.token)
         }
         // Log user in successfully and redirect to intended destination
-        localStorage.setItem('cd_user', JSON.stringify(res.data.user))
+        try {
+          localStorage.setItem('cd_user', JSON.stringify(res.data.user))
+        } catch {
+          try {
+            localStorage.setItem('cd_user', JSON.stringify({ ...res.data.user, avatar: undefined }))
+          } catch {
+            // ignore quota limits
+          }
+        }
         window.location.href =
           res.data.user.role === 'admin' ? '/admin' : (fromPath || '/dashboard')
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err)
-      const msg = err.response?.data?.error || 'Authentication failed. Please verify your student email (@cmr.edu.in).'
+      const apiErr = err as { response?: { data?: { error?: string } } }
+      const msg = apiErr.response?.data?.error || 'Authentication failed. Please verify your student email (@cmr.edu.in).'
       setError(msg)
     } finally {
       setLoading(false)

@@ -5,6 +5,7 @@ import { ExternalLink, Search, Trophy, X } from 'lucide-react'
 import PublicLayout from '../components/layouts/PublicLayout'
 import WinnerPodiumScene from '../components/leaderboard/WinnerPodiumScene'
 import { api } from '../lib/api'
+import { safeExternalUrl } from '../lib/imageUtils'
 
 interface LeaderEntry {
   id: string
@@ -376,9 +377,9 @@ const LeaderboardPage = () => {
                                   <span className="font-bold text-white group-hover:text-[#fbbf24] transition-colors">
                                     {e.name}
                                   </span>
-                                  {e.githubUrl && (
+                                  {safeExternalUrl(e.githubUrl) && (
                                     <a
-                                      href={e.githubUrl}
+                                      href={safeExternalUrl(e.githubUrl)}
                                       target="_blank"
                                       rel="noreferrer"
                                       onClick={(ev) => ev.stopPropagation()}
@@ -388,9 +389,9 @@ const LeaderboardPage = () => {
                                       GH
                                     </a>
                                   )}
-                                  {e.linkedinUrl && (
+                                  {safeExternalUrl(e.linkedinUrl) && (
                                     <a
-                                      href={e.linkedinUrl}
+                                      href={safeExternalUrl(e.linkedinUrl)}
                                       target="_blank"
                                       rel="noreferrer"
                                       onClick={(ev) => ev.stopPropagation()}
@@ -555,11 +556,11 @@ const LeaderboardPage = () => {
                   </span>
                 </div>
               )}
-              {selectedStudent.githubUrl && (
+              {safeExternalUrl(selectedStudent.githubUrl) && (
                 <div className="flex justify-between items-center pb-2 border-b border-white/10">
                   <span className="text-xs font-mono text-white/45 uppercase">GitHub</span>
                   <a
-                    href={selectedStudent.githubUrl}
+                    href={safeExternalUrl(selectedStudent.githubUrl)}
                     target="_blank"
                     rel="noreferrer"
                     className="text-sm text-sky-400 hover:underline inline-flex items-center gap-1"
@@ -569,11 +570,11 @@ const LeaderboardPage = () => {
                   </a>
                 </div>
               )}
-              {selectedStudent.linkedinUrl && (
+              {safeExternalUrl(selectedStudent.linkedinUrl) && (
                 <div className="flex justify-between items-center pb-2 border-b border-white/10">
                   <span className="text-xs font-mono text-white/45 uppercase">LinkedIn</span>
                   <a
-                    href={selectedStudent.linkedinUrl}
+                    href={safeExternalUrl(selectedStudent.linkedinUrl)}
                     target="_blank"
                     rel="noreferrer"
                     className="text-sm text-[#38bdf8] hover:underline inline-flex items-center gap-1"

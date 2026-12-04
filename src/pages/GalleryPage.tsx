@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import PublicLayout from '../components/layouts/PublicLayout'
 import { api } from '../lib/api'
+import { safeExternalUrl } from '../lib/imageUtils'
 import { getCategoryColor, sortNewestFirst } from '../lib/sortByDate'
 import teamBanner from '../assets/team-leadership.jpg'
 import cyberSentinel from '../assets/footer-cyber.png'
@@ -898,9 +899,9 @@ const GalleryPage = () => {
               </div>
 
               <div className="absolute bottom-4 right-4 flex items-center gap-2">
-                {lightbox.driveUrl ? (
+                {safeExternalUrl(lightbox.driveUrl) ? (
                   <a
-                    href={lightbox.driveUrl}
+                    href={safeExternalUrl(lightbox.driveUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 bg-[#facc15] hover:bg-[#eab308] text-[#111318] font-['Outfit'] font-black text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg shadow-lg transition-all"

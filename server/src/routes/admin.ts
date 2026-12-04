@@ -6,6 +6,7 @@ import { cacheDel } from '../lib/cache'
 import { createAutoBackup, getLatestSnapshot } from '../lib/autoBackup'
 import { sortNewestFirst } from '../lib/sortByDate'
 import { ensureDevelopersTable } from './developers'
+import { sanitizeHttpUrl, sanitizeImageInput } from '../lib/sanitize'
 import type { Event, Challenge, Project, GalleryPhoto } from '../types'
 
 const invalidateAppCaches = async () => {
@@ -249,7 +250,12 @@ router.use(authenticate, adminOnly)
 // ── Database Backup & Restore ─────────────────────────────────────────────
 router.get('/backup', async (_req, res) => {
   try {
-    const allUsers = await db.select().from(users)
+    const rawUsers = await db.select().from(users)
+    const allUsers = rawUsers.map(({ resetToken: _rt, resetTokenExpiry: _rte, ...u }) => ({
+      ...u,
+      resetToken: null,
+      resetTokenExpiry: null,
+    }))
     const allEvents = await db.select().from(events)
     const allChallenges = await db.select().from(challenges)
     const allTeam = await db.select().from(teamMembers)
@@ -842,83 +848,142 @@ router.post('/restore/auto', async (_req, res) => {
 
 // ── Stats ──────────────────────────────────────────────────────────────────
 router.get('/stats', async (_req, res) => {
-  const [{ totalMembers }] = await db.select({ totalMembers: sql<number>`count(*)` }).from(users)
-  const [{ totalEvents }] = await db.select({ totalEvents: sql<number>`count(*)` }).from(events)
-  const [{ activeEvents }] = await db.select({ activeEvents: sql<number>`count(*)` }).from(events).where(sql`${events.status} != 'Full'`)
-  const [{ totalChallenges }] = await db.select({ totalChallenges: sql<number>`count(*)` }).from(challenges)
-  const [{ totalProjects }] = await db.select({ totalProjects: sql<number>`count(*)` }).from(projects)
-  const [{ totalXp }] = await db.select({ totalXp: sql<number>`coalesce(sum(${users.xp}), 0)` }).from(users)
+  try {
+    const [[{ totalMembers }], [{ totalEvents }], [{ activeEvents }], [{ totalChallenges }], [{ totalProjects }], [{ totalXp }]] = await Promise.all([
+      db.select({ totalMembers: sql<number>`count(*)` }).from(users),
+      db.select({ totalEvents: sql<number>`count(*)` }).from(events),
+      db.select({ activeEvents: sql<number>`count(*)` }).from(events).where(sql`${events.status} != 'Full'`),
+      db.select({ totalChallenges: sql<number>`count(*)` }).from(challenges),
+      db.select({ totalProjects: sql<number>`count(*)` }).from(projects),
+      db.select({ totalXp: sql<number>`coalesce(sum(${users.xp}), 0)` }).from(users),
+    ])
 
-  res.json({ totalMembers, activeEvents, totalEvents, totalChallenges, totalProjects, totalXpAwarded: totalXp })
+    res.json({ totalMembers, activeEvents, totalEvents, totalChallenges, totalProjects, totalXpAwarded: totalXp })
+  } catch (err) {
+    console.error('Admin stats error:', err)
+    res.status(500).json({ error: 'Failed to retrieve stats' })
+  }
 })
 
 // ── Members ────────────────────────────────────────────────────────────────
 router.get('/members', async (_req, res) => {
-  const all = await db.select({
-    id: users.id, email: users.email, name: users.name, role: users.role,
-    xp: users.xp, rank: users.rank, track: users.track,
-    usn: users.usn, department: users.department, year: users.year, githubUrl: users.githubUrl,
-    createdAt: users.createdAt,
-  }).from(users)
-  res.json(all)
+  try {
+    const all = await db.select({
+      id: users.id, email: users.email, name: users.name, role: users.role,
+      xp: users.xp, rank: users.rank, track: users.track,
+      usn: users.usn, department: users.department, year: users.year, githubUrl: users.githubUrl,
+      createdAt: users.createdAt,
+    }).from(users)
+    res.json(all)
+  } catch (err) {
+    console.error('Admin members fetch error:', err)
+    res.status(500).json({ error: 'Failed to load members' })
+  }
 })
 
 router.patch('/members/:id/role', async (req, res): Promise<void> => {
-  const { role } = req.body as { role?: 'member' | 'admin' }
-  if (role !== 'member' && role !== 'admin') { res.status(400).json({ error: 'Role must be "member" or "admin"' }); return }
-  const [updated] = await db.update(users).set({ role }).where(eq(users.id, req.params.id)).returning()
-  if (!updated) { res.status(404).json({ error: 'User not found' }); return }
-  res.json({ id: updated.id, role: updated.role })
+  try {
+    const { role } = req.body as { role?: 'member' | 'admin' }
+    if (role !== 'member' && role !== 'admin') { res.status(400).json({ error: 'Role must be "member" or "admin"' }); return }
+    if (req.params.id === req.user?.userId && role !== 'admin') {
+      res.status(400).json({ error: 'Cannot demote your own admin session' })
+      return
+    }
+    const [updated] = await db.update(users).set({ role }).where(eq(users.id, req.params.id)).returning()
+    if (!updated) { res.status(404).json({ error: 'User not found' }); return }
+    res.json({ id: updated.id, role: updated.role })
+  } catch (err) {
+    console.error('Role update error:', err)
+    res.status(500).json({ error: 'Failed to update member role' })
+  }
 })
 
 // Admin awards XP to a member (controls leaderboard ranking)
 router.patch('/members/:id/xp', async (req, res): Promise<void> => {
-  const { xp } = req.body as { xp?: number }
-  if (xp == null || typeof xp !== 'number') { res.status(400).json({ error: 'xp must be a number' }); return }
-  const [updated] = await db.update(users).set({ xp }).where(eq(users.id, req.params.id)).returning()
-  if (!updated) { res.status(404).json({ error: 'User not found' }); return }
-  await invalidateAppCaches()
-  res.json({ id: updated.id, xp: updated.xp })
+  try {
+    const { xp } = req.body as { xp?: number }
+    if (xp == null || typeof xp !== 'number' || !Number.isFinite(xp) || xp < 0 || xp > 10_000_000) {
+      res.status(400).json({ error: 'xp must be a finite number between 0 and 10,000,000' })
+      return
+    }
+    const safeXp = Math.floor(xp)
+    const [updated] = await db.update(users).set({ xp: safeXp }).where(eq(users.id, req.params.id)).returning()
+    if (!updated) { res.status(404).json({ error: 'User not found' }); return }
+    await invalidateAppCaches()
+    res.json({ id: updated.id, xp: updated.xp })
+  } catch (err) {
+    console.error('XP update error:', err)
+    res.status(500).json({ error: 'Failed to update member XP' })
+  }
 })
 
 router.delete('/members/:id', async (req, res): Promise<void> => {
-  const [deleted] = await db.delete(users).where(eq(users.id, req.params.id)).returning()
-  if (!deleted) { res.status(404).json({ error: 'User not found' }); return }
-  await invalidateAppCaches()
-  res.json({ message: 'Deleted' })
+  try {
+    if (req.params.id === req.user?.userId) {
+      res.status(400).json({ error: 'Cannot delete your own admin account' })
+      return
+    }
+    const [deleted] = await db.delete(users).where(eq(users.id, req.params.id)).returning()
+    if (!deleted) { res.status(404).json({ error: 'User not found' }); return }
+    await invalidateAppCaches()
+    res.json({ message: 'Deleted' })
+  } catch (err) {
+    console.error('Delete member error:', err)
+    res.status(500).json({ error: 'Failed to delete member' })
+  }
 })
 
 // ── Announcements CRUD ───────────────────────────────────────────────────────
 router.get('/announcements', async (_req, res) => {
-  const all = sortNewestFirst(await db.select().from(announcements), (a) => a.createdAt)
-  res.json(all)
+  try {
+    const all = sortNewestFirst(await db.select().from(announcements), (a) => a.createdAt)
+    res.json(all)
+  } catch (err) {
+    console.error('Announcements fetch error:', err)
+    res.status(500).json({ error: 'Failed to fetch announcements' })
+  }
 })
 
 router.post('/announcements', async (req, res): Promise<void> => {
-  const { text } = req.body as { text: string }
-  if (!text || typeof text !== 'string' || !text.trim()) { res.status(400).json({ error: 'text is required' }); return }
-  const [ann] = await db.insert(announcements).values({ id: `ann${Date.now()}`, text: text.trim().slice(0, 500) }).returning()
-  await invalidateAppCaches()
-  res.status(201).json(ann)
+  try {
+    const { text } = req.body as { text: string }
+    if (!text || typeof text !== 'string' || !text.trim()) { res.status(400).json({ error: 'text is required' }); return }
+    const [ann] = await db.insert(announcements).values({ id: `ann${Date.now()}`, text: text.trim().slice(0, 500) }).returning()
+    await invalidateAppCaches()
+    res.status(201).json(ann)
+  } catch (err) {
+    console.error('Create announcement error:', err)
+    res.status(500).json({ error: 'Failed to create announcement' })
+  }
 })
 
 router.patch('/announcements/:id', async (req, res): Promise<void> => {
-  const input = req.body as Partial<Announcement>
-  const fields: Partial<typeof announcements.$inferInsert> = {}
-  if (typeof input.text === 'string') fields.text = input.text.trim().slice(0, 500)
-  if (typeof input.active === 'boolean') fields.active = input.active
-  if (Object.keys(fields).length === 0) { res.status(400).json({ error: 'No valid fields provided' }); return }
-  const [updated] = await db.update(announcements).set(fields).where(eq(announcements.id, req.params.id)).returning()
-  if (!updated) { res.status(404).json({ error: 'Announcement not found' }); return }
-  await invalidateAppCaches()
-  res.json(updated)
+  try {
+    const input = req.body as Partial<Announcement>
+    const fields: Partial<typeof announcements.$inferInsert> = {}
+    if (typeof input.text === 'string') fields.text = input.text.trim().slice(0, 500)
+    if (typeof input.active === 'boolean') fields.active = input.active
+    if (Object.keys(fields).length === 0) { res.status(400).json({ error: 'No valid fields provided' }); return }
+    const [updated] = await db.update(announcements).set(fields).where(eq(announcements.id, req.params.id)).returning()
+    if (!updated) { res.status(404).json({ error: 'Announcement not found' }); return }
+    await invalidateAppCaches()
+    res.json(updated)
+  } catch (err) {
+    console.error('Update announcement error:', err)
+    res.status(500).json({ error: 'Failed to update announcement' })
+  }
 })
 
 router.delete('/announcements/:id', async (req, res): Promise<void> => {
-  const [deleted] = await db.delete(announcements).where(eq(announcements.id, req.params.id)).returning()
-  if (!deleted) { res.status(404).json({ error: 'Announcement not found' }); return }
-  await invalidateAppCaches()
-  res.json({ message: 'Deleted' })
+  try {
+    const [deleted] = await db.delete(announcements).where(eq(announcements.id, req.params.id)).returning()
+    if (!deleted) { res.status(404).json({ error: 'Announcement not found' }); return }
+    await invalidateAppCaches()
+    res.json({ message: 'Deleted' })
+  } catch (err) {
+    console.error('Delete announcement error:', err)
+    res.status(500).json({ error: 'Failed to delete announcement' })
+  }
 })
 
 // ── Team CRUD ──────────────────────────────────────────────────────────────
@@ -950,17 +1015,30 @@ router.post('/team', async (req, res): Promise<void> => {
     `).catch(() => {})
     const { name, role, dept, githubUrl, instagramUrl, linkedinUrl, tier, year, image } = req.body
     if (!name || !role || !dept) { res.status(400).json({ error: 'name, role, dept are required' }); return }
+    let safeGithub: string | null = null
+    let safeInsta: string | null = null
+    let safeLinkedin: string | null = null
+    let safeImg: string | null = null
+    try {
+      safeGithub = sanitizeHttpUrl(githubUrl) ?? null
+      safeInsta = sanitizeHttpUrl(instagramUrl) ?? null
+      safeLinkedin = sanitizeHttpUrl(linkedinUrl) ?? null
+      safeImg = sanitizeImageInput(image) ?? null
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Invalid URL or image format' })
+      return
+    }
     const [member] = await db.insert(teamMembers).values({
       id: `tm${Date.now()}`,
-      name,
-      role,
-      dept,
-      githubUrl: typeof githubUrl === 'string' && githubUrl.trim() ? githubUrl.trim() : null,
-      instagramUrl: typeof instagramUrl === 'string' && instagramUrl.trim() ? instagramUrl.trim() : null,
-      linkedinUrl: typeof linkedinUrl === 'string' && linkedinUrl.trim() ? linkedinUrl.trim() : null,
-      tier: tier ?? 'Core',
-      year: typeof year === 'string' && year.trim() ? year.trim() : '2025-26',
-      image: image ?? null,
+      name: String(name).trim().slice(0, 100),
+      role: String(role).trim().slice(0, 100),
+      dept: String(dept).trim().slice(0, 80),
+      githubUrl: safeGithub,
+      instagramUrl: safeInsta,
+      linkedinUrl: safeLinkedin,
+      tier: tier ? String(tier).trim().slice(0, 40) : 'Core',
+      year: typeof year === 'string' && year.trim() ? year.trim().slice(0, 30) : '2025-26',
+      image: safeImg,
     }).returning()
     await invalidateAppCaches()
     res.status(201).json(member)
@@ -983,10 +1061,15 @@ router.patch('/team/:id', async (req, res): Promise<void> => {
     if (typeof input.dept === 'string') fields.dept = input.dept.trim()
     if (typeof input.tier === 'string') fields.tier = input.tier.trim() || 'Core'
     if (typeof input.year === 'string') fields.year = input.year.trim() || '2025-26'
-    if (input.githubUrl !== undefined) fields.githubUrl = typeof input.githubUrl === 'string' && input.githubUrl.trim() ? input.githubUrl.trim() : null
-    if (input.instagramUrl !== undefined) fields.instagramUrl = typeof input.instagramUrl === 'string' && input.instagramUrl.trim() ? input.instagramUrl.trim() : null
-    if (input.linkedinUrl !== undefined) fields.linkedinUrl = typeof input.linkedinUrl === 'string' && input.linkedinUrl.trim() ? input.linkedinUrl.trim() : null
-    if (input.image !== undefined) fields.image = typeof input.image === 'string' && input.image.trim() ? input.image.trim() : null
+    try {
+      if (input.githubUrl !== undefined) fields.githubUrl = sanitizeHttpUrl(input.githubUrl) ?? null
+      if (input.instagramUrl !== undefined) fields.instagramUrl = sanitizeHttpUrl(input.instagramUrl) ?? null
+      if (input.linkedinUrl !== undefined) fields.linkedinUrl = sanitizeHttpUrl(input.linkedinUrl) ?? null
+      if (input.image !== undefined) fields.image = sanitizeImageInput(input.image) ?? null
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Invalid URL or image format' })
+      return
+    }
 
     const [updated] = await db.update(teamMembers).set(fields).where(eq(teamMembers.id, req.params.id)).returning()
     if (!updated) { res.status(404).json({ error: 'Team member not found' }); return }
@@ -1027,17 +1110,30 @@ router.post('/developers', async (req, res): Promise<void> => {
     const { name, role, dept, year, bio, highlights, githubUrl, linkedinUrl, instagramUrl, image, isFounder } = req.body
     if (!name || !role) { res.status(400).json({ error: 'name and role are required' }); return }
     const parsedHighlights = toLineArray(highlights)
+    let safeGithub: string | null = null
+    let safeLinkedin: string | null = null
+    let safeInsta: string | null = null
+    let safeImg: string | null = null
+    try {
+      safeGithub = sanitizeHttpUrl(githubUrl) ?? null
+      safeLinkedin = sanitizeHttpUrl(linkedinUrl) ?? null
+      safeInsta = sanitizeHttpUrl(instagramUrl) ?? null
+      safeImg = sanitizeImageInput(image) ?? null
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Invalid URL or image format' })
+      return
+    }
     const [dev] = await db.insert(developers).values({
-      name: String(name).trim(),
-      role: String(role).trim(),
-      dept: typeof dept === 'string' && dept.trim() ? dept.trim() : 'CSE',
-      year: typeof year === 'string' && year.trim() ? year.trim() : '2025-26',
-      bio: typeof bio === 'string' ? bio.trim() : '',
+      name: String(name).trim().slice(0, 100),
+      role: String(role).trim().slice(0, 100),
+      dept: typeof dept === 'string' && dept.trim() ? dept.trim().slice(0, 60) : 'CSE',
+      year: typeof year === 'string' && year.trim() ? year.trim().slice(0, 30) : '2025-26',
+      bio: typeof bio === 'string' ? bio.trim().slice(0, 2000) : '',
       highlights: parsedHighlights,
-      githubUrl: githubUrl ? String(githubUrl).trim() : null,
-      linkedinUrl: linkedinUrl ? String(linkedinUrl).trim() : null,
-      instagramUrl: instagramUrl ? String(instagramUrl).trim() : null,
-      image: image ? String(image).trim() : null,
+      githubUrl: safeGithub,
+      linkedinUrl: safeLinkedin,
+      instagramUrl: safeInsta,
+      image: safeImg,
       isFounder: Boolean(isFounder),
     }).returning()
     await invalidateAppCaches()
@@ -1061,10 +1157,15 @@ router.patch('/developers/:id', async (req, res): Promise<void> => {
     if (typeof year === 'string') fields.year = year.trim() || '2025-26'
     if (typeof bio === 'string') fields.bio = bio.trim()
     if (highlights !== undefined) fields.highlights = toLineArray(highlights)
-    if (githubUrl !== undefined) fields.githubUrl = githubUrl ? String(githubUrl).trim() : null
-    if (linkedinUrl !== undefined) fields.linkedinUrl = linkedinUrl ? String(linkedinUrl).trim() : null
-    if (instagramUrl !== undefined) fields.instagramUrl = instagramUrl ? String(instagramUrl).trim() : null
-    if (image !== undefined) fields.image = image ? String(image).trim() : null
+    try {
+      if (githubUrl !== undefined) fields.githubUrl = sanitizeHttpUrl(githubUrl) ?? null
+      if (linkedinUrl !== undefined) fields.linkedinUrl = sanitizeHttpUrl(linkedinUrl) ?? null
+      if (instagramUrl !== undefined) fields.instagramUrl = sanitizeHttpUrl(instagramUrl) ?? null
+      if (image !== undefined) fields.image = sanitizeImageInput(image) ?? null
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Invalid URL or image format' })
+      return
+    }
     if (typeof isFounder === 'boolean') fields.isFounder = isFounder
 
     const [updated] = await db.update(developers).set(fields).where(eq(developers.id, devId)).returning()
@@ -1094,78 +1195,119 @@ router.delete('/developers/:id', async (req, res): Promise<void> => {
 
 // ── Events CRUD ────────────────────────────────────────────────────────────
 router.get('/events', async (_req, res) => {
-  const all = await db.select().from(events)
-  const processed = sortNewestFirst(all.map(applyExpirationStatus), (e) => e.date)
-  res.json(processed)
+  try {
+    const all = await db.select().from(events)
+    const processed = sortNewestFirst(all.map(applyExpirationStatus), (e) => e.date)
+    res.json(processed)
+  } catch (err) {
+    console.error('Admin events fetch error:', err)
+    res.status(500).json({ error: 'Failed to load events' })
+  }
 })
 
 router.get('/events/:id/participants', async (req, res) => {
-  const all = await db.select({
-    id: users.id, name: users.name, email: users.email, usn: users.usn,
-    position: userEnrolledEvents.position,
-    awardXp: userEnrolledEvents.awardXp,
-  }).from(userEnrolledEvents)
-    .innerJoin(users, eq(userEnrolledEvents.userId, users.id))
-    .where(eq(userEnrolledEvents.eventId, req.params.id))
-  res.json(all)
+  try {
+    const all = await db.select({
+      id: users.id, name: users.name, email: users.email, usn: users.usn,
+      position: userEnrolledEvents.position,
+      awardXp: userEnrolledEvents.awardXp,
+    }).from(userEnrolledEvents)
+      .innerJoin(users, eq(userEnrolledEvents.userId, users.id))
+      .where(eq(userEnrolledEvents.eventId, req.params.id))
+    res.json(all)
+  } catch (err) {
+    console.error('Event participants fetch error:', err)
+    res.status(500).json({ error: 'Failed to fetch event participants' })
+  }
 })
 
 router.post('/events', async (req, res): Promise<void> => {
-  const { type, date, title, description, slots, total, status, location, accent, image, enrollmentXp, endsAt, benefits, schedule, requirements, externalUrl } = req.body as Partial<Event>
-  if (!type || !date || !title || !description || slots == null || total == null) {
-    res.status(400).json({ error: 'type, date, title, description, slots, total are required' }); return
+  try {
+    const { type, date, title, description, slots, total, status, location, accent, image, enrollmentXp, endsAt, benefits, schedule, requirements, externalUrl } = req.body as Partial<Event>
+    if (!type || !date || !title || !description || slots == null || total == null) {
+      res.status(400).json({ error: 'type, date, title, description, slots, total are required' }); return
+    }
+    let safeImage: string | null = null
+    let safeExternalUrl: string | null = null
+    try {
+      safeImage = sanitizeImageInput(image) ?? null
+      safeExternalUrl = sanitizeHttpUrl(externalUrl) ?? null
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Invalid event URL or image format' })
+      return
+    }
+    const [ev] = await db.insert(events).values({
+      id: `ev${Date.now()}`, type, date, title, description,
+      slots: Math.max(0, Number(slots || 0)), total: Math.max(0, Number(total || 0)),
+      status: status ?? 'Open', location: location ?? 'TBD',
+      accent: accent ?? '#d3ef57', image: safeImage,
+      enrollmentXp: Math.max(0, Number(enrollmentXp ?? 0)),
+      endsAt: toNullableDate(endsAt),
+      benefits: toCommaArray(benefits),
+      schedule: toScheduleArray(schedule),
+      requirements: toCommaArray(requirements),
+      externalUrl: safeExternalUrl,
+      platform: inferPlatformFromUrl(safeExternalUrl),
+    }).returning()
+    await invalidateAppCaches()
+    res.status(201).json(ev)
+  } catch (err) {
+    console.error('Create event error:', err)
+    res.status(500).json({ error: 'Failed to create event' })
   }
-  const [ev] = await db.insert(events).values({
-    id: `ev${Date.now()}`, type, date, title, description,
-    slots: Number(slots || 0), total: Number(total || 0),
-    status: status ?? 'Open', location: location ?? 'TBD',
-    accent: accent ?? '#d3ef57', image: image ?? null,
-    enrollmentXp: Number(enrollmentXp ?? 0),
-    endsAt: toNullableDate(endsAt),
-    benefits: toCommaArray(benefits),
-    schedule: toScheduleArray(schedule),
-    requirements: toCommaArray(requirements),
-    externalUrl: externalUrl ?? null,
-    platform: inferPlatformFromUrl(externalUrl),
-  }).returning()
-  res.status(201).json(ev)
 })
 
 router.patch('/events/:id', async (req, res): Promise<void> => {
-  const input = req.body as Record<string, unknown>
-  const fields: Record<string, unknown> = {}
+  try {
+    const input = req.body as Record<string, unknown>
+    const fields: Record<string, unknown> = {}
 
-  if ('type' in input) fields.type = input.type
-  if ('date' in input) fields.date = input.date
-  if ('title' in input) fields.title = input.title
-  if ('description' in input) fields.description = input.description
-  if ('status' in input) fields.status = input.status
-  if ('location' in input) fields.location = input.location
-  if ('accent' in input) fields.accent = input.accent
-  if ('image' in input) fields.image = input.image
-  if ('slots' in input) fields.slots = Number(input.slots || 0)
-  if ('total' in input) fields.total = Number(input.total || 0)
-  if ('enrollmentXp' in input) fields.enrollmentXp = Number(input.enrollmentXp || 0)
-  if ('endsAt' in input) fields.endsAt = toNullableDate(input.endsAt)
-  if ('benefits' in input) fields.benefits = toCommaArray(input.benefits)
-  if ('requirements' in input) fields.requirements = toCommaArray(input.requirements)
-  if ('schedule' in input) fields.schedule = toScheduleArray(input.schedule)
-  if ('externalUrl' in input) {
-    fields.externalUrl = input.externalUrl
-    fields.platform = inferPlatformFromUrl(input.externalUrl as string)
+    if ('type' in input) fields.type = input.type
+    if ('date' in input) fields.date = input.date
+    if ('title' in input) fields.title = input.title
+    if ('description' in input) fields.description = input.description
+    if ('status' in input) fields.status = input.status
+    if ('location' in input) fields.location = input.location
+    if ('accent' in input) fields.accent = input.accent
+    try {
+      if ('image' in input) fields.image = sanitizeImageInput(input.image) ?? null
+      if ('externalUrl' in input) {
+        const safeUrl = sanitizeHttpUrl(input.externalUrl) ?? null
+        fields.externalUrl = safeUrl
+        fields.platform = inferPlatformFromUrl(safeUrl)
+      }
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Invalid event URL or image format' })
+      return
+    }
+    if ('slots' in input) fields.slots = Math.max(0, Number(input.slots || 0))
+    if ('total' in input) fields.total = Math.max(0, Number(input.total || 0))
+    if ('enrollmentXp' in input) fields.enrollmentXp = Math.max(0, Number(input.enrollmentXp || 0))
+    if ('endsAt' in input) fields.endsAt = toNullableDate(input.endsAt)
+    if ('benefits' in input) fields.benefits = toCommaArray(input.benefits)
+    if ('requirements' in input) fields.requirements = toCommaArray(input.requirements)
+    if ('schedule' in input) fields.schedule = toScheduleArray(input.schedule)
+
+    const [updated] = await db.update(events).set(fields).where(eq(events.id, req.params.id)).returning()
+    if (!updated) { res.status(404).json({ error: 'Event not found' }); return }
+    await invalidateAppCaches()
+    res.json(updated)
+  } catch (err) {
+    console.error('Update event error:', err)
+    res.status(500).json({ error: 'Failed to update event' })
   }
-
-  const [updated] = await db.update(events).set(fields).where(eq(events.id, req.params.id)).returning()
-  if (!updated) { res.status(404).json({ error: 'Event not found' }); return }
-  await invalidateAppCaches()
-  res.json(updated)
 })
 
 router.delete('/events/:id', async (req, res): Promise<void> => {
-  const [deleted] = await db.delete(events).where(eq(events.id, req.params.id)).returning()
-  if (!deleted) { res.status(404).json({ error: 'Event not found' }); return }
-  await invalidateAppCaches()
-  res.json({ message: 'Deleted' })
+  try {
+    const [deleted] = await db.delete(events).where(eq(events.id, req.params.id)).returning()
+    if (!deleted) { res.status(404).json({ error: 'Event not found' }); return }
+    await invalidateAppCaches()
+    res.json({ message: 'Deleted' })
+  } catch (err) {
+    console.error('Delete event error:', err)
+    res.status(500).json({ error: 'Failed to delete event' })
+  }
 })
 
 // ── Challenges CRUD ────────────────────────────────────────────────────────
@@ -1214,334 +1356,472 @@ router.get('/challenges', async (_req, res) => {
 })
 
 router.get('/challenges/:id/participants', async (req, res) => {
-  const all = await db.select({
-    id: users.id, name: users.name, email: users.email, usn: users.usn,
-    verified: userActiveChallenges.verified,
-    position: userActiveChallenges.position,
-    awardXp: userActiveChallenges.awardXp,
-  }).from(userActiveChallenges)
-    .innerJoin(users, eq(userActiveChallenges.userId, users.id))
-    .where(eq(userActiveChallenges.challengeId, req.params.id))
-  res.json(all)
+  try {
+    const all = await db.select({
+      id: users.id, name: users.name, email: users.email, usn: users.usn,
+      verified: userActiveChallenges.verified,
+      position: userActiveChallenges.position,
+      awardXp: userActiveChallenges.awardXp,
+    }).from(userActiveChallenges)
+      .innerJoin(users, eq(userActiveChallenges.userId, users.id))
+      .where(eq(userActiveChallenges.challengeId, req.params.id))
+    res.json(all)
+  } catch (err) {
+    console.error('Challenge participants fetch error:', err)
+    res.status(500).json({ error: 'Failed to fetch challenge participants' })
+  }
 })
 
 router.post('/challenges', async (req, res): Promise<void> => {
-  const { title, difficulty, xp, pool, tags, description, requirements, timeline, prizes, status, enrollmentXp, endsAt, externalUrl, image } = req.body as Partial<Challenge> & { image?: string }
-  if (!title || !difficulty || xp == null || pool == null || !description) {
-    res.status(400).json({ error: 'title, difficulty, xp, pool, description are required' }); return
-  }
-  let ch
   try {
-    ;[ch] = await db.insert(challenges).values({
-      id: `ch${Date.now()}`, title,
-      difficulty: difficulty as Challenge['difficulty'],
-      xp: Number(xp || 0), pool: Number(pool || 0),
-      completions: 0, participants: 0,
-      tags: toCommaArray(tags), description,
-      requirements: toCommaArray(requirements),
-      timeline: toLineArray(timeline),
-      prizes: toLineArray(prizes),
-      status: status ?? 'Open',
-      enrollmentXp: Number(enrollmentXp ?? 0),
-      endsAt: toNullableDate(endsAt),
-      externalUrl: externalUrl ?? null,
-      image: image ?? null,
-    }).returning()
-  } catch (error) {
-    if (!isLegacyChallengeSchemaError(error)) throw error
+    const { title, difficulty, xp, pool, tags, description, requirements, timeline, prizes, status, enrollmentXp, endsAt, externalUrl, image } = req.body as Partial<Challenge> & { image?: string }
+    if (!title || !difficulty || xp == null || pool == null || !description) {
+      res.status(400).json({ error: 'title, difficulty, xp, pool, description are required' }); return
+    }
+    let safeImage: string | null = null
+    let safeExternalUrl: string | null = null
+    try {
+      safeImage = sanitizeImageInput(image) ?? null
+      safeExternalUrl = sanitizeHttpUrl(externalUrl) ?? null
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Invalid challenge URL or image format' })
+      return
+    }
+    let ch
+    try {
       ;[ch] = await db.insert(challenges).values({
         id: `ch${Date.now()}`, title,
         difficulty: difficulty as Challenge['difficulty'],
-        xp: Number(xp || 0), pool: Number(pool || 0),
+        xp: Math.max(0, Number(xp || 0)), pool: Math.max(0, Number(pool || 0)),
         completions: 0, participants: 0,
         tags: toCommaArray(tags), description,
+        requirements: toCommaArray(requirements),
+        timeline: toLineArray(timeline),
+        prizes: toLineArray(prizes),
         status: status ?? 'Open',
-        enrollmentXp: Number(enrollmentXp ?? 0),
+        enrollmentXp: Math.max(0, Number(enrollmentXp ?? 0)),
         endsAt: toNullableDate(endsAt),
-        externalUrl: externalUrl ?? null,
-        image: image ?? null,
+        externalUrl: safeExternalUrl,
+        image: safeImage,
       }).returning()
-    ch = { ...ch, requirements: [], timeline: [], prizes: [] }
+    } catch (error) {
+      if (!isLegacyChallengeSchemaError(error)) throw error
+        ;[ch] = await db.insert(challenges).values({
+          id: `ch${Date.now()}`, title,
+          difficulty: difficulty as Challenge['difficulty'],
+          xp: Math.max(0, Number(xp || 0)), pool: Math.max(0, Number(pool || 0)),
+          completions: 0, participants: 0,
+          tags: toCommaArray(tags), description,
+          status: status ?? 'Open',
+          enrollmentXp: Math.max(0, Number(enrollmentXp ?? 0)),
+          endsAt: toNullableDate(endsAt),
+          externalUrl: safeExternalUrl,
+          image: safeImage,
+        }).returning()
+      ch = { ...ch, requirements: [], timeline: [], prizes: [] }
+    }
+    await invalidateAppCaches()
+    res.status(201).json(ch)
+  } catch (err) {
+    console.error('Create challenge error:', err)
+    res.status(500).json({ error: 'Failed to create challenge' })
   }
-  res.status(201).json(ch)
 })
 
 router.patch('/challenges/:id', async (req, res): Promise<void> => {
-  const input = req.body as Record<string, unknown>
-  const fields: Record<string, unknown> = {}
-
-  if ('title' in input) fields.title = input.title
-  if ('difficulty' in input) fields.difficulty = input.difficulty
-  if ('description' in input) fields.description = input.description
-  if ('status' in input) fields.status = input.status
-  if ('xp' in input) fields.xp = Number(input.xp || 0)
-  if ('pool' in input) fields.pool = Number(input.pool || 0)
-  if ('enrollmentXp' in input) fields.enrollmentXp = Number(input.enrollmentXp || 0)
-  if ('endsAt' in input) fields.endsAt = toNullableDate(input.endsAt)
-  if ('tags' in input) fields.tags = toCommaArray(input.tags)
-  if ('requirements' in input) fields.requirements = toCommaArray(input.requirements)
-  if ('timeline' in input) fields.timeline = toLineArray(input.timeline)
-  if ('prizes' in input) fields.prizes = toLineArray(input.prizes)
-  if ('externalUrl' in input) fields.externalUrl = input.externalUrl
-  if ('image' in input) fields.image = input.image
-
-  let updated
   try {
-    ;[updated] = await db.update(challenges).set(fields).where(eq(challenges.id, req.params.id)).returning()
-  } catch (error) {
-    if (!isLegacyChallengeSchemaError(error)) throw error
-    const legacyFields = { ...fields }
-    delete legacyFields.requirements
-    delete legacyFields.timeline
-    delete legacyFields.prizes
-      ;[updated] = await db.update(challenges).set(legacyFields).where(eq(challenges.id, req.params.id)).returning()
-    if (updated) updated = { ...updated, requirements: [], timeline: [], prizes: [] }
+    const input = req.body as Record<string, unknown>
+    const fields: Record<string, unknown> = {}
+
+    if ('title' in input) fields.title = input.title
+    if ('difficulty' in input) fields.difficulty = input.difficulty
+    if ('description' in input) fields.description = input.description
+    if ('status' in input) fields.status = input.status
+    if ('xp' in input) fields.xp = Math.max(0, Number(input.xp || 0))
+    if ('pool' in input) fields.pool = Math.max(0, Number(input.pool || 0))
+    if ('enrollmentXp' in input) fields.enrollmentXp = Math.max(0, Number(input.enrollmentXp || 0))
+    if ('endsAt' in input) fields.endsAt = toNullableDate(input.endsAt)
+    if ('tags' in input) fields.tags = toCommaArray(input.tags)
+    if ('requirements' in input) fields.requirements = toCommaArray(input.requirements)
+    if ('timeline' in input) fields.timeline = toLineArray(input.timeline)
+    if ('prizes' in input) fields.prizes = toLineArray(input.prizes)
+    try {
+      if ('externalUrl' in input) fields.externalUrl = sanitizeHttpUrl(input.externalUrl) ?? null
+      if ('image' in input) fields.image = sanitizeImageInput(input.image) ?? null
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Invalid challenge URL or image format' })
+      return
+    }
+
+    let updated
+    try {
+      ;[updated] = await db.update(challenges).set(fields).where(eq(challenges.id, req.params.id)).returning()
+    } catch (error) {
+      if (!isLegacyChallengeSchemaError(error)) throw error
+      const legacyFields = { ...fields }
+      delete legacyFields.requirements
+      delete legacyFields.timeline
+      delete legacyFields.prizes
+        ;[updated] = await db.update(challenges).set(legacyFields).where(eq(challenges.id, req.params.id)).returning()
+      if (updated) updated = { ...updated, requirements: [], timeline: [], prizes: [] }
+    }
+    if (!updated) { res.status(404).json({ error: 'Challenge not found' }); return }
+    await invalidateAppCaches()
+    res.json(updated)
+  } catch (err) {
+    console.error('Update challenge error:', err)
+    res.status(500).json({ error: 'Failed to update challenge' })
   }
-  if (!updated) { res.status(404).json({ error: 'Challenge not found' }); return }
-  await invalidateAppCaches()
-  res.json(updated)
 })
 
 router.delete('/challenges/:id', async (req, res): Promise<void> => {
-  const [deleted] = await db.delete(challenges).where(eq(challenges.id, req.params.id)).returning()
-  if (!deleted) { res.status(404).json({ error: 'Challenge not found' }); return }
-  await invalidateAppCaches()
-  res.json({ message: 'Deleted' })
+  try {
+    const [deleted] = await db.delete(challenges).where(eq(challenges.id, req.params.id)).returning()
+    if (!deleted) { res.status(404).json({ error: 'Challenge not found' }); return }
+    await invalidateAppCaches()
+    res.json({ message: 'Deleted' })
+  } catch (err) {
+    console.error('Delete challenge error:', err)
+    res.status(500).json({ error: 'Failed to delete challenge' })
+  }
 })
 
 // ── Gallery CRUD ───────────────────────────────────────────────────────────
 router.get('/gallery', async (_req, res) => {
-  const all = await db.select().from(gallery)
-  res.json(sortNewestFirst(all, (g) => g.date, (g) => g.year))
+  try {
+    const all = await db.select().from(gallery)
+    res.json(sortNewestFirst(all, (g) => g.date, (g) => g.year))
+  } catch (err) {
+    console.error('Admin gallery fetch error:', err)
+    res.status(500).json({ error: 'Failed to load gallery' })
+  }
 })
 
 router.post('/gallery', async (req, res): Promise<void> => {
-  const { tag, year, label, span, img, driveUrl, eventTitle, date } = req.body as {
-    tag?: string; year?: string; label?: string; span?: string; img?: string; driveUrl?: string; eventTitle?: string; date?: string
-  }
-  const imageInput = typeof img === 'string' ? img.trim() : ''
-  const derivedYear = (year || '').trim() || (date?.match(/\b(20\d{2}|19\d{2})\b/)?.[1] ?? String(new Date().getFullYear()))
+  try {
+    const { tag, year, label, span, img, driveUrl, eventTitle, date } = req.body as {
+      tag?: string; year?: string; label?: string; span?: string; img?: string; driveUrl?: string; eventTitle?: string; date?: string
+    }
+    const derivedYear = (year || '').trim() || (date?.match(/\b(20\d{2}|19\d{2})\b/)?.[1] ?? String(new Date().getFullYear()))
 
-  if (!tag || !derivedYear || !label) {
-    res.status(400).json({ error: 'tag, year, label are required' }); return
-  }
+    if (!tag || !derivedYear || !label) {
+      res.status(400).json({ error: 'tag, year, label are required' }); return
+    }
 
-  const normalizedDrive = typeof driveUrl === 'string' && driveUrl.trim() ? driveUrl.trim() : null
-  if (!imageInput) {
-    res.status(400).json({ error: normalizedDrive ? 'img (thumbnail) is required for Drive link cards' : 'img is required' })
-    return
-  }
+    let safeImg: string | null = null
+    let normalizedDrive: string | null = null
+    try {
+      safeImg = sanitizeImageInput(img) ?? null
+      normalizedDrive = sanitizeHttpUrl(driveUrl) ?? null
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Invalid gallery URL or image format' })
+      return
+    }
+    if (!safeImg) {
+      res.status(400).json({ error: normalizedDrive ? 'img (thumbnail) is required for Drive link cards' : 'img is required' })
+      return
+    }
 
-  const [photo] = await db.insert(gallery).values({
-    id: `g${Date.now()}`,
-    tag,
-    year: derivedYear,
-    label: label.trim(),
-    span: span ?? '',
-    img: imageInput,
-    driveUrl: normalizedDrive,
-    eventTitle: typeof eventTitle === 'string' && eventTitle.trim() ? eventTitle.trim() : null,
-    date: typeof date === 'string' && date.trim() ? date.trim() : null,
-  }).returning()
-  res.status(201).json(photo)
+    const [photo] = await db.insert(gallery).values({
+      id: `g${Date.now()}`,
+      tag,
+      year: derivedYear,
+      label: label.trim(),
+      span: span ?? '',
+      img: safeImg,
+      driveUrl: normalizedDrive,
+      eventTitle: typeof eventTitle === 'string' && eventTitle.trim() ? eventTitle.trim() : null,
+      date: typeof date === 'string' && date.trim() ? date.trim() : null,
+    }).returning()
+    await invalidateAppCaches()
+    res.status(201).json(photo)
+  } catch (err) {
+    console.error('Create gallery error:', err)
+    res.status(500).json({ error: 'Failed to create gallery item' })
+  }
 })
 
 router.patch('/gallery/:id', async (req, res): Promise<void> => {
-  const input = req.body as Record<string, unknown>
-  const fields: Record<string, unknown> = {}
+  try {
+    const input = req.body as Record<string, unknown>
+    const fields: Record<string, unknown> = {}
 
-  if ('tag' in input && typeof input.tag === 'string') fields.tag = input.tag.trim()
-  if ('label' in input && typeof input.label === 'string') fields.label = input.label.trim()
-  if ('span' in input && typeof input.span === 'string') fields.span = input.span
-  if ('img' in input && typeof input.img === 'string' && input.img.trim()) fields.img = input.img.trim()
-  if ('driveUrl' in input) {
-    fields.driveUrl = typeof input.driveUrl === 'string' && input.driveUrl.trim() ? input.driveUrl.trim() : null
-  }
-  if ('eventTitle' in input) {
-    fields.eventTitle = typeof input.eventTitle === 'string' && input.eventTitle.trim() ? input.eventTitle.trim() : null
-  }
-  if ('date' in input) {
-    fields.date = typeof input.date === 'string' && input.date.trim() ? input.date.trim() : null
-  }
-  if ('year' in input && typeof input.year === 'string' && input.year.trim()) {
-    fields.year = input.year.trim()
-  } else if (typeof fields.date === 'string') {
-    const yr = fields.date.match(/\b(20\d{2}|19\d{2})\b/)?.[1]
-    if (yr) fields.year = yr
-  }
+    if ('tag' in input && typeof input.tag === 'string') fields.tag = input.tag.trim()
+    if ('label' in input && typeof input.label === 'string') fields.label = input.label.trim()
+    if ('span' in input && typeof input.span === 'string') fields.span = input.span
+    try {
+      if ('img' in input && typeof input.img === 'string' && input.img.trim()) {
+        fields.img = sanitizeImageInput(input.img) ?? undefined
+      }
+      if ('driveUrl' in input) {
+        fields.driveUrl = sanitizeHttpUrl(input.driveUrl) ?? null
+      }
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Invalid gallery URL or image format' })
+      return
+    }
+    if ('eventTitle' in input) {
+      fields.eventTitle = typeof input.eventTitle === 'string' && input.eventTitle.trim() ? input.eventTitle.trim() : null
+    }
+    if ('date' in input) {
+      fields.date = typeof input.date === 'string' && input.date.trim() ? input.date.trim() : null
+    }
+    if ('year' in input && typeof input.year === 'string' && input.year.trim()) {
+      fields.year = input.year.trim()
+    } else if (typeof fields.date === 'string') {
+      const yr = fields.date.match(/\b(20\d{2}|19\d{2})\b/)?.[1]
+      if (yr) fields.year = yr
+    }
 
-  if (Object.keys(fields).length === 0) {
-    res.status(400).json({ error: 'No valid fields to update' }); return
-  }
+    if (Object.keys(fields).length === 0) {
+      res.status(400).json({ error: 'No valid fields to update' }); return
+    }
 
-  const [updated] = await db.update(gallery).set(fields).where(eq(gallery.id, req.params.id)).returning()
-  if (!updated) { res.status(404).json({ error: 'Photo not found' }); return }
-  await invalidateAppCaches()
-  res.json(updated)
+    const [updated] = await db.update(gallery).set(fields).where(eq(gallery.id, req.params.id)).returning()
+    if (!updated) { res.status(404).json({ error: 'Photo not found' }); return }
+    await invalidateAppCaches()
+    res.json(updated)
+  } catch (err) {
+    console.error('Update gallery error:', err)
+    res.status(500).json({ error: 'Failed to update gallery item' })
+  }
 })
 
 router.delete('/gallery/:id', async (req, res): Promise<void> => {
-  const [deleted] = await db.delete(gallery).where(eq(gallery.id, req.params.id)).returning()
-  if (!deleted) { res.status(404).json({ error: 'Photo not found' }); return }
-  await invalidateAppCaches()
-  res.json({ message: 'Deleted' })
+  try {
+    const [deleted] = await db.delete(gallery).where(eq(gallery.id, req.params.id)).returning()
+    if (!deleted) { res.status(404).json({ error: 'Photo not found' }); return }
+    await invalidateAppCaches()
+    res.json({ message: 'Deleted' })
+  } catch (err) {
+    console.error('Delete gallery error:', err)
+    res.status(500).json({ error: 'Failed to delete gallery item' })
+  }
 })
 
 // ── Projects CRUD ──────────────────────────────────────────────────────────
 router.get('/projects', async (_req, res) => {
-  const all = await db.select().from(projects)
-  res.json(sortNewestFirst(all))
+  try {
+    const all = await db.select().from(projects)
+    res.json(sortNewestFirst(all))
+  } catch (err) {
+    console.error('Admin projects fetch error:', err)
+    res.status(500).json({ error: 'Failed to load projects' })
+  }
 })
 
 router.post('/projects', async (req, res): Promise<void> => {
-  const { title, description, status, tech, stars, forks, img, githubUrl } = req.body as Partial<Project> & { githubUrl?: string }
-  if (!title || !description || !status) {
-    res.status(400).json({ error: 'title, description, status are required' }); return
-  }
+  try {
+    const { title, description, status, tech, stars, forks, img, githubUrl } = req.body as Partial<Project> & { githubUrl?: string }
+    if (!title || !description || !status) {
+      res.status(400).json({ error: 'title, description, status are required' }); return
+    }
 
-  // Auto-fetch stars & forks from GitHub if URL given
-  let finalStars = Number(stars ?? 0)
-  let finalForks = Number(forks ?? 0)
-  if (githubUrl) {
+    let safeGithub: string | null = null
+    let safeImg = ''
     try {
-      const match = githubUrl.match(/github\.com\/([^/]+)\/([^/]+)/)
-      if (match) {
-        const ghRes = await fetch(`https://api.github.com/repos/${match[1]}/${match[2]}`, {
-          headers: { 'User-Agent': 'code-dynamos-app' },
-          signal: AbortSignal.timeout(2000),
-        })
-        if (ghRes.ok) {
-          const ghData = await ghRes.json() as { stargazers_count: number; forks_count: number }
-          finalStars = ghData.stargazers_count ?? finalStars
-          finalForks = ghData.forks_count ?? finalForks
-        }
-      }
-    } catch { /* use provided values */ }
-  }
+      safeGithub = sanitizeHttpUrl(githubUrl) ?? null
+      safeImg = (img ? sanitizeImageInput(img) : '') ?? ''
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Invalid project URL or image format' })
+      return
+    }
 
-  const [proj] = await db.insert(projects).values({
-    id: `p${Date.now()}`, title, description,
-    status: status as Project['status'],
-    tech: tech ?? [], stars: finalStars, forks: finalForks,
-    img: img ?? '', githubUrl: githubUrl ?? null,
-  }).returning()
-  res.status(201).json(proj)
+    // Auto-fetch stars & forks from GitHub if URL given
+    let finalStars = Math.max(0, Number(stars ?? 0))
+    let finalForks = Math.max(0, Number(forks ?? 0))
+    if (safeGithub) {
+      try {
+        const match = safeGithub.match(/github\.com\/([^/]+)\/([^/]+)/)
+        if (match) {
+          const ghRes = await fetch(`https://api.github.com/repos/${match[1]}/${match[2]}`, {
+            headers: { 'User-Agent': 'code-dynamos-app' },
+            signal: AbortSignal.timeout(2000),
+          })
+          if (ghRes.ok) {
+            const ghData = await ghRes.json() as { stargazers_count: number; forks_count: number }
+            finalStars = ghData.stargazers_count ?? finalStars
+            finalForks = ghData.forks_count ?? finalForks
+          }
+        }
+      } catch { /* use provided values */ }
+    }
+
+    const [proj] = await db.insert(projects).values({
+      id: `p${Date.now()}`, title, description,
+      status: status as Project['status'],
+      tech: tech ?? [], stars: finalStars, forks: finalForks,
+      img: safeImg, githubUrl: safeGithub,
+    }).returning()
+    await invalidateAppCaches()
+    res.status(201).json(proj)
+  } catch (err) {
+    console.error('Create project error:', err)
+    res.status(500).json({ error: 'Failed to create project' })
+  }
 })
 
 router.patch('/projects/:id', async (req, res): Promise<void> => {
-  const body = req.body as Partial<Project> & { githubUrl?: string }
+  try {
+    const body = req.body as Partial<Project> & { githubUrl?: string }
+    const fields: Record<string, unknown> = {}
+    if (typeof body.title === 'string') fields.title = body.title
+    if (typeof body.description === 'string') fields.description = body.description
+    if (typeof body.status === 'string') fields.status = body.status
+    if (Array.isArray(body.tech)) fields.tech = body.tech
+    if (typeof body.stars === 'number' && Number.isFinite(body.stars)) fields.stars = Math.max(0, Math.floor(body.stars))
+    if (typeof body.forks === 'number' && Number.isFinite(body.forks)) fields.forks = Math.max(0, Math.floor(body.forks))
 
-  // Auto-refresh stars & forks if a githubUrl is present
-  if (body.githubUrl) {
     try {
-      const match = body.githubUrl.match(/github\.com\/([^/]+)\/([^/]+)/)
-      if (match) {
-        const ghRes = await fetch(`https://api.github.com/repos/${match[1]}/${match[2]}`, {
-          headers: { 'User-Agent': 'code-dynamos-app' },
-          signal: AbortSignal.timeout(2000),
-        })
-        if (ghRes.ok) {
-          const ghData = await ghRes.json() as { stargazers_count: number; forks_count: number }
-          body.stars = ghData.stargazers_count
-          body.forks = ghData.forks_count
-        }
-      }
-    } catch { /* keep existing values */ }
-  }
+      if (body.img !== undefined) fields.img = sanitizeImageInput(body.img) ?? ''
+      if (body.githubUrl !== undefined) fields.githubUrl = sanitizeHttpUrl(body.githubUrl) ?? null
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Invalid project URL or image format' })
+      return
+    }
 
-  const [updated] = await db.update(projects).set(body).where(eq(projects.id, req.params.id)).returning()
-  if (!updated) { res.status(404).json({ error: 'Project not found' }); return }
-  await invalidateAppCaches()
-  res.json(updated)
+    // Auto-refresh stars & forks if a githubUrl is present
+    const ghUrl = fields.githubUrl as string | undefined
+    if (ghUrl) {
+      try {
+        const match = ghUrl.match(/github\.com\/([^/]+)\/([^/]+)/)
+        if (match) {
+          const ghRes = await fetch(`https://api.github.com/repos/${match[1]}/${match[2]}`, {
+            headers: { 'User-Agent': 'code-dynamos-app' },
+            signal: AbortSignal.timeout(2000),
+          })
+          if (ghRes.ok) {
+            const ghData = await ghRes.json() as { stargazers_count: number; forks_count: number }
+            fields.stars = ghData.stargazers_count
+            fields.forks = ghData.forks_count
+          }
+        }
+      } catch { /* keep existing values */ }
+    }
+
+    const [updated] = await db.update(projects).set(fields).where(eq(projects.id, req.params.id)).returning()
+    if (!updated) { res.status(404).json({ error: 'Project not found' }); return }
+    await invalidateAppCaches()
+    res.json(updated)
+  } catch (err) {
+    console.error('Update project error:', err)
+    res.status(500).json({ error: 'Failed to update project' })
+  }
 })
 
 router.delete('/projects/:id', async (req, res): Promise<void> => {
-  const [deleted] = await db.delete(projects).where(eq(projects.id, req.params.id)).returning()
-  if (!deleted) { res.status(404).json({ error: 'Project not found' }); return }
-  await invalidateAppCaches()
-  res.json({ message: 'Deleted' })
+  try {
+    const [deleted] = await db.delete(projects).where(eq(projects.id, req.params.id)).returning()
+    if (!deleted) { res.status(404).json({ error: 'Project not found' }); return }
+    await invalidateAppCaches()
+    res.json({ message: 'Deleted' })
+  } catch (err) {
+    console.error('Delete project error:', err)
+    res.status(500).json({ error: 'Failed to delete project' })
+  }
 })
 
 // ── Winners & Verifications ────────────────────────────────────────────────
 router.post('/challenges/:id/winners', async (req, res): Promise<void> => {
-  const { winners } = req.body as { winners: { userId: string; position: number; awardXp: number }[] }
-  if (!winners || !Array.isArray(winners)) { res.status(400).json({ error: 'winners array is required' }); return }
+  try {
+    const { winners } = req.body as { winners: { userId: string; position: number; awardXp: number }[] }
+    if (!winners || !Array.isArray(winners)) { res.status(400).json({ error: 'winners array is required' }); return }
 
-  const challengeId = req.params.id
-  for (const w of winners) {
-    const [existing] = await db.select().from(userActiveChallenges)
-      .where(and(eq(userActiveChallenges.userId, w.userId), eq(userActiveChallenges.challengeId, challengeId)))
+    const challengeId = req.params.id
+    for (const w of winners) {
+      if (!w?.userId || !Number.isFinite(w.position) || !Number.isFinite(w.awardXp) || w.awardXp < 0) continue
+      const safePos = Math.max(1, Math.floor(w.position))
+      const safeAwardXp = Math.floor(w.awardXp)
+      const [existing] = await db.select().from(userActiveChallenges)
+        .where(and(eq(userActiveChallenges.userId, w.userId), eq(userActiveChallenges.challengeId, challengeId)))
 
-    const oldXp = existing?.awardXp || 0
-    const diff = w.awardXp - oldXp
+      const oldXp = existing?.awardXp || 0
+      const diff = safeAwardXp - oldXp
 
-    await db.update(userActiveChallenges)
-      .set({ position: w.position, awardXp: w.awardXp, verified: true, completed: true })
-      .where(and(eq(userActiveChallenges.userId, w.userId), eq(userActiveChallenges.challengeId, challengeId)))
+      await db.update(userActiveChallenges)
+        .set({ position: safePos, awardXp: safeAwardXp, verified: true, completed: true })
+        .where(and(eq(userActiveChallenges.userId, w.userId), eq(userActiveChallenges.challengeId, challengeId)))
 
-    if (diff !== 0) {
-      await db.update(users)
-        .set({ xp: sql`${users.xp} + ${diff}` })
-        .where(eq(users.id, w.userId))
+      if (diff !== 0) {
+        await db.update(users)
+          .set({ xp: sql`GREATEST(${users.xp} + ${diff}, 0)` })
+          .where(eq(users.id, w.userId))
+      }
     }
+    await invalidateAppCaches()
+    res.json({ message: 'Winners assigned and XP awarded' })
+  } catch (err) {
+    console.error('Challenge winners error:', err)
+    res.status(500).json({ error: 'Failed to assign challenge winners' })
   }
-  await invalidateAppCaches()
-  res.json({ message: 'Winners assigned and XP awarded' })
 })
 
 router.post('/events/:id/winners', async (req, res): Promise<void> => {
-  const { winners } = req.body as { winners: { userId: string; position: number; awardXp: number }[] }
-  if (!winners || !Array.isArray(winners)) { res.status(400).json({ error: 'winners array is required' }); return }
+  try {
+    const { winners } = req.body as { winners: { userId: string; position: number; awardXp: number }[] }
+    if (!winners || !Array.isArray(winners)) { res.status(400).json({ error: 'winners array is required' }); return }
 
-  const eventId = req.params.id
-  for (const w of winners) {
-    const [existing] = await db.select().from(userEnrolledEvents)
-      .where(and(eq(userEnrolledEvents.userId, w.userId), eq(userEnrolledEvents.eventId, eventId)))
+    const eventId = req.params.id
+    for (const w of winners) {
+      if (!w?.userId || !Number.isFinite(w.position) || !Number.isFinite(w.awardXp) || w.awardXp < 0) continue
+      const safePos = Math.max(1, Math.floor(w.position))
+      const safeAwardXp = Math.floor(w.awardXp)
+      const [existing] = await db.select().from(userEnrolledEvents)
+        .where(and(eq(userEnrolledEvents.userId, w.userId), eq(userEnrolledEvents.eventId, eventId)))
 
-    const oldXp = existing?.awardXp || 0
-    const diff = w.awardXp - oldXp
+      const oldXp = existing?.awardXp || 0
+      const diff = safeAwardXp - oldXp
 
-    await db.update(userEnrolledEvents)
-      .set({ position: w.position, awardXp: w.awardXp })
-      .where(and(eq(userEnrolledEvents.userId, w.userId), eq(userEnrolledEvents.eventId, eventId)))
+      await db.update(userEnrolledEvents)
+        .set({ position: safePos, awardXp: safeAwardXp })
+        .where(and(eq(userEnrolledEvents.userId, w.userId), eq(userEnrolledEvents.eventId, eventId)))
 
-    if (diff !== 0) {
-      await db.update(users)
-        .set({ xp: sql`${users.xp} + ${diff}` })
-        .where(eq(users.id, w.userId))
+      if (diff !== 0) {
+        await db.update(users)
+          .set({ xp: sql`GREATEST(${users.xp} + ${diff}, 0)` })
+          .where(eq(users.id, w.userId))
+      }
     }
+    await invalidateAppCaches()
+    res.json({ message: 'Event winners assigned and XP awarded' })
+  } catch (err) {
+    console.error('Event winners error:', err)
+    res.status(500).json({ error: 'Failed to assign event winners' })
   }
-  await invalidateAppCaches()
-  res.json({ message: 'Event winners assigned and XP awarded' })
 })
 
 router.post('/challenges/verify', async (req, res): Promise<void> => {
-  const { userId, challengeId } = req.body as { userId: string; challengeId: string }
-  if (!userId || !challengeId) { res.status(400).json({ error: 'userId and challengeId are required' }); return }
+  try {
+    const { userId, challengeId } = req.body as { userId: string; challengeId: string }
+    if (!userId || !challengeId) { res.status(400).json({ error: 'userId and challengeId are required' }); return }
 
-  const [enrollment] = await db.select().from(userActiveChallenges)
-    .where(and(eq(userActiveChallenges.userId, userId), eq(userActiveChallenges.challengeId, challengeId)))
+    const [enrollment] = await db.select().from(userActiveChallenges)
+      .where(and(eq(userActiveChallenges.userId, userId), eq(userActiveChallenges.challengeId, challengeId)))
 
-  if (!enrollment) { res.status(404).json({ error: 'Enrollment not found' }); return }
-  if (enrollment.verified) { res.status(400).json({ error: 'Already verified' }); return }
+    if (!enrollment) { res.status(404).json({ error: 'Enrollment not found' }); return }
+    if (enrollment.verified) { res.status(400).json({ error: 'Already verified' }); return }
 
-  const [challenge] = await db.select({ id: challenges.id, xp: challenges.xp }).from(challenges).where(eq(challenges.id, challengeId))
-  if (!challenge) { res.status(404).json({ error: 'Challenge not found' }); return }
+    const [challenge] = await db.select({ id: challenges.id, xp: challenges.xp }).from(challenges).where(eq(challenges.id, challengeId))
+    if (!challenge) { res.status(404).json({ error: 'Challenge not found' }); return }
 
-  await db.update(userActiveChallenges)
-    .set({ verified: true, completed: true })
-    .where(and(eq(userActiveChallenges.userId, userId), eq(userActiveChallenges.challengeId, challengeId)))
+    await db.update(userActiveChallenges)
+      .set({ verified: true, completed: true })
+      .where(and(eq(userActiveChallenges.userId, userId), eq(userActiveChallenges.challengeId, challengeId)))
 
-  await db.update(users)
-    .set({ xp: sql`${users.xp} + ${challenge.xp}` })
-    .where(eq(users.id, userId))
+    await db.update(users)
+      .set({ xp: sql`${users.xp} + ${challenge.xp}` })
+      .where(eq(users.id, userId))
 
-  await db.update(challenges)
-    .set({ completions: sql`${challenges.completions} + 1` })
-    .where(eq(challenges.id, challengeId))
+    await db.update(challenges)
+      .set({ completions: sql`${challenges.completions} + 1` })
+      .where(eq(challenges.id, challengeId))
 
-  await invalidateAppCaches()
-  res.json({ message: 'Challenge verified and XP awarded' })
+    await invalidateAppCaches()
+    res.json({ message: 'Challenge verified and XP awarded' })
+  } catch (err) {
+    console.error('Verify challenge error:', err)
+    res.status(500).json({ error: 'Failed to verify challenge' })
+  }
 })
 
 export default router

@@ -46,10 +46,14 @@ router.post('/logout', (_req, res) => {
 // POST /api/auth/login
 router.post('/login', authRateLimiter, async (req, res): Promise<void> => {
   try {
-    const { email, password } = req.body as { email?: string; password?: string }
+    const { email, password } = req.body as { email?: unknown; password?: unknown }
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       res.status(400).json({ error: 'Email and password are required' })
+      return
+    }
+    if (password.length > 128) {
+      res.status(400).json({ error: 'Invalid credentials' })
       return
     }
 
@@ -88,26 +92,43 @@ router.post('/login', authRateLimiter, async (req, res): Promise<void> => {
 router.post('/signup', authRateLimiter, async (req, res): Promise<void> => {
   try {
     const { email, name, password, track, usn, department, year, semester } = req.body as {
-      email?: string
-      name?: string
-      password?: string
-      track?: string
-      usn?: string
-      department?: string
-      year?: string
-      semester?: string
+      email?: unknown
+      name?: unknown
+      password?: unknown
+      track?: unknown
+      usn?: unknown
+      department?: unknown
+      year?: unknown
+      semester?: unknown
     }
 
-    if (!email || !name || !password || !track) {
+    if (
+      typeof email !== 'string' ||
+      typeof name !== 'string' ||
+      typeof password !== 'string' ||
+      typeof track !== 'string' ||
+      !email.trim() ||
+      !name.trim() ||
+      !track.trim()
+    ) {
       res.status(400).json({ error: 'All fields are required' })
       return
     }
-    if (password.length < 8) {
-      res.status(400).json({ error: 'Password must be at least 8 characters' })
+    const emailLower = email.toLowerCase().trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLower) || emailLower.length > 160) {
+      res.status(400).json({ error: 'Invalid email address format' })
+      return
+    }
+    if (!emailLower.endsWith('@cmr.edu.in')) {
+      res.status(403).json({ error: 'Only student accounts ending with @cmr.edu.in are allowed to sign up.' })
+      return
+    }
+    if (password.length < 8 || password.length > 128) {
+      res.status(400).json({ error: 'Password must be between 8 and 128 characters' })
       return
     }
 
-    const [existing] = await db.select().from(users).where(eq(users.email, email.toLowerCase().trim()))
+    const [existing] = await db.select().from(users).where(eq(users.email, emailLower))
     if (existing) {
       res.status(409).json({ error: 'An account with this email already exists' })
       return
@@ -117,17 +138,17 @@ router.post('/signup', authRateLimiter, async (req, res): Promise<void> => {
 
     const [newUser] = await db.insert(users).values({
       id,
-      email: email.toLowerCase().trim(),
-      name: name.trim(),
+      email: emailLower,
+      name: name.trim().slice(0, 80),
       role: 'member',
       passwordHash: bcrypt.hashSync(password, 10),
-      usn: usn ? usn.trim() : null,
-      department: department ? department.trim() : null,
-      year: year ? year.trim() : null,
-      semester: semester ? semester.trim() : null,
+      usn: typeof usn === 'string' && usn.trim() ? usn.trim().slice(0, 30) : null,
+      department: typeof department === 'string' && department.trim() ? department.trim().slice(0, 60) : null,
+      year: typeof year === 'string' && year.trim() ? year.trim().slice(0, 30) : null,
+      semester: typeof semester === 'string' && semester.trim() ? semester.trim().slice(0, 20) : null,
       xp: 0,
       rank: 0,
-      track: track.trim(),
+      track: track.trim().slice(0, 50),
     }).returning()
 
     const token = signToken({ userId: newUser.id, email: newUser.email, name: newUser.name, role: newUser.role as 'member' | 'admin' })
@@ -164,13 +185,13 @@ router.get('/me', authenticate, async (req, res): Promise<void> => {
 // POST /api/auth/forgot-password
 router.post('/forgot-password', authRateLimiter, async (req, res): Promise<void> => {
   try {
-    const { email } = req.body
-    if (!email) {
-      res.status(400).json({ error: 'Email is required' })
+    const { email } = req.body as { email?: unknown }
+    if (typeof email !== 'string' || !email.trim() || email.length > 160) {
+      res.status(400).json({ error: 'Valid email is required' })
       return
     }
 
-    const emailStr = String(email).toLowerCase().trim()
+    const emailStr = email.toLowerCase().trim()
     const [user] = await db.select().from(users).where(eq(users.email, emailStr))
     if (!user) {
       res.json({ message: 'If an account exists, a reset link was sent.' })
@@ -283,9 +304,9 @@ router.post('/google', authRateLimiter, async (req, res): Promise<void> => {
       return
     }
 
-    const { email, name, sub: googleId } = payload
-    if (!email) {
-      res.status(400).json({ error: 'Email not provided by Google' })
+    const { email, email_verified: emailVerified, name, sub: googleId } = payload
+    if (!email || emailVerified === false) {
+      res.status(400).json({ error: 'Verified email not provided by Google' })
       return
     }
 

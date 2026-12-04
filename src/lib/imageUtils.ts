@@ -1,4 +1,23 @@
 /**
+ * Validates and normalizes user-submitted external links to safe http/https URLs.
+ * Blocks javascript:, data:, vbscript:, file:, and other dangerous URI schemes.
+ */
+export const safeExternalUrl = (url?: string | null): string | undefined => {
+  if (!url || typeof url !== 'string') return undefined
+  const trimmed = url.trim()
+  if (!trimmed) return undefined
+  if (/^(javascript|data|vbscript|file):/i.test(trimmed)) return undefined
+  const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  try {
+    const parsed = new URL(normalized)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined
+    return parsed.toString()
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * Auto-converts Google Drive file/view links to direct high-speed CDN image URLs.
  */
 export const formatDriveImageUrl = (url: string): string => {

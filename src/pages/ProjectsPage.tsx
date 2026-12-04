@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import PublicLayout from '../components/layouts/PublicLayout'
 import { api } from '../lib/api'
+import { safeExternalUrl } from '../lib/imageUtils'
 import { sortNewestFirst } from '../lib/sortByDate'
 
 const STATUSES = ['All', 'Live', 'Beta', 'Archived'] as const
@@ -185,6 +186,7 @@ const ProjectsPage = () => {
 }
 
 function ProjectCard({ p, st, hasRepo, onFullscreen }: { p: Project; st: { text: string; border: string; bg: string }; hasRepo: boolean; onFullscreen: () => void }) {
+  const safeRepoUrl = hasRepo ? safeExternalUrl(p.githubUrl) : undefined
   return (
     <div className="rounded-2xl bg-[#0c0f17] border border-white/10 hover:border-[#fbbf24]/55 shadow-[0_20px_50px_rgba(0,0,0,0.65)] group flex flex-col overflow-hidden relative min-h-[410px] transition-all duration-300 hover:-translate-y-1">
       {/* Header / Image Area */}
@@ -220,9 +222,9 @@ function ProjectCard({ p, st, hasRepo, onFullscreen }: { p: Project; st: { text:
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent pointer-events-none" />
 
         {/* GitHub link on image hover */}
-        {hasRepo && (
+        {safeRepoUrl && (
           <a
-            href={p.githubUrl!}
+            href={safeRepoUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="absolute bottom-4 left-4 flex items-center gap-1.5 bg-black/70 backdrop-blur-sm border border-white/20 hover:border-primary/60 px-3 py-1.5 text-white hover:text-primary rounded-full text-[10px] font-mono font-black uppercase tracking-wider"
@@ -267,9 +269,9 @@ function ProjectCard({ p, st, hasRepo, onFullscreen }: { p: Project; st: { text:
             </span>
           </div>
 
-          {hasRepo ? (
+          {safeRepoUrl ? (
             <a
-              href={p.githubUrl!}
+              href={safeRepoUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 text-[10px] font-mono font-black uppercase tracking-[0.2em] text-primary hover:text-white border border-primary/40 hover:border-white/40 hover:bg-white/5 px-4 py-2 rounded transition-all duration-200"
