@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import PublicLayout from '../components/layouts/PublicLayout'
 import AnimatedDropdown from '../components/ui/AnimatedDropdown'
+import PosterFrame from '../components/ui/PosterFrame'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { sortNewestFirst } from '../lib/sortByDate'
@@ -496,6 +497,7 @@ function ChallengeCard({
   isPending: boolean
   onFullscreen: () => void
 }) {
+  const navigate = useNavigate()
   const style = diffStyle[c.difficulty || 'Medium'] ?? diffStyle['Medium']
   const statusLabel = (c.status || 'Open').toUpperCase()
   const xpValue = Number(c.xp ?? 0)
@@ -566,63 +568,31 @@ function ChallengeCard({
             </span>
           </div>
 
-          {/* 2. Inset Artwork Viewport Frame */}
-          <div className="m-3.5 mb-0 relative h-40 rounded-xl overflow-hidden bg-[#07090d] border border-white/10 group-hover:border-[#fbbf24]/50 transition-colors">
-            <span className="pointer-events-none absolute top-1.5 left-1.5 w-2.5 h-2.5 border-t-2 border-l-2 border-[#fbbf24]/75 z-20" />
-            <span className="pointer-events-none absolute bottom-1.5 right-1.5 w-2.5 h-2.5 border-b-2 border-r-2 border-[#ef4444]/75 z-20" />
-
-            {c.image ? (
-              <Link to={`/challenges/${c.id}`} className="block w-full h-full relative">
-                <img
-                  src={c.image}
-                  alt={c.title}
-                  className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#07090d]/85 via-transparent to-black/30 pointer-events-none" />
-              </Link>
-            ) : (
-              <Link
-                to={`/challenges/${c.id}`}
-                className="w-full h-full flex flex-col items-center justify-center p-5 font-mono relative"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(rgba(251,191,36,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(239,68,68,0.07) 1px, transparent 1px)',
-                  backgroundSize: '22px 22px',
-                }}
-              >
-                <div className={`w-12 h-12 rounded-xl border ${style.border} bg-white/[0.03] flex items-center justify-center mb-2.5 group-hover:scale-110 group-hover:rotate-6 transition-all`}>
-                  <span className={`material-symbols-outlined text-2xl ${style.text}`}>{style.icon}</span>
-                </div>
-                <div className="text-[9px] text-white/45 uppercase tracking-[0.25em] text-center">
-                  ARENA_NODE #{(c.id || '').slice(-4).toUpperCase()}
-                </div>
-              </Link>
-            )}
-
-            {c.image && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onFullscreen()
-                }}
-                className="absolute top-2.5 right-2.5 z-20 w-7 h-7 rounded-lg bg-black/75 border border-white/15 text-white/75 hover:border-[#fbbf24] hover:text-[#fbbf24] flex items-center justify-center transition-all hover:scale-110"
-                title="Expand Sprint Visual"
-              >
-                <span className="material-symbols-outlined text-sm">open_in_full</span>
-              </button>
-            )}
-
-            <div className="absolute bottom-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between gap-2 pointer-events-none">
-              <span className={`px-2.5 py-0.5 rounded text-[9.5px] font-mono font-bold uppercase tracking-wider shadow-md ${style.bg}`}>
-                {c.difficulty || 'Medium'}
-              </span>
-              {countdown && !isClosed && (
-                <span className="px-2 py-0.5 rounded bg-black/80 border border-white/15 font-mono text-[9.5px] text-[#fbbf24]">
-                  {countdown}
+          {/* 2. Inset Poster / Brochure Viewport Frame */}
+          <div className="m-3.5 mb-0">
+            <PosterFrame
+              src={c.image}
+              alt={c.title}
+              variant="card"
+              nodeTag={`ARENA_NODE #${(c.id || '').slice(-4).toUpperCase()}`}
+              subtitle={c.difficulty || 'Medium'}
+              icon={style.icon}
+              accentColor="gold"
+              onInspect={onFullscreen}
+              onNavigate={() => navigate(`/challenges/${c.id}`)}
+              badgeLeft={
+                <span className={`px-2.5 py-0.5 rounded text-[9.5px] font-mono font-bold uppercase tracking-wider shadow-md ${style.bg}`}>
+                  {c.difficulty || 'Medium'}
                 </span>
-              )}
-            </div>
+              }
+              badgeRight={
+                countdown && !isClosed ? (
+                  <span className="px-2 py-0.5 rounded bg-black/85 border border-white/15 font-mono text-[9.5px] text-[#fbbf24]">
+                    {countdown}
+                  </span>
+                ) : undefined
+              }
+            />
           </div>
 
           {/* 3. Title, Brief & Stack Tags */}

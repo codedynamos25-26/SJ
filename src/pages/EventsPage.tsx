@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import PublicLayout from '../components/layouts/PublicLayout'
 import AnimatedDropdown from '../components/ui/AnimatedDropdown'
+import PosterFrame from '../components/ui/PosterFrame'
 import EventEvolutionTimeline from '../components/events/EventEvolutionTimeline'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
@@ -478,6 +479,7 @@ function EventCard({
   isPending: boolean
   onFullscreen: () => void
 }) {
+  const navigate = useNavigate()
   const phase = getEventPhase(ev)
   const isFinished = phase === 'Finished'
   const isFull = ev.slots <= 0 && !isFinished
@@ -556,68 +558,31 @@ function EventCard({
             </span>
           </div>
 
-          {/* 2. Inset Media Frame Bay with Corner Target Brackets */}
-          <div className="m-3.5 mb-0 relative h-44 rounded-xl overflow-hidden bg-[#07090d] border border-white/10 group-hover:border-[#fbbf24]/45 transition-colors">
-            {/* Corner Reticles */}
-            <span className="pointer-events-none absolute top-1.5 left-1.5 w-2.5 h-2.5 border-t-2 border-l-2 border-[#fbbf24]/70 z-20" />
-            <span className="pointer-events-none absolute bottom-1.5 right-1.5 w-2.5 h-2.5 border-b-2 border-r-2 border-[#ef4444]/70 z-20" />
-
-            {ev.image ? (
-              <Link to={`/events/${ev.id}`} className="block w-full h-full relative">
-                <img
-                  src={ev.image}
-                  alt={ev.title}
-                  className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#07090d]/85 via-transparent to-black/30 pointer-events-none" />
-              </Link>
-            ) : (
-              <Link
-                to={`/events/${ev.id}`}
-                className="w-full h-full flex flex-col items-center justify-center p-5 font-mono relative"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(rgba(239,68,68,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(251,191,36,0.06) 1px, transparent 1px)',
-                  backgroundSize: '22px 22px',
-                }}
-              >
-                <div className="w-12 h-12 rounded-xl border border-[#ef4444]/40 bg-[#dc2626]/10 flex items-center justify-center mb-2.5 group-hover:scale-110 group-hover:border-[#fbbf24] transition-all">
-                  <span className="material-symbols-outlined text-2xl text-[#ef4444] group-hover:text-[#fbbf24]">
-                    {ev.platform ? 'terminal' : 'event'}
-                  </span>
-                </div>
-                <div className="text-[9px] text-white/45 uppercase tracking-[0.25em] text-center">
-                  NODE #{ev.id.slice(-4).toUpperCase()} · {ev.location}
-                </div>
-              </Link>
-            )}
-
-            {/* Photo Zoom Button */}
-            {ev.image && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onFullscreen()
-                }}
-                className="absolute top-2.5 right-2.5 z-20 w-7 h-7 rounded-lg bg-black/75 border border-white/15 text-white/75 hover:border-[#fbbf24] hover:text-[#fbbf24] flex items-center justify-center transition-all hover:scale-110"
-                title="Expand Event Poster"
-              >
-                <span className="material-symbols-outlined text-sm">open_in_full</span>
-              </button>
-            )}
-
-            {/* Bottom Floating Tag & XP Chips inside Frame */}
-            <div className="absolute bottom-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between gap-2 pointer-events-none">
-              <span className={`px-2.5 py-0.5 rounded text-[9.5px] font-mono font-bold uppercase tracking-wider shadow-md ${typeBadgeColor[ev.type] ?? 'bg-[#dc2626] text-white'}`}>
-                {ev.type}
-              </span>
-              {(ev.enrollmentXp ?? 0) > 0 && (
-                <span className="px-2 py-0.5 rounded bg-black/80 border border-[#fbbf24]/45 font-mono text-[9.5px] font-bold text-[#fbbf24]">
-                  +{ev.enrollmentXp} XP
+          {/* 2. Inset Poster / Brochure Viewport Frame */}
+          <div className="m-3.5 mb-0">
+            <PosterFrame
+              src={ev.image}
+              alt={ev.title}
+              variant="card"
+              nodeTag={`NODE #${ev.id.slice(-4).toUpperCase()}`}
+              subtitle={ev.location}
+              icon={ev.platform ? 'terminal' : 'event'}
+              accentColor="crimson"
+              onInspect={onFullscreen}
+              onNavigate={() => navigate(`/events/${ev.id}`)}
+              badgeLeft={
+                <span className={`px-2.5 py-0.5 rounded text-[9.5px] font-mono font-bold uppercase tracking-wider shadow-md ${typeBadgeColor[ev.type] ?? 'bg-[#dc2626] text-white'}`}>
+                  {ev.type}
                 </span>
-              )}
-            </div>
+              }
+              badgeRight={
+                (ev.enrollmentXp ?? 0) > 0 ? (
+                  <span className="px-2 py-0.5 rounded bg-black/85 border border-[#fbbf24]/45 font-mono text-[9.5px] font-bold text-[#fbbf24]">
+                    +{ev.enrollmentXp} XP
+                  </span>
+                ) : undefined
+              }
+            />
           </div>
 
           {/* 3. Main Content */}

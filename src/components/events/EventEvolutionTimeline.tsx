@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import PosterFrame from '../ui/PosterFrame'
 import { formatCountdown, getEventPhase, type ArenaEvent } from '../../data/fallbackArena'
 
 export type TimelineEventItem = ArenaEvent
@@ -426,7 +427,7 @@ const EventEvolutionTimeline = ({
 
                     <div>
                       {/* Top Micro Telemetry Strip */}
-                      <div className="flex items-center justify-between gap-2 pb-3 mb-3.5 border-b border-white/10 font-mono text-[9.5px] uppercase tracking-widest">
+                      <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10 font-mono text-[9.5px] uppercase tracking-widest">
                         <span
                           className={`inline-flex items-center gap-1.5 font-bold ${
                             phase === 'Finished'
@@ -450,6 +451,20 @@ const EventEvolutionTimeline = ({
                         <span className="px-2 py-0.5 rounded bg-white/[0.05] border border-white/10 text-white/75">
                           {ev.type}
                         </span>
+                      </div>
+
+                      {/* Event Poster / Brochure Slot */}
+                      <div className="mb-3.5">
+                        <PosterFrame
+                          src={ev.image}
+                          alt={ev.title}
+                          variant="timeline"
+                          nodeTag={`EV-0${i + 1}`}
+                          subtitle={ev.location}
+                          icon={ev.platform ? 'terminal' : 'event'}
+                          accentColor="crimson"
+                          onNavigate={() => navigate(`/events/${ev.id}`)}
+                        />
                       </div>
 
                       {/* Date + Countdown */}

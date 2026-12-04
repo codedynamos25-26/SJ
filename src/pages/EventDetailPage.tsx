@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import PublicLayout from '../components/layouts/PublicLayout'
+import PosterFrame from '../components/ui/PosterFrame'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import WinnerShowcase from '../components/ui/WinnerShowcase'
@@ -181,27 +182,31 @@ const EventDetailPage = () => {
         </div>
       </div>
 
-      {/* Framed Event Poster Banner */}
-      {event.image && !event.platform && (
-        <div className="bg-[#07090d] px-4 sm:px-8 pt-6">
-          <div className="max-w-[1440px] mx-auto relative group rounded-2xl bg-[#0b0f17] border border-white/10 overflow-hidden h-[260px] md:h-[420px] flex items-center justify-center shadow-[0_24px_70px_rgba(0,0,0,0.75)]">
-            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#dc2626] via-[#fbbf24] to-transparent z-20" />
-            <img
-              src={event.image}
-              alt={event.title}
-              className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#07090d] via-transparent to-black/35 pointer-events-none" />
-            <button
-              onClick={() => setLightbox({ img: event.image!, label: event.title, tag: event.type, year: event.date })}
-              className="absolute bottom-5 right-5 w-11 h-11 rounded-xl bg-black/75 border border-white/20 flex items-center justify-center text-[#fbbf24] hover:border-[#fbbf24] hover:scale-110 transition-all z-20"
-              title="View Full Poster"
-            >
-              <span className="material-symbols-outlined">open_in_full</span>
-            </button>
-          </div>
+      {/* Framed Event Brochure / Official Poster Showcase (shown for all events & keeps slot open) */}
+      <div className="bg-[#07090d] px-4 sm:px-8 pt-6">
+        <div className="max-w-[1440px] mx-auto group">
+          <PosterFrame
+            src={event.image}
+            alt={event.title}
+            variant="detail"
+            nodeTag={`EVENT #${event.id.slice(-4).toUpperCase()}`}
+            subtitle={event.location}
+            icon={event.platform ? 'terminal' : 'campaign'}
+            accentColor="crimson"
+            onInspect={
+              event.image
+                ? () =>
+                    setLightbox({
+                      img: event.image!,
+                      label: event.title,
+                      tag: event.type,
+                      year: event.date,
+                    })
+                : undefined
+            }
+          />
         </div>
-      )}
+      </div>
 
       {/* Lightbox */}
       <AnimatePresence>

@@ -1073,7 +1073,7 @@ const AdminDashboard = () => {
                 { field: 'date', label: 'Date (e.g. MAY 24)', type: 'text' },
                 { field: 'location', label: 'Location', type: 'text' },
                 { field: 'description', label: 'Description', type: 'textarea' },
-                { field: 'image', label: 'Image (URL or Upload)', type: 'image-upload' },
+                { field: 'image', label: 'Event Poster / Brochure (URL, /posters/file, or Upload)', type: 'image-upload' },
                 { field: 'slots', label: 'Available Slots', type: 'number' },
                 { field: 'total', label: 'Total Capacity', type: 'number' },
                 { field: 'status', label: 'Status', type: 'select', options: ['Open', 'Full', 'Closed'] },
@@ -1143,7 +1143,7 @@ const AdminDashboard = () => {
                       <div className="space-y-2">
                         <input
                           type="text"
-                          placeholder="Paste image or Google Drive URL..."
+                          placeholder="Paste image/Drive URL or /posters/my-brochure.png..."
                           value={(eventModal.data[field] as string) ?? ''}
                           onChange={(e) => {
                             const val = formatDriveImageUrl(e.target.value)
@@ -1169,8 +1169,17 @@ const AdminDashboard = () => {
                         />
                         {eventModal.data.image && (
                           <div className="mt-2 flex items-center gap-3">
-                            <img src={eventModal.data.image} alt="Preview" className="w-16 h-16 object-cover rounded-lg border border-primary/40" />
-                            <span className="text-[10px] font-mono text-primary">Image ready (Compressed)</span>
+                            <img src={eventModal.data.image} alt="Brochure Preview" className="w-24 h-24 object-contain bg-black/50 rounded-lg border border-primary/40 p-1" />
+                            <div className="flex flex-col gap-1">
+                              <span className="text-[10px] font-mono text-primary">Poster / Brochure ready</span>
+                              <button
+                                type="button"
+                                onClick={() => setEventModal(s => ({ ...s, data: { ...s.data, image: '' } }))}
+                                className="text-left text-[10px] font-mono text-error hover:underline"
+                              >
+                                Remove image
+                              </button>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -1246,7 +1255,7 @@ const AdminDashboard = () => {
                 { field: 'enrollmentXp', label: 'Registration Bonus (XP)', type: 'number' },
                 { field: 'pool', label: 'Prize Pool (₹)', type: 'number' },
                 { field: 'status', label: 'Status', type: 'select', options: ['Open', 'Closed'] },
-                { field: 'image', label: 'Image (URL or Upload)', type: 'image-upload' },
+                { field: 'image', label: 'Sprint Poster / Brochure (URL, /posters/file, or Upload)', type: 'image-upload' },
                 { field: 'externalUrl', label: 'External Contest Link (e.g. HackerRank)', type: 'text' },
                 { field: 'endsAt', label: 'Closing Date & Time (Override Status)', type: 'datetime-local' },
                 { field: 'tags', label: 'Tags (comma separated)', type: 'tags' },
@@ -1320,7 +1329,7 @@ const AdminDashboard = () => {
                       <div className="space-y-2">
                         <input
                           type="text"
-                          placeholder="Paste image or Google Drive URL..."
+                          placeholder="Paste image/Drive URL or /posters/my-brochure.png..."
                           value={(challengeModal.data[field] as string) ?? ''}
                           onChange={(e) => {
                             const val = formatDriveImageUrl(e.target.value)
@@ -1346,8 +1355,17 @@ const AdminDashboard = () => {
                         />
                         {challengeModal.data.image && (
                           <div className="mt-2 flex items-center gap-3">
-                            <img src={challengeModal.data.image} alt="Preview" className="w-16 h-16 object-cover rounded-lg border border-primary/40" />
-                            <span className="text-[10px] font-mono text-primary">Image ready (Compressed)</span>
+                            <img src={challengeModal.data.image} alt="Brochure Preview" className="w-24 h-24 object-contain bg-black/50 rounded-lg border border-primary/40 p-1" />
+                            <div className="flex flex-col gap-1">
+                              <span className="text-[10px] font-mono text-primary">Poster / Brochure ready</span>
+                              <button
+                                type="button"
+                                onClick={() => setChallengeModal(s => ({ ...s, data: { ...s.data, image: '' } }))}
+                                className="text-left text-[10px] font-mono text-error hover:underline"
+                              >
+                                Remove image
+                              </button>
+                            </div>
                           </div>
                         )}
                       </div>

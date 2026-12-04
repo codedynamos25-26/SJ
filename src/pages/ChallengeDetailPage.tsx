@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { AnimatePresence, motion } from 'framer-motion'
 import PublicLayout from '../components/layouts/PublicLayout'
+import PosterFrame from '../components/ui/PosterFrame'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import WinnerShowcase from '../components/ui/WinnerShowcase'
@@ -59,6 +61,7 @@ const ChallengeDetailPage = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [actionMsg, setActionMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
 
   const demoChallenge = getDemoChallengeById(id)
 
@@ -197,6 +200,49 @@ const ChallengeDetailPage = () => {
           )}
         </div>
       </div>
+
+      {/* Framed Sprint Poster / Brochure Showcase */}
+      <div className="bg-[#07090d] px-4 sm:px-8 pt-6">
+        <div className="max-w-[1440px] mx-auto group">
+          <PosterFrame
+            src={challenge.image}
+            alt={challenge.title}
+            variant="detail"
+            nodeTag={`SPRINT #${challenge.id.slice(-4).toUpperCase()}`}
+            subtitle={challenge.difficulty}
+            icon={style.icon}
+            accentColor="gold"
+            onInspect={challenge.image ? () => setLightboxOpen(true) : undefined}
+          />
+        </div>
+      </div>
+
+      {/* Lightbox */}
+      <AnimatePresence>
+        {lightboxOpen && challenge.image && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[200] bg-black/95 flex items-center justify-center p-4"
+            onClick={() => setLightboxOpen(false)}
+          >
+            <button
+              className="absolute top-6 right-6 w-10 h-10 rounded-xl border border-white/20 flex items-center justify-center text-white hover:border-[#fbbf24] hover:text-[#fbbf24] transition-colors"
+              onClick={() => setLightboxOpen(false)}
+            >
+              <span className="material-symbols-outlined">close</span>
+            </button>
+            <div className="max-w-6xl w-full" onClick={(e) => e.stopPropagation()}>
+              <img src={challenge.image} alt={challenge.title} className="w-full max-h-[85vh] object-contain rounded-xl border border-white/10" />
+              <div className="mt-4 flex items-center gap-4">
+                <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[#fbbf24]">Challenge / {challenge.difficulty}</span>
+                <span className="text-[#F4F1EA] font-['Montserrat'] font-bold uppercase text-sm">{challenge.title}</span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Hero */}
       <section className="py-10 sm:py-14 px-4 sm:px-8 bg-[#07090d] border-b border-white/10">
