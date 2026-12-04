@@ -7,6 +7,7 @@ import { sortNewestFirst } from '../lib/sortByDate'
 import PublicLayout from '../components/layouts/PublicLayout'
 import { useAuth } from '../context/AuthContext'
 import ScrollDuelArena from '../components/home/ScrollDuelArena'
+import { DEMO_CHALLENGES, type ArenaChallenge } from '../data/fallbackArena'
 import logoImg from '../assets/logo.jpeg'
 
 const FALLING_BIT_STREAMS = Array.from({ length: 28 }, (_, i) => {
@@ -33,52 +34,12 @@ interface HomeStats {
   totalProjects: number
 }
 
-interface Challenge {
-  id: string
-  title: string
-  difficulty: string
-  xp: number
-  participants: number
-  pool: number
-  description: string
-}
-
 const DIFFICULTY_ACCENT: Record<string, string> = {
   Legendary: 'text-primary border-primary/40 bg-primary/10',
   Hard: 'text-error border-error/40 bg-error/10',
   Medium: 'text-secondary border-secondary/40 bg-secondary/10',
   Easy: 'text-tertiary-fixed border-tertiary-fixed/40 bg-tertiary-fixed/10',
 }
-
-const DEMO_SPRINTS: Challenge[] = [
-  {
-    id: 'demo-ch-1',
-    title: 'Zero-Latency Rate Limiter',
-    difficulty: 'Legendary',
-    xp: 2500,
-    participants: 68,
-    pool: 15000,
-    description: 'Architect a distributed token-bucket rate limiter sustaining 100k+ requests/sec with strict memory isolation.',
-  },
-  {
-    id: 'demo-ch-2',
-    title: 'Graph Shortest-Path Engine',
-    difficulty: 'Hard',
-    xp: 1600,
-    participants: 112,
-    pool: 10000,
-    description: 'Optimize multi-source shortest path queries across dense weighted road networks under 200ms.',
-  },
-  {
-    id: 'demo-ch-3',
-    title: 'Realtime Canvas Shader Duel',
-    difficulty: 'Medium',
-    xp: 950,
-    participants: 84,
-    pool: 5000,
-    description: 'Build an interactive fluid-physics cursor & high-FPS procedural shader scene from scratch.',
-  },
-]
 
 const HomePage = () => {
   const { user } = useAuth()
@@ -117,14 +78,14 @@ const HomePage = () => {
         })),
   })
 
-  const { data: rawChallenges = DEMO_SPRINTS, isLoading: isChallengesLoading } = useQuery<Challenge[]>({
+  const { data: rawChallenges = DEMO_CHALLENGES, isLoading: isChallengesLoading } = useQuery<ArenaChallenge[]>({
     queryKey: ['challenges'],
     retry: false,
     queryFn: () =>
       api
-        .get<Challenge[]>('/challenges', { timeout: 10000 })
-        .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_SPRINTS))
-        .catch(() => DEMO_SPRINTS),
+        .get<ArenaChallenge[]>('/challenges', { timeout: 10000 })
+        .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_CHALLENGES))
+        .catch(() => DEMO_CHALLENGES),
   })
   const challenges = sortNewestFirst(rawChallenges)
 
@@ -330,7 +291,7 @@ const HomePage = () => {
                         : ch.difficulty === 'Hard'
                           ? 'rgba(239,68,68,0.22)'
                           : 'rgba(116,250,203,0.18)'
-                    const sprintUrl = ch.id.startsWith('demo-') ? '/challenges' : `/challenges/${ch.id}`
+                    const sprintUrl = `/challenges/${ch.id}`
 
                     return (
                       <motion.div
@@ -394,9 +355,21 @@ const HomePage = () => {
                             <h3 className="font-['Orbitron'] text-lg sm:text-xl font-black uppercase tracking-tight text-white mb-3 group-hover:text-primary transition-colors leading-snug">
                               {ch.title}
                             </h3>
-                            <p className="text-xs sm:text-sm text-[#c6c8b0]/85 leading-relaxed line-clamp-3 mb-6 font-body">
+                            <p className="text-xs sm:text-sm text-[#c6c8b0]/85 leading-relaxed line-clamp-3 mb-4 font-body">
                               {ch.description}
                             </p>
+                            {ch.tags?.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 mb-4">
+                                {ch.tags.slice(0, 3).map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className="px-2 py-0.5 rounded text-[9px] font-mono uppercase tracking-wider bg-white/[0.04] border border-white/10 text-white/70"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                           </div>
 
                           <div className="relative space-y-4">
@@ -450,6 +423,13 @@ const HomePage = () => {
                   className="bg-gradient-to-r from-[#dc2626] via-[#ef4444] to-[#b91c1c] text-white border border-red-300/40 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] hover:brightness-115 active:scale-[0.98] transition-all shadow-[0_0_32px_rgba(220,38,38,0.45)] flex items-center gap-3"
                 >
                   <span>View All Active Sprints</span>
+                  <span>→</span>
+                </Link>
+                <Link
+                  to="/events"
+                  className="bg-white/[0.04] backdrop-blur-md border border-[#fbbf24]/35 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] text-[#fbbf24] hover:border-[#fbbf24] hover:bg-[#fbbf24]/10 active:scale-[0.98] transition-all flex items-center gap-2.5"
+                >
+                  <span>Explore Events</span>
                   <span>→</span>
                 </Link>
                 <Link
