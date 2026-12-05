@@ -5,6 +5,7 @@ import { Mail, MapPin, RotateCcw } from 'lucide-react'
 import footerCyberImg from '../../assets/footer-cyber.png'
 import cmruLogo from '../../assets/cmru-official.png'
 import logoImg from '../../assets/logo.jpeg'
+import { UiverseSplashButton } from '../ui/UiverseElements'
 
 interface CyberFooterProps {
   isAuthenticated: boolean
@@ -225,7 +226,7 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
                     y: sentinelY,
                     rotate: sentinelTilt,
                   }}
-                  className="logo-color relative z-10 h-64 sm:h-72 md:h-[320px] w-auto object-contain drop-shadow-[0_20px_42px_rgba(0,0,0,0.9)] will-change-transform"
+                  className="logo-color relative z-0 h-64 sm:h-72 md:h-[320px] w-auto object-contain drop-shadow-[0_20px_42px_rgba(0,0,0,0.9)] will-change-transform"
                 />
               </div>
             </div>
@@ -295,35 +296,15 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
               </div>
 
               <div className="flex flex-wrap gap-3">
-                <Link
-                  to="/developers"
-                  className="group relative inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#fbbf24]/50 bg-[#fbbf24]/10 hover:bg-[#fbbf24] hover:text-[#07090d] text-xs font-bold text-[#fbbf24] transition-all overflow-visible"
-                >
-                  {/* Full Batman Bat-Signal UI Card on Hover */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-52 opacity-0 scale-90 translate-y-2 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 transition-all duration-300 z-30 rounded-2xl bg-[#07090d]/95 border border-[#fbbf24]/60 p-3 shadow-[0_0_36px_rgba(251,191,36,0.45)] flex flex-col items-center text-center gap-1.5"
-                  >
-                    <div className="w-12 h-8 rounded-full bg-[#fbbf24]/15 border border-[#fbbf24]/40 flex items-center justify-center shadow-[0_0_16px_rgba(251,191,36,0.4)]">
-                      <svg viewBox="0 0 64 32" className="w-9 h-5 fill-[#fbbf24]" aria-hidden="true">
-                        <path d="M32 28c-3-6-8-10-15-9 3-4 2-9-2-13 5 1 9 4 11 8 1-4 3-7 6-10 3 3 5 6 6 10 2-4 6-7 11-8-4 4-5 9-2 13-7-1-12 3-15 9z" />
-                      </svg>
-                    </div>
-                    <span className="font-['Orbitron'] text-[10px] font-black uppercase tracking-[0.2em] text-[#fbbf24]">
-                      GOTHAM // ARCHITECTS
-                    </span>
-                    <span className="font-mono text-[8.5px] uppercase tracking-widest text-white/60">
-                      Meet The Builders →
-                    </span>
-                  </div>
-                  <span>Meet Our Developers</span>
+                <Link to="/developers">
+                  <UiverseSplashButton>Meet Our Developers</UiverseSplashButton>
                 </Link>
               </div>
             </div>
           </div>
 
-          {/* Compact Falling Bouncy & Freely Movable Keys (dropping from sentinel head height) */}
-          <div className="mt-3 pt-2 border-t border-white/10">
+          {/* Compact Falling Bouncy & Freely Movable Keys (in front of sentinel character) */}
+          <div className="relative z-20 mt-3 pt-2 border-t border-white/10">
             <div className="flex justify-end mb-1">
               <button
                 type="button"
@@ -380,16 +361,16 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
                         borderBottomColor: k.skirt,
                         color: k.text,
                       }}
-                      className={`cursor-grab active:cursor-grabbing touch-none flex items-center justify-center shadow-[0_14px_26px_rgba(0,0,0,0.65)] ${
+                      className={`cursor-grab active:cursor-grabbing touch-none flex items-center justify-center transition-shadow duration-200 shadow-[inset_0_2px_3px_rgba(255,255,255,0.22),0_14px_26px_rgba(0,0,0,0.75)] hover:shadow-[inset_0_2px_4px_rgba(255,255,255,0.35),0_0_22px_rgba(251,191,36,0.45)] ${
                         isSpace
-                          ? 'w-20 sm:w-28 h-12 sm:h-14 rounded-lg border border-white/15 border-b-[4px]'
+                          ? 'w-24 sm:w-32 h-12 sm:h-14 rounded-xl border border-white/25 border-b-[5px] bg-gradient-to-b from-white/10 to-black/30'
                           : isTypewriter
-                            ? 'w-12 sm:w-14 md:w-15 h-12 sm:h-14 md:h-15 rounded-full ring-2 ring-[#fbbf24]/80 border-2 border-[#78350f] border-b-[6px] p-1'
+                            ? 'w-12 sm:w-14 md:w-15 h-12 sm:h-14 md:h-15 rounded-full ring-2 ring-[#fbbf24]/90 border-2 border-[#78350f] border-b-[6px] p-1 shadow-[0_0_18px_rgba(251,191,36,0.3)]'
                             : isLaptop
-                              ? 'w-12 sm:w-14 h-12 sm:h-14 rounded-md border border-white/25 border-b-[3px] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
+                              ? 'w-12 sm:w-14 h-12 sm:h-14 rounded-lg border border-white/25 border-b-[4px] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
                               : isArtisan
-                                ? 'w-12 sm:w-15 h-13 sm:h-15 rounded-xl border-2 border-white/30 border-b-[8px] shadow-[0_12px_28px_rgba(239,68,68,0.25)]'
-                                : 'w-12 sm:w-15 h-13 sm:h-15 rounded-xl border-2 border-black/45 border-b-[8px] p-1'
+                                ? 'w-12 sm:w-15 h-13 sm:h-15 rounded-2xl border-2 border-[#fbbf24]/45 border-b-[8px] shadow-[0_12px_28px_rgba(239,68,68,0.35)]'
+                                : 'w-12 sm:w-15 h-13 sm:h-15 rounded-2xl border-2 border-white/20 border-b-[8px] p-1'
                       }`}
                     >
                       <span

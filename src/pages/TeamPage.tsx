@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowDown, ArrowUpRight, Code2, ExternalLink, X } from 'lucide-react'
 import { api } from '../lib/api'
 import PublicLayout from '../components/layouts/PublicLayout'
+import AnimatedDropdown from '../components/ui/AnimatedDropdown'
 import { UiverseFilterPillButton } from '../components/ui/UiverseElements'
 import teamBanner from '../assets/team-leadership.jpg'
 
@@ -124,7 +125,8 @@ function normalizeTier(raw: string): string {
   if (!trimmed) return 'Core'
   const lower = trimmed.toLowerCase()
   if (lower === 'faculty') return 'Faculty'
-  if (lower.includes('mentor') || lower.includes('coordinator')) return 'Student Coordinators'
+  if (lower.includes('mentor')) return 'Mentors'
+  if (lower.includes('coordinator')) return 'Coordinators'
   if (lower === 'core') return 'Core'
   if (lower === 'technical') return 'Technical'
   if (lower === 'marketing') return 'Marketing'
@@ -302,10 +304,11 @@ const TeamPage = () => {
     return allTeam.filter((m) => m.year === effectiveYear)
   }, [allTeam, effectiveYear])
 
-  // Ordered team categories (All, Faculty, Coordinators, Core, Technical, Marketing — Creative & Operator removed)
+  // Ordered team categories with separate Mentors & Coordinators buttons
   const BASE_CATEGORIES = [
     'Faculty',
-    'Student Coordinators',
+    'Mentors',
+    'Coordinators',
     'Core',
     'Technical',
     'Marketing',
@@ -320,20 +323,24 @@ const TeamPage = () => {
   const ALL_CATEGORIES = [...BASE_CATEGORIES, ...extraCategories]
   const FILTER_BUTTONS = ['All', ...ALL_CATEGORIES]
 
-  const HEADER_TIERS = ['Faculty', 'Student Coordinators', 'Core'] as const
+  const HEADER_TIERS = ['Faculty', 'Mentors', 'Coordinators', 'Core'] as const
   const TIER_TITLES: Record<string, string> = {
     Faculty: 'Faculty',
-    'Student Coordinators': 'Mentors',
+    Mentors: 'Mentors',
+    Coordinators: 'Coordinators',
     Core: 'Team',
   }
 
-  // In "All" view, only show Faculty, Mentors, and Core sections (with non-Faculty/non-Mentor wings grouped inside Core Team).
-  // When a specific filter button (e.g. Marketing, Technical, Creative) is clicked, filter to that category WITHOUT rendering that section header.
   const orderedVisibleTiers =
     activeCategory === 'All'
       ? HEADER_TIERS.filter((t) =>
           t === 'Core'
-            ? team.some((m) => m.normalizedTier !== 'Faculty' && m.normalizedTier !== 'Student Coordinators')
+            ? team.some(
+                (m) =>
+                  m.normalizedTier !== 'Faculty' &&
+                  m.normalizedTier !== 'Mentors' &&
+                  m.normalizedTier !== 'Coordinators',
+              )
             : team.some((m) => m.normalizedTier === t),
         )
       : [activeCategory]
@@ -473,23 +480,16 @@ const TeamPage = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
-                <select
-                  aria-label="Filter team by year"
-                  value={effectiveYear}
-                  onChange={(e) => setSelectedYear(e.target.value)}
-                  className="px-3.5 py-2 rounded-full bg-[#0b0f17] border border-[#ef4444]/60 text-[#F4F1EA] font-mono text-[10px] font-bold uppercase tracking-[0.18em] focus:outline-none focus:border-[#ef4444] cursor-pointer"
-                >
-                  {availableYears.map((yr) => (
-                    <option key={yr} value={yr} className="bg-[#0b0f17] text-[#F4F1EA]">
-                      Batch {yr}
-                    </option>
-                  ))}
-                  {availableYears.length > 1 && (
-                    <option value="ALL" className="bg-[#0b0f17] text-[#F4F1EA]">
-                      All Years
-                    </option>
-                  )}
-                </select>
+                <AnimatedDropdown
+                  value={effectiveYear === 'ALL' ? 'All Years' : `Batch ${effectiveYear}`}
+                  options={[
+                    ...availableYears.map((yr) => `Batch ${yr}`),
+                    ...(availableYears.length > 1 ? ['All Years'] : []),
+                  ]}
+                  onChange={(val) =>
+                    setSelectedYear(val === 'All Years' ? 'ALL' : val.replace(/^Batch\s+/, ''))
+                  }
+                />
                 <Link
                   to="/developers"
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#ef4444]/45 bg-[#ef4444]/10 text-[#F4F1EA] hover:bg-[#fbbf24] hover:text-[#07090d] hover:border-[#fbbf24] font-mono text-[10px] font-bold uppercase tracking-[0.16em] transition-all"
@@ -507,7 +507,7 @@ const TeamPage = () => {
                   active={activeCategory === cat}
                   onClick={() => setActiveCategory(cat)}
                 >
-                  {cat === 'Student Coordinators' ? 'Coordinators' : cat}
+                  {cat}
                 </UiverseFilterPillButton>
               ))}
             </div>
@@ -534,11 +534,12 @@ const TeamPage = () => {
                     ? team.filter(
                         (m) =>
                           m.normalizedTier !== 'Faculty' &&
-                          m.normalizedTier !== 'Student Coordinators',
+                          m.normalizedTier !== 'Mentors' &&
+                          m.normalizedTier !== 'Coordinators',
                       )
                     : team.filter((m) => m.normalizedTier === tier)
                 const showTierHeader =
-                  tier === 'Faculty' || tier === 'Student Coordinators' || tier === 'Core'
+                  tier === 'Faculty' || tier === 'Mentors' || tier === 'Coordinators' || tier === 'Core'
 
                 return (
                   <div key={tier} className="text-center">
