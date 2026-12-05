@@ -945,8 +945,8 @@ button,
 .cd-uiverse-splash {
   border: none;
   position: relative;
-  width: 260px;
-  height: 90px;
+  width: 210px;
+  height: 72px;
   padding: 0;
   z-index: 2;
   cursor: pointer;
@@ -971,11 +971,11 @@ button,
 .cd-uiverse-splash span {
   position: absolute;
   width: 100%;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
   left: 50%;
   top: 34%;
-  letter-spacing: 1.4px;
+  letter-spacing: 1.1px;
   text-transform: uppercase;
   text-align: center;
   white-space: nowrap;
@@ -986,7 +986,7 @@ button,
 }
 
 .cd-uiverse-splash:hover span {
-  color: #ffffff;
+  color: #ef4444;
 }
 
 /* 7. EVA Error Loader (Subaashbala/polite-newt-9) */

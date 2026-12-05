@@ -295,10 +295,10 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
                 </a>
               </div>
 
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap justify-end w-full gap-3">
                 <Link
                   to="/developers"
-                  className="inline-flex items-center justify-center"
+                  className="inline-flex items-center justify-end"
                 >
                   <UiverseSplashButton>Meet Our Developers</UiverseSplashButton>
                 </Link>
