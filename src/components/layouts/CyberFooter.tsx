@@ -298,16 +298,8 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
               <div className="flex flex-wrap gap-3">
                 <Link
                   to="/developers"
-                  className="group relative inline-flex items-center justify-center transition-all duration-200 hover:drop-shadow-[0_0_24px_rgba(251,191,36,0.9)]"
+                  className="inline-flex items-center justify-center"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-x-6 -top-8 -bottom-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 blur-xl"
-                    style={{
-                      background:
-                        'radial-gradient(circle at 50% 35%, rgba(251,191,36,0.55) 0%, rgba(255,255,255,0.28) 45%, transparent 75%)',
-                    }}
-                  />
                   <UiverseSplashButton>Meet Our Developers</UiverseSplashButton>
                 </Link>
               </div>
