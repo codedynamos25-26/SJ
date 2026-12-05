@@ -57,7 +57,7 @@ const ChallengesPage = () => {
       const xp = res.data?.xpAwarded
       setNotice({
         type: 'ok',
-        text: xp && xp > 0 ? `Challenge joined (+${xp} XP synced).` : 'Challenge joined.',
+        text: xp && xp > 0 ? `Sprint initialized! +${xp} XP awarded.` : 'Sprint initialized! Good luck in the arena.',
       })
       queryClient.invalidateQueries({ queryKey: ['challenges'] })
       queryClient.invalidateQueries({ queryKey: ['challenge', challengeId] })
@@ -67,7 +67,7 @@ const ChallengesPage = () => {
     },
     onError: (err: unknown) => {
       const apiErr = err as { response?: { data?: { error?: string } } }
-      const msg = apiErr?.response?.data?.error || 'Could not join challenge. Please try again.'
+      const msg = apiErr?.response?.data?.error || 'Could not initialize sprint. Please try again.'
       setNotice({ type: 'err', text: msg })
       setTimeout(() => setNotice(null), 4500)
     },
@@ -76,7 +76,7 @@ const ChallengesPage = () => {
   const unenrollMutation = useMutation({
     mutationFn: (challengeId: string) => api.delete(`/challenges/${challengeId}/enroll`),
     onSuccess: (_, challengeId) => {
-      setNotice({ type: 'ok', text: 'Challenge entry cancelled.' })
+      setNotice({ type: 'ok', text: 'Sprint enrollment cancelled.' })
       queryClient.invalidateQueries({ queryKey: ['challenges'] })
       queryClient.invalidateQueries({ queryKey: ['challenge', challengeId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
@@ -85,7 +85,7 @@ const ChallengesPage = () => {
     },
     onError: (err: unknown) => {
       const apiErr = err as { response?: { data?: { error?: string } } }
-      const msg = apiErr?.response?.data?.error || 'Could not cancel challenge entry.'
+      const msg = apiErr?.response?.data?.error || 'Could not cancel sprint enrollment.'
       setNotice({ type: 'err', text: msg })
       setTimeout(() => setNotice(null), 4500)
     },
@@ -159,72 +159,74 @@ const ChallengesPage = () => {
 
   return (
     <PublicLayout noTopPadding>
-      {/* Challenges Section Header & Metrics */}
-      <section className="pt-28 md:pt-32 pb-12 md:pb-14 px-4 sm:px-6 md:px-10 bg-[#0B0D12] border-b border-[#272C36]">
+      {/* Hero + Live Arena Telemetry */}
+      <section className="pt-28 md:pt-32 pb-10 md:pb-12 px-4 sm:px-6 md:px-10 bg-[#07080d] border-b border-white/10 relative overflow-hidden">
+        <div
+          className="absolute inset-0 pointer-events-none opacity-[0.045]"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(0,249,248,0.28) 1px, transparent 1px), linear-gradient(90deg, rgba(255,107,254,0.28) 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+          }}
+        />
+        <div
+          className="absolute inset-0 pointer-events-none opacity-60"
+          style={{
+            background:
+              'radial-gradient(circle at 38% 0%, rgba(0,129,253,0.18) 0%, transparent 55%), radial-gradient(circle at 68% 12%, rgba(255,107,254,0.14) 0%, transparent 50%)',
+          }}
+        />
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: 'easeOut' }}
-          className="max-w-5xl mx-auto flex flex-col items-center text-center"
+          transition={{ duration: 0.45, ease: 'easeOut' }}
+          className="max-w-[1440px] mx-auto relative z-10 flex flex-col items-center text-center gap-7"
         >
-          <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#12151D] border border-[#272C36] font-mono text-[11px] font-medium tracking-[0.18em] text-[#38D6C5] uppercase mb-4">
-            COMPETE • BUILD • LEVEL UP
-          </span>
-
-          <h1 className="font-['Space_Grotesk'] text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-[#F1F3F5] leading-[1.1] mb-4">
-            Challenges
-          </h1>
-
-          <p className="text-[#969EAC] font-body max-w-2xl mx-auto text-sm sm:text-base leading-relaxed mb-9">
-            Take on real-world engineering challenges, sharpen your problem-solving skills, and compete with developers to earn XP and rewards.
-          </p>
-
-          {/* Four Equally Sized Product Dashboard Stat Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 w-full max-w-4xl">
-            <div className="rounded-xl bg-[#12151D] border border-[#272C36] hover:border-[#38D6C5]/45 hover:-translate-y-0.5 transition-all duration-200 px-5 py-4 text-left flex flex-col justify-between">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#969EAC]">
-                  OPEN CHALLENGES
-                </span>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#38D6C5]" />
-              </div>
-              <div className="font-['Space_Grotesk'] text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-[#F1F3F5]">
-                {String(telemetry.openSprints).padStart(2, '0')}
-              </div>
+          <div className="flex flex-col items-center">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.04] border border-[#00f9f8]/30 font-mono text-[10px] font-black tracking-[0.32em] text-[#00f9f8] uppercase mb-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#00f9f8] animate-pulse shadow-[0_0_8px_#00f9f8]" />
+              ACTIVE ALGORITHMIC SPRINTS
             </div>
-
-            <div className="rounded-xl bg-[#12151D] border border-[#272C36] hover:border-[#A78BFA]/45 hover:-translate-y-0.5 transition-all duration-200 px-5 py-4 text-left flex flex-col justify-between">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#969EAC]">
-                  XP AVAILABLE
+            <h1 className="group relative inline-block text-3xl sm:text-5xl md:text-6xl font-black italic uppercase tracking-tighter mb-3 font-['Orbitron'] text-[#F4F1EA] overflow-hidden px-3">
+              <span>
+                Arena{' '}
+                <span className="bg-gradient-to-r from-[#00f9f8] via-[#eef0bc] to-[#ff6bfe] bg-clip-text text-transparent">
+                  Challenges
                 </span>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#A78BFA]" />
-              </div>
-              <div className="font-['Space_Grotesk'] text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-[#F1F3F5]">
-                +{telemetry.totalXp.toLocaleString()}
-              </div>
+              </span>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-16 -skew-x-12 bg-gradient-to-r from-transparent via-white/35 to-[#00f9f8]/45 -translate-x-[180%] group-hover:translate-x-[700%] transition-transform duration-700 ease-in-out"
+              />
+            </h1>
+            <motion.div
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: 0.65, ease: 'easeOut' }}
+              className="h-1 w-32 mx-auto bg-gradient-to-r from-[#00f9f8] via-[#0081fd] to-[#ff6bfe] mb-4"
+            />
+            <p className="text-[#cbd5e1] font-body max-w-xl mx-auto text-xs sm:text-sm md:text-base leading-relaxed">
+              Prove your engineering dominance. Tackle distributed systems bounties, high-speed algorithmic tournaments, and procedural engineering sprints.
+            </p>
+          </div>
+
+          {/* Live Telemetry Summary Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
+            <div className="rounded-xl bg-[#0b0e16] border border-[#00f9f8]/25 px-4 py-3">
+              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#00f9f8]/80">Open Sprints</div>
+              <div className="font-['Orbitron'] text-xl font-black text-[#00f9f8] mt-1">{telemetry.openSprints}</div>
             </div>
-
-            <div className="rounded-xl bg-[#12151D] border border-[#272C36] hover:border-[#38D6C5]/45 hover:-translate-y-0.5 transition-all duration-200 px-5 py-4 text-left flex flex-col justify-between">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#969EAC]">
-                  TOTAL PRIZE POOL
-                </span>
-              </div>
-              <div className="font-['Space_Grotesk'] text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-[#F1F3F5]">
-                ₹{Math.round(telemetry.totalPool / 1000)}K
-              </div>
+            <div className="rounded-xl bg-[#0b0e16] border border-[#eef0bc]/30 px-4 py-3">
+              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#eef0bc]">XP Pool</div>
+              <div className="font-['Orbitron'] text-xl font-black text-[#eef0bc] mt-1">+{telemetry.totalXp.toLocaleString()}</div>
             </div>
-
-            <div className="rounded-xl bg-[#12151D] border border-[#272C36] hover:border-[#38D6C5]/45 hover:-translate-y-0.5 transition-all duration-200 px-5 py-4 text-left flex flex-col justify-between">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#969EAC]">
-                  PARTICIPANTS
-                </span>
-              </div>
-              <div className="font-['Space_Grotesk'] text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-[#F1F3F5]">
-                {telemetry.activeBuilders.toLocaleString()}
-              </div>
+            <div className="rounded-xl bg-[#0b0e16] border border-[#ff6bfe]/30 px-4 py-3">
+              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#ff6bfe]">Prize Pool</div>
+              <div className="font-['Orbitron'] text-xl font-black text-[#f5d0fe] mt-1">₹{Math.round(telemetry.totalPool / 1000)}K</div>
+            </div>
+            <div className="rounded-xl bg-[#0b0e16] border border-[#0081fd]/30 px-4 py-3">
+              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#7dd3fc]">Dynamites</div>
+              <div className="font-['Orbitron'] text-xl font-black text-white mt-1">{telemetry.activeBuilders}</div>
             </div>
           </div>
         </motion.div>
@@ -237,37 +239,43 @@ const ChallengesPage = () => {
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
-            className="fixed bottom-6 right-6 z-[90] max-w-sm rounded-xl border border-[#272C36] px-4 py-3 shadow-2xl bg-[#12151D] flex items-center gap-3"
+            className="fixed bottom-6 right-6 z-[90] max-w-sm rounded-xl border px-4 py-3 shadow-[0_20px_50px_rgba(0,0,0,0.85)] bg-[#0b0e16] flex items-center gap-3"
+            style={{ borderColor: notice.type === 'ok' ? 'rgba(0,249,248,0.6)' : 'rgba(255,107,254,0.7)' }}
           >
-            <span className={`material-symbols-outlined text-lg ${notice.type === 'ok' ? 'text-[#38D6C5]' : 'text-red-400'}`}>
-              {notice.type === 'ok' ? 'check_circle' : 'error'}
+            <span className={`material-symbols-outlined text-lg ${notice.type === 'ok' ? 'text-[#00f9f8]' : 'text-[#ff6bfe]'}`}>
+              {notice.type === 'ok' ? 'bolt' : 'error'}
             </span>
-            <span className="font-mono text-xs text-[#F1F3F5]">{notice.text}</span>
+            <span className="font-mono text-xs text-[#F4F1EA]">{notice.text}</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Search & Filter Bar */}
-      <section className="sticky top-3 z-30 mx-3 sm:mx-4 md:mx-10 mt-6 rounded-xl bg-[#12151D]/95 backdrop-blur-md border border-[#272C36] px-4 md:px-6 py-3.5 shadow-xl">
+      {/* Floating Search + Filter Dock */}
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+        className="sticky top-3 z-30 mx-3 sm:mx-4 md:mx-10 mt-4 rounded-2xl bg-[#0b0e16]/95 backdrop-blur-md border border-white/10 px-4 md:px-6 py-3.5 shadow-[0_20px_60px_rgba(0,0,0,0.65)]"
+      >
         <div className="max-w-[1440px] mx-auto flex flex-col gap-3">
           <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-            {/* Search */}
+            {/* Live Search */}
             <div className="relative flex-1 lg:max-w-xs">
-              <span className="material-symbols-outlined text-base text-[#969EAC] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+              <span className="material-symbols-outlined text-base text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
                 search
               </span>
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search challenges, tags..."
-                className="w-full bg-[#0B0D12] border border-[#272C36] focus:border-[#38D6C5] rounded-lg pl-10 pr-9 py-2 text-xs font-mono text-[#F1F3F5] placeholder:text-[#969EAC]/60 outline-none transition-colors"
+                placeholder="Search sprints, tags, tech..."
+                className="w-full bg-white/[0.04] border border-white/10 focus:border-[#00f9f8]/70 rounded-full pl-10 pr-9 py-2 text-xs font-mono text-[#F4F1EA] placeholder:text-white/35 outline-none transition-colors"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#969EAC] hover:text-[#F1F3F5]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
                   aria-label="Clear search"
                 >
                   <span className="material-symbols-outlined text-sm">close</span>
@@ -291,14 +299,14 @@ const ChallengesPage = () => {
             </div>
 
             <div className="lg:ml-auto flex items-center gap-3 shrink-0">
-              <span className="font-mono text-[10px] text-[#969EAC] uppercase tracking-widest">
+              <span className="font-mono text-[10px] text-[#00f9f8]/90 uppercase tracking-widest">
                 {filtered.length} shown
               </span>
               {(difficultyFilter !== 'All' || statusFilter !== 'All' || searchQuery) && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="font-mono text-[10px] uppercase tracking-wider text-[#38D6C5] hover:text-[#F1F3F5] transition-colors underline"
+                  className="font-mono text-[9.5px] uppercase tracking-widest text-white/55 hover:text-[#00f9f8] transition-colors underline"
                 >
                   Reset
                 </button>
@@ -306,24 +314,24 @@ const ChallengesPage = () => {
             </div>
           </div>
 
-          <div className="flex gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-[#272C36]">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar pt-1 border-t border-white/[0.06]">
             {DIFFICULTIES.map((d) => {
               const active = difficultyFilter === d
               return (
                 <button
                   key={d}
                   onClick={() => setDifficultyFilter(d)}
-                  className={`relative px-4 py-1.5 rounded-lg text-[10.5px] font-mono font-semibold uppercase tracking-wider whitespace-nowrap transition-colors ${
+                  className={`relative px-4 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-[0.18em] whitespace-nowrap transition-colors ${
                     active
-                      ? 'text-[#0B0D12]'
-                      : 'border border-[#272C36] text-[#969EAC] hover:border-[#38D6C5]/45 hover:text-[#F1F3F5]'
+                      ? 'text-[#07080d]'
+                      : 'border border-white/15 text-white/65 hover:border-[#00f9f8]/60 hover:text-white'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="challengesDifficultyPill"
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-[#38D6C5] -z-10"
+                      className="absolute inset-0 rounded-full bg-gradient-to-r from-[#00f9f8] via-[#e2e8f0] to-[#ff6bfe] shadow-[0_0_18px_rgba(0,249,248,0.35)] -z-10"
                     />
                   )}
                   <span className="relative z-10">{d}</span>
@@ -332,24 +340,33 @@ const ChallengesPage = () => {
             })}
           </div>
         </div>
-      </section>
+      </motion.section>
 
-      {/* Challenges Grid */}
-      <section className="py-10 md:py-16 px-4 md:px-8 bg-[#0B0D12]">
-        <div className="max-w-[1440px] mx-auto">
+      {/* Challenges Holographic Ticket Grid */}
+      <section className="py-10 md:py-16 px-4 md:px-8 bg-[#07080d] relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/3 w-[520px] h-[520px] rounded-full bg-[#0081fd]/10 blur-[150px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 right-1/4 w-[460px] h-[460px] rounded-full bg-[#ff6bfe]/10 blur-[150px]"
+        />
+        <div className="max-w-[1440px] mx-auto relative z-10">
           {isLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
               {[0, 1, 2].map((idx) => (
                 <div
                   key={idx}
-                  className="h-[490px] rounded-xl bg-[#12151D] border border-[#272C36] p-6 flex flex-col justify-between animate-pulse"
+                  className="h-[510px] rounded-2xl bg-[#0b0e16] border border-white/10 p-6 flex flex-col justify-between animate-pulse"
                 >
                   <div className="h-4 w-32 bg-white/10 rounded" />
+                  <div className="h-40 rounded-xl bg-white/5" />
                   <div className="space-y-3">
                     <div className="h-5 w-3/4 bg-white/10 rounded" />
                     <div className="h-4 w-full bg-white/5 rounded" />
                   </div>
-                  <div className="h-10 w-full bg-white/10 rounded-lg" />
+                  <div className="h-10 w-full bg-white/10 rounded-xl" />
                 </div>
               ))}
             </div>
@@ -374,22 +391,28 @@ const ChallengesPage = () => {
                 />
               ))}
               {!isLoading && filtered.length === 0 && (
-                <div className="col-span-full rounded-xl bg-[#12151D] border border-[#272C36] p-12 flex flex-col items-center justify-center gap-3 text-center">
-                  <span className="material-symbols-outlined text-4xl text-[#969EAC]">terminal</span>
-                  <h3 className="font-['Space_Grotesk'] font-bold text-lg text-[#F1F3F5]">
-                    No matching challenges
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35 }}
+                  className="col-span-full relative rounded-2xl bg-[#0b0e16] border border-[#00f9f8]/25 p-12 flex flex-col items-center justify-center gap-3 text-center overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.6)]"
+                >
+                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#00f9f8] via-[#0081fd] to-[#ff6bfe]" />
+                  <span className="material-symbols-outlined text-4xl text-[#00f9f8]/80">terminal</span>
+                  <h3 className="font-['Montserrat'] font-black uppercase text-lg text-[#F4F1EA]">
+                    No Sprints Matching Filter
                   </h3>
-                  <p className="font-mono text-[#969EAC] text-xs">
-                    Try clearing your search or changing filters above.
+                  <p className="font-mono text-white/55 text-xs uppercase tracking-wider">
+                    Try adjusting difficulty, status, or search keywords above.
                   </p>
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="mt-2 px-5 py-2 rounded-lg bg-[#38D6C5] text-[#0B0D12] font-mono text-[10px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity"
+                    className="mt-2 px-5 py-2 rounded-full bg-gradient-to-r from-[#00f9f8] to-[#ff6bfe] text-[#07080d] font-mono text-[10px] font-bold uppercase tracking-widest hover:brightness-110 transition-all"
                   >
-                    Reset Filters
+                    Show All Sprints
                   </button>
-                </div>
+                </motion.div>
               )}
             </div>
           )}
@@ -408,7 +431,7 @@ const ChallengesPage = () => {
             onClick={() => setLightbox(null)}
           >
             <button
-              className="absolute top-6 right-6 w-10 h-10 rounded-xl border border-white/20 flex items-center justify-center text-white hover:border-white transition-colors"
+              className="absolute top-6 right-6 w-10 h-10 rounded-xl border border-white/20 flex items-center justify-center text-white hover:border-[#00f9f8] hover:text-[#00f9f8] transition-colors"
               onClick={() => setLightbox(null)}
             >
               <span className="material-symbols-outlined">close</span>
@@ -423,8 +446,8 @@ const ChallengesPage = () => {
             >
               <img src={lightbox.img} alt={lightbox.label} className="w-full max-h-[85vh] object-contain rounded-xl border border-white/10" />
               <div className="mt-4 flex items-center gap-4">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-zinc-400">{lightbox.tag} · {lightbox.year}</span>
-                <span className="text-zinc-100 font-['Space_Grotesk'] font-semibold text-sm">{lightbox.label}</span>
+                <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[#00f9f8]">{lightbox.tag} / {lightbox.year}</span>
+                <span className="text-[#F4F1EA] font-['Montserrat'] font-bold uppercase text-sm">{lightbox.label}</span>
               </div>
             </motion.div>
           </motion.div>

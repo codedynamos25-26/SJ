@@ -207,24 +207,7 @@ const EventEvolutionTimeline = ({
         }}
       />
 
-      {/* Giant Background Corresponding Year Watermark */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={`${currentEvent.id}-${bgYear}`}
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 1.03 }}
-          transition={{ duration: 0.3 }}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center lg:justify-end lg:pr-24 overflow-hidden z-0"
-        >
-          <span className="font-serif font-black text-[clamp(7rem,22vw,18rem)] leading-none tracking-[-0.04em] text-white/[0.035]">
-            {bgYear}
-          </span>
-        </motion.div>
-      </AnimatePresence>
-
-      {/* Top Centered Heading ONLY (No small eyebrow text above it) */}
+      {/* Top Centered Heading ONLY */}
       <div className="relative z-20 max-w-3xl mx-auto text-center shrink-0">
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight font-['Montserrat'] text-[#F4F1EA]">
           Events Timeline
@@ -438,128 +421,133 @@ const EventEvolutionTimeline = ({
           </AnimatePresence>
         </div>
 
-        {/* RIGHT COLUMN (7 cols): Rotating Orbital Ring Around Year BG + Main Center Image (z-20) + Left & Right Lower Z-Index Side Cards */}
-        <div className="lg:col-span-7 relative flex items-center justify-center min-h-[300px] sm:min-h-[380px]">
-          {/* Rotating Orbital Ring Animation Around Background Year & Main Frame */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center z-0"
-          >
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ repeat: Infinity, duration: 28, ease: 'linear' }}
-              className="w-[300px] h-[300px] sm:w-[390px] sm:h-[390px] md:w-[430px] md:h-[430px] rounded-full border border-dashed border-[#fbbf24]/30"
-            />
-            <motion.div
-              animate={{ rotate: -360 }}
-              transition={{ repeat: Infinity, duration: 20, ease: 'linear' }}
-              className="absolute w-[250px] h-[250px] sm:w-[330px] sm:h-[330px] md:w-[360px] md:h-[360px] rounded-full border border-[#dc2626]/30 border-t-[#fbbf24]/75 border-r-transparent"
-            />
-          </div>
-
-          {/* 3-Card Depth Stage: Left (prev, lower z-index) + Center Main (higher z-index) + Right (next, lower z-index) */}
-          <div className="relative flex items-center justify-center w-full">
-            {/* LEFT SIDE CARD (Previous Event, lower z-index, B&W & blurred) */}
-            {prevEvent && (
-              <button
-                type="button"
-                onClick={() => goTo(safeIdx - 1)}
-                title={`Previous: ${prevEvent.title}`}
-                className="hidden sm:block relative z-10 -mr-14 md:-mr-16 shrink-0 focus:outline-none cursor-pointer group"
-              >
-                <div className="relative w-36 h-36 md:w-44 md:h-44 bg-[#07090d] rounded-sm grayscale blur-[3px] opacity-40 scale-90 group-hover:opacity-70 group-hover:blur-[1px] transition-all duration-300">
-                  <GoldOrnateFrame uid={`prev-${prevEvent.id}`} muted />
-                  <div className="w-full h-full overflow-hidden rounded-sm bg-black">
-                    <img
-                      src={prevEvent.image || '/demo/scene_1.webp'}
-                      alt={prevEvent.title}
-                      className="w-full h-full object-cover grayscale logo-color"
-                    />
-                  </div>
+        {/* RIGHT COLUMN (7 cols): Left 1/4th Prev + Center Main Image over Year BG + Right 1/4th Next (Outside Year BG) */}
+        <div className="lg:col-span-7 relative flex items-center justify-center min-h-[300px] sm:min-h-[380px] overflow-hidden">
+          {/* LEFT 1/4th CARD (Previous Event — Outside Year BG, Hidden on 1st Event) */}
+          {prevEvent && (
+            <button
+              type="button"
+              onClick={() => goTo(safeIdx - 1)}
+              title={`Previous: ${prevEvent.title}`}
+              className="hidden sm:block absolute -left-36 md:-left-44 z-10 shrink-0 focus:outline-none cursor-pointer group"
+            >
+              <div className="relative w-48 h-48 md:w-56 md:h-56 bg-[#07090d] rounded-sm grayscale blur-[3px] opacity-40 group-hover:opacity-75 group-hover:blur-[1px] transition-all duration-300">
+                <GoldOrnateFrame uid={`prev-${prevEvent.id}`} muted />
+                <div className="w-full h-full overflow-hidden rounded-sm bg-black">
+                  <img
+                    src={prevEvent.image || '/demo/scene_1.webp'}
+                    alt={prevEvent.title}
+                    className="w-full h-full object-cover grayscale logo-color"
+                  />
                 </div>
-              </button>
-            )}
+              </div>
+            </button>
+          )}
 
-            {/* CENTER MAIN IMAGE (Higher z-index) with Event/Workshop Type + ArrowUpRight Icon Above Frame */}
-            <div className="relative z-20 flex flex-col items-center">
-              <button
+          {/* CENTER STAGE: Year BG Strictly Behind Center Image + Type Label Above + ArrowUpRight Inside Frame Bottom-Right */}
+          <div className="relative z-20 flex flex-col items-center">
+            {/* Giant Year Watermark Centered Behind Main Image Only */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`${currentEvent.id}-${bgYear}`}
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 1.03 }}
+                transition={{ duration: 0.3 }}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center z-0"
+              >
+                <span className="font-serif font-black text-[clamp(6.5rem,17vw,14rem)] leading-none tracking-[-0.04em] text-white/[0.045]">
+                  {bgYear}
+                </span>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Event / Workshop Text Above Frame */}
+            <button
+              type="button"
+              onClick={() => setSelectedEvent(currentEvent)}
+              className="relative z-10 mb-3 inline-flex items-center px-3.5 py-1 rounded-full bg-[#0b0f17]/90 border border-[#fbbf24]/45 text-[#F4F1EA] hover:border-[#ef4444] hover:text-[#fbbf24] font-mono text-[10px] font-bold uppercase tracking-[0.22em] transition-colors cursor-pointer"
+            >
+              {currentEvent.type}
+            </button>
+
+            <AnimatePresence mode="wait">
+              <motion.button
+                key={currentEvent.id}
                 type="button"
+                initial={{ opacity: 0, x: 32, scale: 0.94 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, x: -32, scale: 0.94 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                 onClick={() => setSelectedEvent(currentEvent)}
-                className="group mb-3 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0b0f17]/90 border border-[#fbbf24]/45 text-[#F4F1EA] hover:border-[#ef4444] hover:text-[#fbbf24] font-mono text-[10px] font-bold uppercase tracking-[0.22em] transition-colors cursor-pointer"
+                className="group relative z-10 focus:outline-none cursor-pointer shrink-0"
+                title="Click to inspect event card"
               >
-                <span>{currentEvent.type}</span>
-                <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-              </button>
+                <div className="relative w-52 h-52 sm:w-64 sm:h-64 md:w-72 md:h-72 bg-[#07090d] rounded-sm shadow-[0_24px_70px_rgba(0,0,0,0.9)]">
+                  <GoldOrnateFrame
+                    uid={currentEvent.id}
+                    muted={currentPhase === 'Finished' || currentPhase === 'Upcoming'}
+                  />
 
-              <AnimatePresence mode="wait">
-                <motion.button
-                  key={currentEvent.id}
-                  type="button"
-                  initial={{ opacity: 0, x: 32, scale: 0.94 }}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{ opacity: 0, x: -32, scale: 0.94 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                  onClick={() => setSelectedEvent(currentEvent)}
-                  className="group relative focus:outline-none cursor-pointer shrink-0"
-                  title="Click to inspect event card"
-                >
-                  <div className="relative w-52 h-52 sm:w-64 sm:h-64 md:w-72 md:h-72 bg-[#07090d] rounded-sm shadow-[0_24px_70px_rgba(0,0,0,0.9)]">
-                    <GoldOrnateFrame
-                      uid={currentEvent.id}
-                      muted={currentPhase === 'Finished' || currentPhase === 'Upcoming'}
-                    />
-
-                    <div className="w-full h-full overflow-hidden rounded-sm bg-black">
-                      <img
-                        src={currentEvent.image || '/demo/scene_1.webp'}
-                        alt={currentEvent.title}
-                        className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-105 logo-color ${
-                          currentPhase === 'Finished'
-                            ? 'grayscale opacity-75 group-hover:grayscale-0 group-hover:opacity-100'
-                            : currentPhase === 'Upcoming'
-                              ? 'grayscale brightness-[0.25] group-hover:grayscale-0 group-hover:brightness-90'
-                              : 'grayscale-0'
-                        }`}
-                      />
-                    </div>
-
-                    {/* Upcoming Black Date Block Overlay */}
-                    {currentPhase === 'Upcoming' && (
-                      <div className="absolute inset-0 bg-black/60 group-hover:bg-black/25 transition-colors flex flex-col items-center justify-center p-4 text-center">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-white/50">
-                          UPCOMING DATE
-                        </span>
-                        <span className="font-['Montserrat'] font-black text-xl sm:text-2xl text-white mt-1">
-                          {currentEvent.date}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </motion.button>
-              </AnimatePresence>
-            </div>
-
-            {/* RIGHT SIDE CARD (Next Event, lower z-index, B&W & blurred) */}
-            {nextEvent && (
-              <button
-                type="button"
-                onClick={() => goTo(safeIdx + 1)}
-                title={`Next: ${nextEvent.title}`}
-                className="hidden sm:block relative z-10 -ml-14 md:-ml-16 shrink-0 focus:outline-none cursor-pointer group"
-              >
-                <div className="relative w-36 h-36 md:w-44 md:h-44 bg-[#07090d] rounded-sm grayscale blur-[3px] opacity-40 scale-90 group-hover:opacity-70 group-hover:blur-[1px] transition-all duration-300">
-                  <GoldOrnateFrame uid={`next-${nextEvent.id}`} muted />
                   <div className="w-full h-full overflow-hidden rounded-sm bg-black">
                     <img
-                      src={nextEvent.image || '/demo/scene_2.webp'}
-                      alt={nextEvent.title}
-                      className="w-full h-full object-cover grayscale logo-color"
+                      src={currentEvent.image || '/demo/scene_1.webp'}
+                      alt={currentEvent.title}
+                      className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-105 logo-color ${
+                        currentPhase === 'Finished'
+                          ? 'grayscale opacity-75 group-hover:grayscale-0 group-hover:opacity-100'
+                          : currentPhase === 'Upcoming'
+                            ? 'grayscale brightness-[0.25] group-hover:grayscale-0 group-hover:brightness-90'
+                            : 'grayscale-0'
+                      }`}
                     />
                   </div>
+
+                  {/* Upcoming Black Date Block Overlay */}
+                  {currentPhase === 'Upcoming' && (
+                    <div className="absolute inset-0 bg-black/60 group-hover:bg-black/25 transition-colors flex flex-col items-center justify-center p-4 text-center">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-white/50">
+                        UPCOMING DATE
+                      </span>
+                      <span className="font-['Montserrat'] font-black text-xl sm:text-2xl text-white mt-1">
+                        {currentEvent.date}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Team-Style Circular ArrowUpRight Icon Inside Frame Bottom-Right */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-3 bottom-3 z-30 w-10 h-10 rounded-full border border-[#ef4444]/60 bg-[#141016] text-white/85 flex items-center justify-center group-hover:bg-[#ef4444] group-hover:border-[#ef4444] group-hover:text-white group-hover:scale-110 transition-all duration-300 shadow-lg"
+                  >
+                    <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </span>
                 </div>
-              </button>
-            )}
+              </motion.button>
+            </AnimatePresence>
           </div>
+
+          {/* RIGHT 1/4th CARD (Next Event — Outside Year BG, Hidden on Last Event) */}
+          {nextEvent && (
+            <button
+              type="button"
+              onClick={() => goTo(safeIdx + 1)}
+              title={`Next: ${nextEvent.title}`}
+              className="hidden sm:block absolute -right-36 md:-right-44 z-10 shrink-0 focus:outline-none cursor-pointer group"
+            >
+              <div className="relative w-48 h-48 md:w-56 md:h-56 bg-[#07090d] rounded-sm grayscale blur-[3px] opacity-40 group-hover:opacity-75 group-hover:blur-[1px] transition-all duration-300">
+                <GoldOrnateFrame uid={`next-${nextEvent.id}`} muted />
+                <div className="w-full h-full overflow-hidden rounded-sm bg-black">
+                  <img
+                    src={nextEvent.image || '/demo/scene_2.webp'}
+                    alt={nextEvent.title}
+                    className="w-full h-full object-cover grayscale logo-color"
+                  />
+                </div>
+              </div>
+            </button>
+          )}
         </div>
       </div>
 
