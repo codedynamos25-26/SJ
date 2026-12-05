@@ -196,21 +196,21 @@ const HomePage = () => {
             onExploreSprints={scrollToSprints}
           />
 
-          {/* 2. Active Operations / Current Sprints — Redesigned Cyber Obsidian Arena UI */}
+          {/* 2. Active Operations / Current Sprints — Holographic Prism Arena UI */}
           <section
             ref={sprintsRef}
             id="sprints"
-            className="relative py-20 md:py-28 px-4 sm:px-6 md:px-10 bg-[#080a10] border-t border-white/10 overflow-hidden"
+            className="relative py-20 md:py-28 px-4 sm:px-6 md:px-10 bg-[#07080d] border-t border-white/10 overflow-hidden"
           >
-            {/* Atmospheric Crimson & Amber Backdrop Accents */}
-            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#ef4444]/65 to-transparent pointer-events-none" />
-            <div className="absolute -top-32 left-1/4 w-96 h-96 bg-[#dc2626]/10 rounded-full blur-[140px] pointer-events-none" />
-            <div className="absolute -bottom-32 right-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
+            {/* Atmospheric Iridescent Cyan / Cobalt / Magenta Backdrop Accents */}
+            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#00f9f8]/70 to-[#ff6bfe]/60 pointer-events-none" />
+            <div className="absolute -top-32 left-1/4 w-96 h-96 bg-[#0081fd]/14 rounded-full blur-[140px] pointer-events-none" />
+            <div className="absolute -bottom-32 right-1/4 w-96 h-96 bg-[#ff6bfe]/12 rounded-full blur-[140px] pointer-events-none" />
             <div
-              className="absolute inset-0 opacity-[0.035] pointer-events-none"
+              className="absolute inset-0 opacity-[0.045] pointer-events-none"
               style={{
                 backgroundImage:
-                  'linear-gradient(rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.22) 1px, transparent 1px)',
+                  'linear-gradient(rgba(0,249,248,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(255,107,254,0.22) 1px, transparent 1px)',
                 backgroundSize: '48px 48px',
               }}
             />
@@ -224,17 +224,20 @@ const HomePage = () => {
                 className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14"
               >
                 <div>
-                  <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 mb-4">
-                    <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-pulse shadow-[0_0_8px_#ef4444]" />
-                    <span className="text-[10px] font-mono tracking-[0.35em] text-white/85 uppercase">
+                  <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-[#00f9f8]/25 mb-4">
+                    <span className="w-2 h-2 rounded-full bg-[#00f9f8] animate-pulse shadow-[0_0_8px_#00f9f8]" />
+                    <span className="text-[10px] font-mono tracking-[0.35em] text-[#e2e8f0] uppercase">
                       ARENA OPERATIONS // LIVE SPRINTS
                     </span>
                   </div>
                   <h2 className="font-['Orbitron'] text-4xl md:text-5xl font-black italic uppercase tracking-tight text-white">
-                    Current <span className="text-primary">Sprints</span>
+                    Current{' '}
+                    <span className="bg-gradient-to-r from-[#00f9f8] via-[#eef0bc] to-[#ff6bfe] bg-clip-text text-transparent">
+                      Sprints
+                    </span>
                   </h2>
                 </div>
-                <p className="text-sm text-on-surface-variant max-w-md leading-relaxed font-body border-l-2 border-[#ef4444]/60 pl-4">
+                <p className="text-sm text-[#cbd5e1] max-w-md leading-relaxed font-body border-l-2 border-[#00f9f8]/60 pl-4">
                   Step into the arena. Pick an active sprint, engineer your solution under constraint, and climb the Code Dynamos leaderboard.
                 </p>
               </motion.div>
@@ -285,21 +288,21 @@ const HomePage = () => {
               <div className="mt-14 flex flex-wrap items-center justify-center gap-4">
                 <Link
                   to="/challenges"
-                  className="bg-gradient-to-r from-[#dc2626] via-[#ef4444] to-[#b91c1c] text-white border border-red-300/40 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] hover:brightness-115 active:scale-[0.98] transition-all shadow-[0_0_32px_rgba(220,38,38,0.45)] flex items-center gap-3"
+                  className="bg-gradient-to-r from-[#00f9f8] via-[#e2e8f0] to-[#ff6bfe] text-[#07080d] border border-white/40 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] hover:brightness-110 active:scale-[0.98] transition-all shadow-[0_0_32px_rgba(0,249,248,0.28)] flex items-center gap-3"
                 >
                   <span>View All Active Sprints</span>
                   <span>→</span>
                 </Link>
                 <Link
                   to="/events"
-                  className="bg-white/[0.04] backdrop-blur-md border border-[#fbbf24]/35 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] text-[#fbbf24] hover:border-[#fbbf24] hover:bg-[#fbbf24]/10 active:scale-[0.98] transition-all flex items-center gap-2.5"
+                  className="bg-white/[0.04] backdrop-blur-md border border-[#00f9f8]/35 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] text-[#00f9f8] hover:border-[#00f9f8] hover:bg-[#00f9f8]/10 active:scale-[0.98] transition-all flex items-center gap-2.5"
                 >
                   <span>Explore Events</span>
                   <span>→</span>
                 </Link>
                 <Link
                   to="/leaderboard"
-                  className="bg-white/[0.04] backdrop-blur-md border border-white/20 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] text-white hover:border-amber-400/70 hover:text-amber-300 active:scale-[0.98] transition-all"
+                  className="bg-white/[0.04] backdrop-blur-md border border-white/20 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] text-white hover:border-[#ff6bfe]/70 hover:text-[#f5d0fe] active:scale-[0.98] transition-all"
                 >
                   View Leaderboard
                 </Link>
