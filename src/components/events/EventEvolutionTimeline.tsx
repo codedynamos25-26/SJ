@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Calendar, ChevronLeft, ChevronRight, MapPin, Users, X, Zap } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Users, X, Zap } from 'lucide-react'
 import { getEventPhase, type ArenaEvent } from '../../data/fallbackArena'
 
 export type TimelineEventItem = ArenaEvent
@@ -105,14 +105,12 @@ const EventEvolutionTimeline = ({
   }, [items])
 
   const [activeIdx, setActiveIdx] = useState(0)
-  const [pulseKey, setPulseKey] = useState(0)
   const [selectedEvent, setSelectedEvent] = useState<TimelineEventItem | null>(null)
 
   const goTo = useCallback(
     (idx: number) => {
       const clamped = Math.max(0, Math.min(items.length - 1, idx))
       setActiveIdx(clamped)
-      setPulseKey((k) => k + 1)
       const rail = railRef.current
       const pill = pillRefs.current[clamped]
       if (rail && pill) {
@@ -176,17 +174,27 @@ const EventEvolutionTimeline = ({
 
   const safeIdx = Math.max(0, Math.min(items.length - 1, activeIdx))
   const currentEvent = items[safeIdx]
+  const prevEvent = safeIdx > 0 ? items[safeIdx - 1] : null
   const nextEvent = safeIdx < items.length - 1 ? items[safeIdx + 1] : null
   const currentPhase = getEventPhase(currentEvent)
   const bgYear = extractEventYear(currentEvent.date)
 
+  // Strictly show only 6 dots at a time (sliding window around safeIdx)
+  const MAX_VISIBLE_DOTS = 6
+  const windowStart = Math.max(
+    0,
+    Math.min(items.length - MAX_VISIBLE_DOTS, safeIdx - Math.floor(MAX_VISIBLE_DOTS / 2)),
+  )
+  const visibleItems = items.slice(windowStart, windowStart + MAX_VISIBLE_DOTS)
+  const localIdx = Math.max(0, safeIdx - windowStart)
+
   return (
     <section
       onWheel={handleWheel}
-      className="relative min-h-[100dvh] bg-[#07080c] text-white flex flex-col justify-between pt-28 md:pt-32 pb-16 sm:pb-8 px-4 sm:px-8 md:px-14 overflow-hidden select-none"
+      className="relative min-h-[100dvh] bg-[#07090d] text-white flex flex-col justify-between pt-28 md:pt-32 pb-16 sm:pb-8 px-4 sm:px-8 md:px-14 overflow-hidden select-none"
       aria-label="Events Interactive Timeline"
     >
-      {/* Subtle Ambient Gold/Cyber Glow */}
+      {/* Subtle Ambient Crimson/Gold Atmosphere (Website Preferred Colors) */}
       <div
         className="pointer-events-none absolute inset-0 transition-all duration-700"
         style={{
@@ -195,7 +203,7 @@ const EventEvolutionTimeline = ({
               ? 'radial-gradient(circle at 68% 52%, rgba(255,255,255,0.03) 0%, transparent 55%)'
               : currentPhase === 'Finished'
                 ? 'radial-gradient(circle at 68% 52%, rgba(148,163,184,0.06) 0%, transparent 55%)'
-                : 'radial-gradient(circle at 22% 55%, rgba(211,239,87,0.08) 0%, transparent 45%), radial-gradient(circle at 68% 52%, rgba(251,191,36,0.11) 0%, transparent 55%)',
+                : 'radial-gradient(circle at 20% 50%, rgba(220,38,38,0.10) 0%, transparent 45%), radial-gradient(circle at 68% 52%, rgba(251,191,36,0.09) 0%, transparent 55%)',
         }}
       />
 
@@ -225,22 +233,27 @@ const EventEvolutionTimeline = ({
 
       {/* Main 12-Column Stage */}
       <div className="relative z-10 max-w-[1400px] w-full mx-auto my-auto flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-4 py-2">
-        {/* LEFT COLUMN (5 cols): Horizontal Date Rail + Free-Floating Event Details (No Card Box) */}
+        {/* LEFT COLUMN (5 cols): 6-Dot Horizontal Date Rail + Free-Floating Event Details */}
         <div className="lg:col-span-5 flex flex-col justify-center gap-6 min-w-0 relative z-20">
-          {/* Horizontal Date Pills + Concentric Circular Nodes & Glowing Cable (Matching Reference Image) */}
+          {/* Horizontal 6-Dot Rail (Track starts & stops cleanly at dot centers so 1st dot never overshoots) */}
           <div ref={railRef} className="relative pt-4 pb-3 overflow-x-auto no-scrollbar">
             <div className="relative inline-flex items-center min-w-max gap-5 sm:gap-6 px-2">
-              {/* Glowing Cyan-Lime Cable Track */}
-              <div className="pointer-events-none absolute left-0 right-0 bottom-[11px] h-[2px] bg-white/15">
+              {/* Crimson-to-Gold Cable Track spanning strictly between first and last visible dot centers */}
+              <div className="pointer-events-none absolute left-7 right-7 bottom-[11px] h-[2px] bg-white/15">
                 <div
-                  className="h-full bg-gradient-to-r from-[#22d3ee] via-[#a3e635] to-[#facc15] transition-all duration-500 shadow-[0_0_12px_#22d3ee]"
+                  className="h-full bg-gradient-to-r from-[#dc2626] via-[#ef4444] to-[#fbbf24] transition-all duration-500 shadow-[0_0_12px_rgba(251,191,36,0.55)]"
                   style={{
-                    width: `${items.length <= 1 ? 100 : Math.max(8, ((safeIdx + 0.5) / items.length) * 100)}%`,
+                    width: `${
+                      visibleItems.length <= 1
+                        ? 0
+                        : (localIdx / (visibleItems.length - 1)) * 100
+                    }%`,
                   }}
                 />
               </div>
 
-              {items.map((ev, idx) => {
+              {visibleItems.map((ev, vIdx) => {
+                const idx = windowStart + vIdx
                 const phase = getEventPhase(ev)
                 const isSelected = idx === safeIdx
                 const isActivePhase = phase === 'Active'
@@ -262,7 +275,7 @@ const EventEvolutionTimeline = ({
                     <div className="relative mb-3">
                       {isActivePhase && (
                         <span
-                          className="pointer-events-none absolute -inset-1 rounded-full border border-[#22d3ee]/80 animate-ping"
+                          className="pointer-events-none absolute -inset-1 rounded-full border border-[#fbbf24]/80 animate-ping"
                           aria-hidden="true"
                         />
                       )}
@@ -277,20 +290,20 @@ const EventEvolutionTimeline = ({
                                 ? 'bg-zinc-700 border border-zinc-300 text-white'
                                 : 'bg-zinc-900 border border-zinc-700 text-zinc-400'
                               : isSelected
-                                ? 'bg-[#091318] border border-[#22d3ee] text-[#22d3ee] shadow-[0_0_16px_rgba(34,211,238,0.45)]'
-                                : 'bg-[#091318] border border-[#facc15]/60 text-[#facc15]'
+                                ? 'bg-[#0b0f17] border border-[#fbbf24] text-[#fbbf24] shadow-[0_0_16px_rgba(251,191,36,0.4)]'
+                                : 'bg-[#0b0f17] border border-[#ef4444]/60 text-[#ef4444]'
                         }`}
                       >
                         {formatShortPill(ev.date)}
                       </div>
                     </div>
 
-                    {/* Concentric Blinking Circular Node (Matching Reference Image) */}
+                    {/* Concentric Blinking Circular Node */}
                     <span className="relative z-10 flex items-center justify-center w-6 h-6">
                       {isActivePhase && (
                         <span
                           className={`absolute rounded-full animate-ping ${
-                            isSelected ? 'w-7 h-7 bg-[#22d3ee]/50' : 'w-5 h-5 bg-[#facc15]/35'
+                            isSelected ? 'w-7 h-7 bg-[#fbbf24]/45' : 'w-5 h-5 bg-[#ef4444]/35'
                           }`}
                         />
                       )}
@@ -301,7 +314,7 @@ const EventEvolutionTimeline = ({
                               ? 'border-white/60'
                               : isPastPhase
                                 ? 'border-zinc-300'
-                                : 'border-[#22d3ee]'
+                                : 'border-[#fbbf24]'
                           }`}
                         />
                       )}
@@ -312,8 +325,8 @@ const EventEvolutionTimeline = ({
                             : isPastPhase
                               ? 'w-3 h-3 bg-zinc-400 grayscale'
                               : isSelected
-                                ? 'w-3.5 h-3.5 bg-gradient-to-br from-[#22d3ee] to-[#facc15] shadow-[0_0_14px_#22d3ee]'
-                                : 'w-3 h-3 bg-[#22d3ee] hover:bg-[#facc15]'
+                                ? 'w-3.5 h-3.5 bg-gradient-to-br from-[#dc2626] to-[#fbbf24] shadow-[0_0_14px_rgba(251,191,36,0.65)]'
+                                : 'w-3 h-3 bg-[#ef4444] hover:bg-[#fbbf24]'
                         }`}
                       />
                     </span>
@@ -323,7 +336,7 @@ const EventEvolutionTimeline = ({
             </div>
           </div>
 
-          {/* Free-Floating Event Details (No Card Box — Event Name First, Then Date, Slots Highlight, No Open Card Button) */}
+          {/* Free-Floating Event Details (No Card Box — Event Name First, Then Date, Website Crimson/Gold Palette) */}
           <AnimatePresence mode="wait">
             <motion.div
               key={currentEvent.id}
@@ -346,7 +359,7 @@ const EventEvolutionTimeline = ({
                       ? 'text-zinc-300 grayscale'
                       : currentPhase === 'Upcoming'
                         ? 'text-white'
-                        : 'bg-gradient-to-r from-[#22d3ee] via-[#a3e635] to-[#facc15] bg-clip-text text-transparent'
+                        : 'text-[#fbbf24]'
                   }`}
                 >
                   {currentEvent.date}
@@ -357,67 +370,67 @@ const EventEvolutionTimeline = ({
                       ? 'border-zinc-500/40 bg-zinc-700/30 text-zinc-300'
                       : currentPhase === 'Upcoming'
                         ? 'border-white/20 bg-black text-white/65'
-                        : 'border-[#22d3ee]/50 bg-[#22d3ee]/10 text-[#22d3ee]'
+                        : 'border-[#ef4444]/55 bg-[#dc2626]/15 text-[#ef4444]'
                   }`}
                 >
                   {currentPhase === 'Active' && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee] animate-ping" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444] animate-ping" />
                   )}
                   {currentPhase === 'Finished' ? 'PAST' : currentPhase === 'Upcoming' ? 'UPCOMING' : 'ACTIVE'}
                 </span>
               </div>
 
-              <p className="text-xs sm:text-sm text-white/70 font-body leading-relaxed line-clamp-3">
+              <p className="text-xs sm:text-sm text-[#c6c8b0] font-body leading-relaxed line-clamp-3">
                 {currentEvent.description}
               </p>
 
-              {/* Inline Telemetry Badges (Slots Highlighted) */}
+              {/* Inline Telemetry Badges */}
               <div className="flex flex-wrap items-center gap-2.5 pt-1 text-[11px] font-mono">
                 <span
                   className={`px-2.5 py-1 rounded-md border inline-flex items-center gap-1.5 font-bold ${
                     currentPhase === 'Finished'
                       ? 'bg-white/[0.04] border-white/10 text-zinc-300'
                       : currentEvent.slots > 0
-                        ? 'bg-emerald-500/12 border-emerald-400/55 text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.2)]'
-                        : 'bg-red-500/12 border-red-500/45 text-red-300'
+                        ? 'bg-[#fbbf24]/10 border-[#fbbf24]/50 text-[#fbbf24]'
+                        : 'bg-[#dc2626]/15 border-[#ef4444]/45 text-[#ef4444]'
                   }`}
                 >
                   {currentPhase !== 'Finished' && currentEvent.slots > 0 && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#fbbf24] animate-ping" />
                   )}
                   <Users className="w-3.5 h-3.5" />
                   {currentEvent.slots} / {currentEvent.total} Slots Available
                 </span>
                 <span className="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/10 inline-flex items-center gap-1.5 text-white/80">
-                  <MapPin className="w-3.5 h-3.5 text-[#facc15]" />
+                  <MapPin className="w-3.5 h-3.5 text-[#fbbf24]" />
                   {currentEvent.location || 'CMR University'}
                 </span>
-                <span className="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/10 inline-flex items-center gap-1.5 text-[#f97316]">
+                <span className="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/10 inline-flex items-center gap-1.5 text-[#ef4444] font-bold">
                   <Zap className="w-3.5 h-3.5" />
                   +{currentEvent.enrollmentXp || 0} XP
                 </span>
               </div>
 
-              {/* Register Action (Only when active/upcoming; click framed image to open card) */}
+              {/* Website Preferred Crimson Register Button (No AI Cyan/Lime Colors) */}
               {onRsvp && currentPhase !== 'Finished' && (
                 <div className="pt-1">
                   <button
                     type="button"
                     disabled={isRsvpPending?.(currentEvent.id) || (currentEvent.slots <= 0 && !currentEvent.enrolledByMe)}
                     onClick={() => onRsvp(currentEvent)}
-                    className={`px-4 py-2 rounded-lg font-mono text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer disabled:opacity-45 ${
+                    className={`px-5 py-2.5 rounded-xl font-mono text-[11px] font-black uppercase tracking-[0.18em] transition-all cursor-pointer disabled:opacity-45 ${
                       currentEvent.enrolledByMe
-                        ? 'border border-red-400/50 text-red-300 hover:bg-red-500/15'
-                        : 'bg-gradient-to-r from-[#22d3ee] to-[#facc15] text-[#050608] hover:brightness-110'
+                        ? 'bg-[#fbbf24]/15 border border-[#fbbf24]/50 text-[#fbbf24] hover:bg-[#fbbf24]/25'
+                        : 'bg-gradient-to-r from-[#dc2626] to-[#991b1b] text-white border border-red-400/40 hover:brightness-115 shadow-[0_0_22px_rgba(220,38,38,0.4)]'
                     }`}
                   >
                     {isRsvpPending?.(currentEvent.id)
-                      ? 'Processing...'
+                      ? 'PROCESSING...'
                       : currentEvent.enrolledByMe
-                        ? 'Cancel RSVP'
+                        ? 'CANCEL RSVP'
                         : currentEvent.slots <= 0
-                          ? 'Seats Full'
-                          : 'Register Now'}
+                          ? 'QUEUE FULL'
+                          : 'REGISTER NOW'}
                   </button>
                 </div>
               )}
@@ -425,113 +438,128 @@ const EventEvolutionTimeline = ({
           </AnimatePresence>
         </div>
 
-        {/* RIGHT COLUMN (7 cols): Straight L Connector -> Ornate Framed Event -> Straight Line -> 1/4th Blurred B&W Next Card */}
-        <div className="lg:col-span-7 relative flex items-center justify-center lg:justify-between min-h-[280px] sm:min-h-[360px]">
-          {/* Straight L-Shaped Circuit Connector from Timeline Rail into Event Image and out to 1/4th Next Card */}
-          <svg
-            viewBox="0 0 700 180"
-            className="pointer-events-none hidden lg:block absolute inset-0 w-full h-full z-0 overflow-visible"
-            preserveAspectRatio="none"
+        {/* RIGHT COLUMN (7 cols): Rotating Orbital Ring Around Year BG + Main Center Image (z-20) + Left & Right Lower Z-Index Side Cards */}
+        <div className="lg:col-span-7 relative flex items-center justify-center min-h-[300px] sm:min-h-[380px]">
+          {/* Rotating Orbital Ring Animation Around Background Year & Main Frame */}
+          <div
             aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center z-0"
           >
-            <defs>
-              <linearGradient id="circuit-trace-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.65" />
-                <stop offset="50%" stopColor="#a3e635" stopOpacity="0.9" />
-                <stop offset="100%" stopColor="#facc15" stopOpacity="0.35" />
-              </linearGradient>
-            </defs>
-            {/* Straight L-shaped path: horizontal from rail -> 90deg straight down -> 90deg straight right through image & next card */}
-            <path
-              d="M -28 24 L 8 24 L 8 95 L 700 95"
-              fill="none"
-              stroke="url(#circuit-trace-grad)"
-              strokeWidth="2.4"
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ repeat: Infinity, duration: 28, ease: 'linear' }}
+              className="w-[300px] h-[300px] sm:w-[390px] sm:h-[390px] md:w-[430px] md:h-[430px] rounded-full border border-dashed border-[#fbbf24]/30"
             />
-            <motion.path
-              key={pulseKey}
-              d="M -28 24 L 8 24 L 8 95 L 700 95"
-              fill="none"
-              stroke="#fef08a"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              initial={{ pathLength: 0.16, pathOffset: 0, opacity: 0.95 }}
-              animate={{ pathLength: 0.16, pathOffset: 0.88, opacity: 0 }}
-              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-              style={{ filter: 'drop-shadow(0 0 8px #22d3ee)' }}
+            <motion.div
+              animate={{ rotate: -360 }}
+              transition={{ repeat: Infinity, duration: 20, ease: 'linear' }}
+              className="absolute w-[250px] h-[250px] sm:w-[330px] sm:h-[330px] md:w-[360px] md:h-[360px] rounded-full border border-[#dc2626]/30 border-t-[#fbbf24]/75 border-r-transparent"
             />
-          </svg>
-
-          {/* Focused Single Event Image inside Ornate Gold Frame (No caption below!) */}
-          <div className="relative z-10 flex-1 flex items-center justify-center lg:pl-16">
-            <AnimatePresence mode="wait">
-              <motion.button
-                key={currentEvent.id}
-                type="button"
-                initial={{ opacity: 0, x: 36, scale: 0.94 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -36, scale: 0.94 }}
-                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                onClick={() => setSelectedEvent(currentEvent)}
-                className="group relative focus:outline-none cursor-pointer shrink-0"
-                title="Click image to open event card"
-              >
-                <div className="relative w-52 h-52 sm:w-64 sm:h-64 md:w-72 md:h-72 bg-[#07090d] rounded-sm">
-                  <GoldOrnateFrame
-                    uid={currentEvent.id}
-                    muted={currentPhase === 'Finished' || currentPhase === 'Upcoming'}
-                  />
-
-                  <div className="w-full h-full overflow-hidden rounded-sm bg-black">
-                    <img
-                      src={currentEvent.image || '/demo/scene_1.webp'}
-                      alt={currentEvent.title}
-                      className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-105 logo-color ${
-                        currentPhase === 'Finished'
-                          ? 'grayscale opacity-75 group-hover:grayscale-0 group-hover:opacity-100'
-                          : currentPhase === 'Upcoming'
-                            ? 'grayscale brightness-[0.25] group-hover:grayscale-0 group-hover:brightness-90'
-                            : 'grayscale-0'
-                      }`}
-                    />
-                  </div>
-
-                  {/* Upcoming Black Date Block Overlay */}
-                  {currentPhase === 'Upcoming' && (
-                    <div className="absolute inset-0 bg-black/60 group-hover:bg-black/25 transition-colors flex flex-col items-center justify-center p-4 text-center">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-white/50">
-                        UPCOMING DATE
-                      </span>
-                      <span className="font-['Montserrat'] font-black text-xl sm:text-2xl text-white mt-1">
-                        {currentEvent.date}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </motion.button>
-            </AnimatePresence>
           </div>
 
-          {/* 1/4th Visible Next Card in Black & White + Blurry with Same Frame (No NEXT button) */}
-          {nextEvent && (
-            <button
-              type="button"
-              onClick={() => goTo(safeIdx + 1)}
-              title={`Next: ${nextEvent.title}`}
-              className="hidden sm:block relative z-10 shrink-0 -mr-48 md:-mr-64 focus:outline-none cursor-pointer group"
-            >
-              <div className="relative w-52 h-52 sm:w-64 sm:h-64 md:w-72 md:h-72 bg-[#07090d] rounded-sm grayscale blur-[4px] opacity-45 group-hover:opacity-70 group-hover:blur-[2px] transition-all duration-300">
-                <GoldOrnateFrame uid={`next-${nextEvent.id}`} muted />
-                <div className="w-full h-full overflow-hidden rounded-sm bg-black">
-                  <img
-                    src={nextEvent.image || '/demo/scene_2.webp'}
-                    alt={nextEvent.title}
-                    className="w-full h-full object-cover grayscale logo-color"
-                  />
+          {/* 3-Card Depth Stage: Left (prev, lower z-index) + Center Main (higher z-index) + Right (next, lower z-index) */}
+          <div className="relative flex items-center justify-center w-full">
+            {/* LEFT SIDE CARD (Previous Event, lower z-index, B&W & blurred) */}
+            {prevEvent && (
+              <button
+                type="button"
+                onClick={() => goTo(safeIdx - 1)}
+                title={`Previous: ${prevEvent.title}`}
+                className="hidden sm:block relative z-10 -mr-14 md:-mr-16 shrink-0 focus:outline-none cursor-pointer group"
+              >
+                <div className="relative w-36 h-36 md:w-44 md:h-44 bg-[#07090d] rounded-sm grayscale blur-[3px] opacity-40 scale-90 group-hover:opacity-70 group-hover:blur-[1px] transition-all duration-300">
+                  <GoldOrnateFrame uid={`prev-${prevEvent.id}`} muted />
+                  <div className="w-full h-full overflow-hidden rounded-sm bg-black">
+                    <img
+                      src={prevEvent.image || '/demo/scene_1.webp'}
+                      alt={prevEvent.title}
+                      className="w-full h-full object-cover grayscale logo-color"
+                    />
+                  </div>
                 </div>
-              </div>
-            </button>
-          )}
+              </button>
+            )}
+
+            {/* CENTER MAIN IMAGE (Higher z-index) with Event/Workshop Type + ArrowUpRight Icon Above Frame */}
+            <div className="relative z-20 flex flex-col items-center">
+              <button
+                type="button"
+                onClick={() => setSelectedEvent(currentEvent)}
+                className="group mb-3 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0b0f17]/90 border border-[#fbbf24]/45 text-[#F4F1EA] hover:border-[#ef4444] hover:text-[#fbbf24] font-mono text-[10px] font-bold uppercase tracking-[0.22em] transition-colors cursor-pointer"
+              >
+                <span>{currentEvent.type}</span>
+                <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+              </button>
+
+              <AnimatePresence mode="wait">
+                <motion.button
+                  key={currentEvent.id}
+                  type="button"
+                  initial={{ opacity: 0, x: 32, scale: 0.94 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: -32, scale: 0.94 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={() => setSelectedEvent(currentEvent)}
+                  className="group relative focus:outline-none cursor-pointer shrink-0"
+                  title="Click to inspect event card"
+                >
+                  <div className="relative w-52 h-52 sm:w-64 sm:h-64 md:w-72 md:h-72 bg-[#07090d] rounded-sm shadow-[0_24px_70px_rgba(0,0,0,0.9)]">
+                    <GoldOrnateFrame
+                      uid={currentEvent.id}
+                      muted={currentPhase === 'Finished' || currentPhase === 'Upcoming'}
+                    />
+
+                    <div className="w-full h-full overflow-hidden rounded-sm bg-black">
+                      <img
+                        src={currentEvent.image || '/demo/scene_1.webp'}
+                        alt={currentEvent.title}
+                        className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-105 logo-color ${
+                          currentPhase === 'Finished'
+                            ? 'grayscale opacity-75 group-hover:grayscale-0 group-hover:opacity-100'
+                            : currentPhase === 'Upcoming'
+                              ? 'grayscale brightness-[0.25] group-hover:grayscale-0 group-hover:brightness-90'
+                              : 'grayscale-0'
+                        }`}
+                      />
+                    </div>
+
+                    {/* Upcoming Black Date Block Overlay */}
+                    {currentPhase === 'Upcoming' && (
+                      <div className="absolute inset-0 bg-black/60 group-hover:bg-black/25 transition-colors flex flex-col items-center justify-center p-4 text-center">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-white/50">
+                          UPCOMING DATE
+                        </span>
+                        <span className="font-['Montserrat'] font-black text-xl sm:text-2xl text-white mt-1">
+                          {currentEvent.date}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </motion.button>
+              </AnimatePresence>
+            </div>
+
+            {/* RIGHT SIDE CARD (Next Event, lower z-index, B&W & blurred) */}
+            {nextEvent && (
+              <button
+                type="button"
+                onClick={() => goTo(safeIdx + 1)}
+                title={`Next: ${nextEvent.title}`}
+                className="hidden sm:block relative z-10 -ml-14 md:-ml-16 shrink-0 focus:outline-none cursor-pointer group"
+              >
+                <div className="relative w-36 h-36 md:w-44 md:h-44 bg-[#07090d] rounded-sm grayscale blur-[3px] opacity-40 scale-90 group-hover:opacity-70 group-hover:blur-[1px] transition-all duration-300">
+                  <GoldOrnateFrame uid={`next-${nextEvent.id}`} muted />
+                  <div className="w-full h-full overflow-hidden rounded-sm bg-black">
+                    <img
+                      src={nextEvent.image || '/demo/scene_2.webp'}
+                      alt={nextEvent.title}
+                      className="w-full h-full object-cover grayscale logo-color"
+                    />
+                  </div>
+                </div>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -548,7 +576,8 @@ const EventEvolutionTimeline = ({
         </button>
 
         <div className="flex items-center gap-1.5">
-          {items.map((ev, idx) => {
+          {visibleItems.map((ev, vIdx) => {
+            const idx = windowStart + vIdx
             const phase = getEventPhase(ev)
             const active = idx === safeIdx
             return (
@@ -582,7 +611,7 @@ const EventEvolutionTimeline = ({
         </button>
       </div>
 
-      {/* Event Details Modal (Styled like Previous Industrial EventCard UI) */}
+      {/* Event Details Modal (644e4e6 Obsidian Crimson-to-Gold EventCard UI) */}
       <AnimatePresence>
         {selectedEvent && (
           <motion.div
@@ -594,152 +623,117 @@ const EventEvolutionTimeline = ({
           >
             {(() => {
               const modalPhase = getEventPhase(selectedEvent)
-              const modalIdx = Math.max(0, items.findIndex((i) => i.id === selectedEvent.id))
+              const isFull = selectedEvent.slots === 0
+              const isFinished = modalPhase === 'Finished'
               const filled = Math.max(0, selectedEvent.total - selectedEvent.slots)
               const fillPct = selectedEvent.total > 0 ? Math.min(100, Math.round((filled / selectedEvent.total) * 100)) : 0
-              const lifecycleLabel =
-                modalPhase === 'Finished' ? 'COMPLETED' : modalPhase === 'Active' ? 'LIVE NOW' : 'UPCOMING'
 
               return (
-                <motion.article
+                <motion.div
                   initial={{ opacity: 0, scale: 0.94, y: 14 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.94, y: 10 }}
                   transition={{ duration: 0.22 }}
                   onClick={(e) => e.stopPropagation()}
-                  className="bg-[#0E0D0C] border border-[#707889]/35 max-w-2xl w-full max-h-[90dvh] overflow-y-auto shadow-[0_30px_90px_rgba(0,0,0,0.95)] relative"
+                  className="group relative rounded-2xl bg-[#0b0f17] border border-white/10 hover:border-[#ef4444]/85 overflow-hidden shadow-[0_26px_70px_rgba(0,0,0,0.9)] max-w-xl w-full max-h-[90dvh] overflow-y-auto"
                 >
-                  {/* Top Industrial Precision Spec Bar */}
-                  <div className="h-[2px] w-full bg-[#B4581B]" />
+                  {/* Top Crimson-to-Gold Laser Accent */}
+                  <div className="h-[3px] w-full bg-gradient-to-r from-[#dc2626] via-[#fbbf24] to-transparent" />
 
-                  {/* Coordinate Header Strip */}
-                  <div className="px-4 py-2.5 bg-[#070605] border-b border-[#707889]/20 flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.18em]">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-[#707889] font-bold">
-                        [ {String(modalIdx + 1).padStart(2, '0')} ]
-                      </span>
-                      <span className="text-[#FEFEFE]/85 font-bold truncate">
-                        {selectedEvent.type}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span
-                        className={`px-2 py-0.5 border font-bold ${
-                          modalPhase === 'Active'
-                            ? 'bg-[#B4581B] text-[#FEFEFE] border-[#B4581B]'
-                            : modalPhase === 'Finished'
-                              ? 'bg-[#070605] text-[#707889] border-[#707889]/25'
-                              : 'bg-[#070605] text-[#9A9593] border-[#707889]/35'
-                        }`}
-                      >
-                        {lifecycleLabel}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedEvent(null)}
-                        aria-label="Close event details"
-                        className="w-7 h-7 bg-[#0E0D0C] border border-[#707889]/40 flex items-center justify-center text-[#FEFEFE]/75 hover:text-white hover:border-[#B4581B] transition-colors cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEvent(null)}
+                    aria-label="Close event details"
+                    className="absolute top-3.5 left-3.5 z-20 w-8 h-8 rounded-lg bg-black/75 border border-white/15 flex items-center justify-center text-white/75 hover:border-[#ef4444] hover:text-[#ef4444] transition-colors cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
 
                   {selectedEvent.image && (
-                    <div className="p-4 pb-0">
-                      <div className="relative h-52 sm:h-60 bg-[#070605] border border-[#707889]/25 overflow-hidden">
-                        <img
-                          src={selectedEvent.image}
-                          alt={selectedEvent.title}
-                          className={`w-full h-full object-cover logo-color ${
-                            modalPhase === 'Finished' ? 'grayscale' : ''
-                          }`}
-                        />
-                        <div className="absolute top-3 left-3">
-                          <span className="px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider border text-[#FEFEFE] border-[#707889]/45 bg-[#070605]/95">
-                            {modalPhase === 'Finished' ? 'REGISTRATION CLOSED' : selectedEvent.slots > 0 ? 'OPEN' : 'SOLD OUT'}
-                          </span>
-                        </div>
-                        {(selectedEvent.enrollmentXp ?? 0) > 0 && (
-                          <div className="absolute top-3 right-3">
-                            <span className="px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider border border-[#B4581B]/60 bg-[#070605]/95 text-[#D97736]">
-                              +{selectedEvent.enrollmentXp} XP
-                            </span>
-                          </div>
-                        )}
+                    <div className="relative h-52 sm:h-56 bg-[#07090d] border-b border-white/10 overflow-hidden">
+                      <img
+                        src={selectedEvent.image}
+                        alt={selectedEvent.title}
+                        className={`w-full h-full object-cover logo-color ${
+                          isFinished ? 'grayscale' : ''
+                        }`}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0b0f17] via-transparent to-black/35 pointer-events-none" />
+                      <div className="absolute top-3.5 right-3.5 px-3 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-[0.18em] shadow-lg bg-[#dc2626] text-white">
+                        {selectedEvent.type}
                       </div>
                     </div>
                   )}
 
-                  <div className="p-5 sm:p-6 space-y-4">
-                    <div>
-                      <h3 className="text-xl sm:text-2xl font-black text-[#FEFEFE] font-['Montserrat'] leading-tight">
-                        {selectedEvent.title}
-                      </h3>
-                      <p className="text-sm text-[#9A9593] font-body leading-relaxed mt-2">
-                        {selectedEvent.description}
-                      </p>
+                  <div className="p-6 sm:p-7 space-y-4">
+                    <div className="text-[10px] font-mono font-bold tracking-[0.22em] flex flex-wrap items-center gap-1.5">
+                      <span className="text-[#ef4444]">{(selectedEvent.type || 'Event').toUpperCase()}</span>
+                      <span className="text-white/35">·</span>
+                      <span className="text-[#fbbf24]">
+                        {selectedEvent.date} · {selectedEvent.location || 'CMR University'}
+                      </span>
                     </div>
 
-                    {/* Industrial Telemetry Grid */}
-                    <div className="grid grid-cols-2 gap-2.5 text-xs font-mono">
-                      <div className="p-3 bg-[#070605] border border-[#707889]/25 flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-[#D97736] shrink-0" />
-                        <span className="truncate text-[#FEFEFE]/90">{selectedEvent.date}</span>
-                      </div>
-                      <div className="p-3 bg-[#070605] border border-[#707889]/25 flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-[#D97736] shrink-0" />
-                        <span className="truncate text-[#FEFEFE]/90">{selectedEvent.location || 'CMR University'}</span>
-                      </div>
-                    </div>
+                    <h3 className="font-['Poppins'] text-xl sm:text-2xl font-extrabold uppercase text-[#F4F1EA] leading-snug">
+                      {selectedEvent.title}
+                    </h3>
 
-                    {/* Seat Capacity Fill Bar */}
-                    <div className="p-3 bg-[#070605] border border-[#707889]/25 space-y-2 font-mono text-xs">
-                      <div className="flex items-center justify-between text-[#FEFEFE]/85">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5 text-[#D97736]" />
-                          {selectedEvent.slots} / {selectedEvent.total} Slots Available
-                        </span>
-                        <span className="text-[#9A9593]">{fillPct}% Filled</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-[#141311] overflow-hidden">
-                        <div className="h-full bg-[#B4581B] transition-all duration-300" style={{ width: `${fillPct}%` }} />
-                      </div>
-                    </div>
+                    <p className="text-xs sm:text-[13px] text-[#c6c8b0] font-body leading-relaxed">
+                      {selectedEvent.description}
+                    </p>
 
-                    {/* Footer Buttons */}
-                    <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-[#707889]/20">
-                      {onRsvp && modalPhase !== 'Finished' && (
-                        <button
-                          type="button"
-                          disabled={isRsvpPending?.(selectedEvent.id) || (selectedEvent.slots <= 0 && !selectedEvent.enrolledByMe)}
-                          onClick={() => onRsvp(selectedEvent)}
-                          className={`flex-1 py-2.5 px-4 font-mono text-xs font-bold uppercase tracking-[0.16em] transition-colors cursor-pointer disabled:opacity-45 ${
-                            selectedEvent.enrolledByMe
-                              ? 'border border-[#991b1b] text-[#fca5a5] hover:bg-[#2a1212]'
-                              : 'bg-[#B4581B] text-[#FEFEFE] hover:bg-[#D97736]'
-                          }`}
+                    <div className="pt-3 border-t border-white/10 space-y-4">
+                      <div>
+                        <div className="flex justify-between text-[10px] font-mono uppercase tracking-wider text-white/55 mb-2">
+                          <span>Squad Capacity</span>
+                          <span className={isFull ? 'text-[#ef4444] font-bold' : 'text-[#fbbf24] font-bold'}>
+                            {isFull ? 'FULL' : `${filled} / ${selectedEvent.total}`}
+                          </span>
+                        </div>
+                        <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full transition-all duration-500 ${
+                              isFull ? 'bg-[#ef4444]' : 'bg-gradient-to-r from-[#dc2626] to-[#fbbf24]'
+                            }`}
+                            style={{ width: `${fillPct}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        {onRsvp && !isFinished && (
+                          <button
+                            type="button"
+                            disabled={isRsvpPending?.(selectedEvent.id) || (isFull && !selectedEvent.enrolledByMe)}
+                            onClick={() => onRsvp(selectedEvent)}
+                            className={`flex-1 py-3 px-4 rounded-xl text-[10px] font-mono font-black uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer disabled:opacity-45 ${
+                              selectedEvent.enrolledByMe
+                                ? 'bg-[#fbbf24]/15 border border-[#fbbf24]/50 text-[#fbbf24] hover:bg-[#fbbf24]/25'
+                                : isFull
+                                  ? 'bg-[#dc2626]/10 border border-[#ef4444]/30 text-[#ef4444] cursor-not-allowed'
+                                  : 'bg-gradient-to-r from-[#dc2626] to-[#991b1b] text-white border border-red-400/40 hover:brightness-115 shadow-[0_0_22px_rgba(220,38,38,0.4)]'
+                            }`}
+                          >
+                            {isRsvpPending?.(selectedEvent.id)
+                              ? 'PROCESSING...'
+                              : selectedEvent.enrolledByMe
+                                ? 'CANCEL RSVP'
+                                : isFull
+                                  ? 'QUEUE FULL'
+                                  : 'REGISTER NOW →'}
+                          </button>
+                        )}
+
+                        <Link
+                          to={`/events/${selectedEvent.id}`}
+                          className="py-3 px-4 rounded-xl border border-white/15 text-[#F4F1EA]/85 hover:border-[#fbbf24] hover:text-[#fbbf24] font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition-colors"
                         >
-                          {isRsvpPending?.(selectedEvent.id)
-                            ? 'Processing...'
-                            : selectedEvent.enrolledByMe
-                              ? 'Cancel RSVP'
-                              : selectedEvent.slots <= 0
-                                ? 'Seats Full'
-                                : 'Register Now'}
-                        </button>
-                      )}
-
-                      <Link
-                        to={`/events/${selectedEvent.id}`}
-                        className="py-2.5 px-4 border border-[#707889]/40 text-[#FEFEFE]/85 hover:border-[#B4581B] hover:text-[#D97736] font-mono text-xs uppercase tracking-[0.16em] transition-colors"
-                      >
-                        Full Details →
-                      </Link>
+                          FULL DETAILS →
+                        </Link>
+                      </div>
                     </div>
                   </div>
-                </motion.article>
+                </motion.div>
               )
             })()}
           </motion.div>
