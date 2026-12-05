@@ -6,6 +6,7 @@ import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import AnimatedProfileBadge from '../ui/AnimatedProfileBadge'
 import RadialNavMenu from '../ui/RadialNavMenu'
+import HeaderScheduleCalendar from '../ui/HeaderScheduleCalendar'
 import { UiverseJoinButton } from '../ui/UiverseElements'
 import CyberFooter from './CyberFooter'
 import logoImg from '../../assets/logo.jpeg'
@@ -187,8 +188,9 @@ const PublicLayout = ({
             </div>
           </div>
 
-          {/* Top-Right Chamfered Cyber Crimson JOIN US Button / Profile Controls */}
+          {/* Top-Right Schedule Calendar + Profile / Join Controls */}
           <div className="flex items-center gap-3 shrink-0 pointer-events-auto">
+            <HeaderScheduleCalendar />
             {user ? (
               <>
                 {user.role === 'admin' && (

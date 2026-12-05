@@ -596,52 +596,36 @@ button,
   transform: translate(0);
 }
 
-/* 2. Filter Pill (elijahgummer/hard-turkey-58) */
+/* 2. Filter Pill (Consistent Website Obsidian/Crimson/Gold, No Arrow) */
 .cd-uiverse-turkey {
   position: relative;
-  padding: 0.45rem 0.85rem 0.45rem 1.1rem;
-  font-size: 0.72rem;
+  padding: 0.5rem 1.05rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: #f4f1ea;
-  background: linear-gradient(to bottom, #171717, #242424);
+  letter-spacing: 0.16em;
+  color: rgba(244, 241, 234, 0.72);
+  background: #0b0f17;
   border-radius: 9999px;
   cursor: pointer;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.9), 0 8px 16px rgba(0, 0, 0, 0.35);
   transition: all 0.2s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #292929;
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
-.cd-uiverse-turkey--active {
-  border-color: #dc2626;
-  color: #fbbf24;
-  box-shadow: 0 0 18px rgba(220, 38, 38, 0.35);
-}
-.cd-uiverse-turkey:active {
-  transform: translateY(2px);
-}
-.cd-uiverse-turkey__inner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(to bottom, #171717, #242424);
-  width: 26px;
-  height: 26px;
-  margin-left: 8px;
-  border-radius: 50%;
-  border: 1px solid #252525;
+.cd-uiverse-turkey:hover {
+  border-color: rgba(239, 68, 68, 0.65);
   color: #f4f1ea;
 }
-.cd-uiverse-turkey__icon {
-  transition: all 0.35s ease-in-out;
+.cd-uiverse-turkey--active {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(220, 38, 38, 0.4);
 }
-.cd-uiverse-turkey:hover .cd-uiverse-turkey__icon {
-  transform: rotate(-35deg);
-  color: #fbbf24;
+.cd-uiverse-turkey:active {
+  transform: translateY(1px);
 }
 
 /* 3. Admin Delete Button (vinodjangid07/smart-emu-83) */
@@ -768,57 +752,96 @@ button,
   transition: transform 34ms;
 }
 
-/* 5. Join Now Button (barisdogansutcu/big-moose-69) */
+/* 5. Join Now Button (barisdogansutcu/big-moose-69, icon removed) */
 .cd-uiverse-join {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 5px 14px 5px 8px;
+  padding: 7px 18px;
   color: #07090d;
   text-transform: uppercase;
   cursor: pointer;
   border: 2px solid #07090d;
-  letter-spacing: 1px;
-  font-weight: 800;
+  letter-spacing: 1.5px;
+  font-weight: 900;
   font-size: 11px;
   background-color: #fbbf24;
   border-radius: 50px;
   position: relative;
   overflow: hidden;
-  transition: all 0.4s ease;
+  transition: all 0.35s ease;
   box-shadow: 0 4px 18px rgba(251, 191, 36, 0.35);
 }
 .cd-uiverse-join:active {
   transform: scale(0.92);
 }
-.cd-uiverse-join__svg {
-  transition: all 0.45s ease;
-  z-index: 2;
-  border-radius: 6px;
-}
 .cd-uiverse-join__play {
-  transition: all 0.45s ease;
-  transition-delay: 180ms;
-}
-.cd-uiverse-join:hover .cd-uiverse-join__svg {
-  transform: scale(2.2) translate(75%);
+  transition: all 0.4s ease;
 }
 .cd-uiverse-join__now {
   position: absolute;
-  left: 0;
-  transform: translateX(-120%);
-  transition: all 0.45s ease;
-  z-index: 2;
+  transform: translateX(-140%);
+  transition: all 0.4s ease;
   font-weight: 900;
 }
 .cd-uiverse-join:hover .cd-uiverse-join__now {
-  transform: translateX(12px);
-  transition-delay: 180ms;
+  transform: translateX(0);
 }
 .cd-uiverse-join:hover .cd-uiverse-join__play {
-  transform: translateX(200%);
-  transition-delay: 180ms;
+  transform: translateX(160%);
+}
+
+/* 8. Floral Register Button (MuhammadHasann/lucky-mouse-99) */
+.cd-uiverse-floral {
+  position: relative;
+  padding: 12px 34px;
+  background: #fbbf24;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #07090d;
+  cursor: pointer;
+  border: 1px solid #fbbf24;
+  border-radius: 10px;
+  filter: drop-shadow(2px 2px 6px rgba(0, 0, 0, 0.4));
+  transition: all 0.3s ease;
+}
+.cd-uiverse-floral:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cd-uiverse-floral:hover:not(:disabled) {
+  border-color: #ef4444;
+  background: linear-gradient(85deg, #fbbf24, #f59e0b, #fbbf24);
+}
+.cd-uiverse-floral__i1,
+.cd-uiverse-floral__i2,
+.cd-uiverse-floral__i3 {
+  position: absolute;
+  top: 0;
+  color: #dc2626;
+  pointer-events: none;
+  transition: all 0.5s ease-in-out;
+  filter: drop-shadow(1px 1px 2px rgba(0, 0, 0, 0.35));
+}
+.cd-uiverse-floral__i1 { right: 4px; width: 20px; transform-origin: 0 0; transform: rotate(10deg); }
+.cd-uiverse-floral__i2 { left: 22px; width: 10px; transform-origin: 50% 0; transform: rotate(10deg); }
+.cd-uiverse-floral__i3 { left: 4px; width: 14px; transform-origin: 50% 0; transform: rotate(-5deg); }
+.cd-uiverse-floral:hover .cd-uiverse-floral__i1 { animation: cdFloralSlay1 2.4s ease-in-out infinite; }
+.cd-uiverse-floral:hover .cd-uiverse-floral__i2 { animation: cdFloralSlay2 2.4s ease-in-out 0.3s infinite; }
+.cd-uiverse-floral:hover .cd-uiverse-floral__i3 { animation: cdFloralSlay3 2s ease-in-out 0.2s infinite; }
+@keyframes cdFloralSlay1 {
+  0%, 100% { transform: rotate(10deg); }
+  50% { transform: rotate(-5deg); }
+}
+@keyframes cdFloralSlay2 {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(15deg); }
+}
+@keyframes cdFloralSlay3 {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-5deg); }
 }
 
 /* 6. Splash Mask Button (barisdogansutcu/average-chipmunk-44) */

@@ -7,7 +7,6 @@ import { sortNewestFirst } from '../lib/sortByDate'
 import PublicLayout from '../components/layouts/PublicLayout'
 import { useAuth } from '../context/AuthContext'
 import ScrollDuelArena from '../components/home/ScrollDuelArena'
-import HolographicChallengeTicket from '../components/challenges/HolographicChallengeTicket'
 import { DEMO_CHALLENGES, type ArenaChallenge } from '../data/fallbackArena'
 import logoImg from '../assets/logo.jpeg'
 
@@ -33,6 +32,13 @@ interface HomeStats {
   totalEvents: number
   totalChallenges: number
   totalProjects: number
+}
+
+const DIFFICULTY_ACCENT: Record<string, string> = {
+  Legendary: 'text-primary border-primary/40 bg-primary/10',
+  Hard: 'text-error border-error/40 bg-error/10',
+  Medium: 'text-secondary border-secondary/40 bg-secondary/10',
+  Easy: 'text-tertiary-fixed border-tertiary-fixed/40 bg-tertiary-fixed/10',
 }
 
 const HomePage = () => {
@@ -196,30 +202,46 @@ const HomePage = () => {
             onExploreSprints={scrollToSprints}
           />
 
-          {/* 2. Challenges Showcase */}
+          {/* 2. Active Operations / Current Sprints — Redesigned Cyber Obsidian Arena UI */}
           <section
             ref={sprintsRef}
             id="sprints"
-            className="relative py-20 md:py-28 px-4 sm:px-6 md:px-10 bg-[#09090b] border-t border-white/10"
+            className="relative py-20 md:py-28 px-4 sm:px-6 md:px-10 bg-[#080a10] border-t border-white/10 overflow-hidden"
           >
-            <div className="max-w-[1440px] mx-auto">
+            {/* Atmospheric Crimson & Amber Backdrop Accents */}
+            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#ef4444]/65 to-transparent pointer-events-none" />
+            <div className="absolute -top-32 left-1/4 w-96 h-96 bg-[#dc2626]/10 rounded-full blur-[140px] pointer-events-none" />
+            <div className="absolute -bottom-32 right-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
+            <div
+              className="absolute inset-0 opacity-[0.035] pointer-events-none"
+              style={{
+                backgroundImage:
+                  'linear-gradient(rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.22) 1px, transparent 1px)',
+                backgroundSize: '48px 48px',
+              }}
+            />
+
+            <div className="max-w-[1440px] mx-auto relative z-10">
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.45, ease: 'easeOut' }}
+                transition={{ duration: 0.55, ease: 'easeOut' }}
                 className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14"
               >
                 <div>
-                  <div className="text-[10px] font-mono font-semibold tracking-[0.26em] text-zinc-400 uppercase mb-3">
-                    CODE DYNAMOS · CHALLENGES
+                  <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 mb-4">
+                    <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-pulse shadow-[0_0_8px_#ef4444]" />
+                    <span className="text-[10px] font-mono tracking-[0.35em] text-white/85 uppercase">
+                      ARENA OPERATIONS // LIVE SPRINTS
+                    </span>
                   </div>
-                  <h2 className="font-['Space_Grotesk'] text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-zinc-50">
-                    Active Challenges
+                  <h2 className="font-['Orbitron'] text-4xl md:text-5xl font-black italic uppercase tracking-tight text-white">
+                    Current <span className="text-primary">Sprints</span>
                   </h2>
                 </div>
-                <p className="text-sm text-zinc-400 max-w-md leading-relaxed font-body border-l border-zinc-700 pl-4">
-                  Pick an open challenge below, review the requirements, and submit your build for XP and prizes.
+                <p className="text-sm text-on-surface-variant max-w-md leading-relaxed font-body border-l-2 border-[#ef4444]/60 pl-4">
+                  Step into the arena. Pick an active sprint, engineer your solution under constraint, and climb the Code Dynamos leaderboard.
                 </p>
               </motion.div>
 
@@ -228,64 +250,193 @@ const HomePage = () => {
                   {[0, 1, 2].map((idx) => (
                     <div
                       key={idx}
-                      className="h-72 rounded-xl bg-[#111114] border border-white/10 p-8 flex flex-col justify-between animate-pulse"
+                      className="h-72 rounded-2xl bg-[#0e131d] border border-white/10 p-8 flex flex-col justify-between animate-pulse"
                     >
                       <div className="h-3 w-28 bg-white/10 rounded" />
                       <div className="space-y-3">
                         <div className="h-6 w-3/4 bg-white/10 rounded" />
                         <div className="h-4 w-full bg-white/5 rounded" />
                       </div>
-                      <div className="h-10 w-full bg-white/10 rounded-lg" />
+                      <div className="h-10 w-full bg-white/10 rounded-xl" />
                     </div>
                   ))}
                 </div>
               ) : challenges.length === 0 ? (
-                <div className="rounded-xl bg-[#111114] p-12 flex flex-col justify-center items-center h-64 border border-white/10 text-center">
-                  <span className="material-symbols-outlined text-4xl text-zinc-500 mb-3">
+                <div className="rounded-2xl bg-[#0e131d]/90 backdrop-blur-xl p-12 flex flex-col justify-center items-center h-64 border border-white/10 text-center">
+                  <span className="material-symbols-outlined text-4xl text-primary/70 mb-3">
                     terminal
                   </span>
-                  <h3 className="text-lg font-semibold text-zinc-100 mb-1">
-                    No active challenges right now
+                  <h3 className="text-lg font-black uppercase tracking-widest text-white mb-1">
+                    No Active Sprints Right Now
                   </h3>
-                  <p className="text-xs text-zinc-400">
-                    Check back soon for new coding problems and builds.
+                  <p className="text-xs text-on-surface-variant">
+                    Check upcoming events or register to get notified when the next duel opens.
                   </p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 items-stretch">
-                  {challenges.slice(0, 3).map((ch, idx) => (
-                    <HolographicChallengeTicket
-                      key={ch.id}
-                      challenge={ch}
-                      index={idx}
-                      user={user}
-                      variant="home"
-                      primaryLabelOverride="Open Challenge"
-                    />
-                  ))}
+                  {challenges.slice(0, 3).map((ch, idx) => {
+                    const badgeStyle =
+                      DIFFICULTY_ACCENT[ch.difficulty] ||
+                      'text-primary border-primary/40 bg-primary/10'
+                    const borderGradient =
+                      ch.difficulty === 'Legendary'
+                        ? 'from-[#fbbf24]/80 via-primary/70 to-white/15'
+                        : ch.difficulty === 'Hard'
+                          ? 'from-[#ef4444]/85 via-[#fbbf24]/60 to-white/15'
+                          : 'from-secondary/80 via-primary/70 to-white/15'
+                    const glowColor =
+                      ch.difficulty === 'Legendary'
+                        ? 'rgba(251,191,36,0.22)'
+                        : ch.difficulty === 'Hard'
+                          ? 'rgba(239,68,68,0.22)'
+                          : 'rgba(116,250,203,0.18)'
+                    const sprintUrl = `/challenges/${ch.id}`
+
+                    return (
+                      <motion.div
+                        key={ch.id}
+                        initial={{ opacity: 0, y: 24 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.2 }}
+                        transition={{ duration: 0.45, delay: idx * 0.08 }}
+                        whileHover={{ y: -6, transition: { type: 'spring', stiffness: 420, damping: 24, delay: 0 } }}
+                        style={{
+                          clipPath:
+                            'polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px))',
+                        }}
+                        className={`p-[1.5px] bg-gradient-to-br ${borderGradient} group transition-colors duration-300 will-change-transform`}
+                      >
+                        <div
+                          style={{
+                            clipPath:
+                              'polygon(0 0, calc(100% - 19px) 0, 100% 19px, 100% 100%, 19px 100%, 0 calc(100% - 19px))',
+                            boxShadow: `0 24px 60px ${glowColor}`,
+                          }}
+                          className="relative bg-[#0c1018] h-full p-7 flex flex-col justify-between overflow-hidden"
+                        >
+                          {/* Subtle Diagonal Circuit Sheen + Katana Slash Gleam on Hover */}
+                          <div
+                            className="absolute inset-0 opacity-[0.04] group-hover:opacity-[0.08] transition-opacity pointer-events-none"
+                            style={{
+                              backgroundImage:
+                                'radial-gradient(rgba(255,255,255,0.4) 1px, transparent 1px)',
+                              backgroundSize: '18px 18px',
+                            }}
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-y-0 left-0 w-24 -skew-x-12 bg-gradient-to-r from-transparent via-[#F4F1EA]/20 to-[#fbbf24]/15 -translate-x-[160%] group-hover:translate-x-[480%] transition-transform duration-700 ease-out z-10"
+                          />
+                          <div className="absolute -right-14 -top-14 w-44 h-44 rounded-full bg-primary/[0.04] group-hover:bg-primary/[0.12] blur-3xl transition-colors pointer-events-none" />
+
+                          <div className="relative">
+                            {/* Top Telemetry Header */}
+                            <div className="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-white/10">
+                              <div className="flex items-center gap-2.5">
+                                <span className="font-mono text-[10px] font-bold tracking-[0.22em] text-white/45">
+                                  SPRINT // 0{idx + 1}
+                                </span>
+                                <span
+                                  className={`inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-full border ${badgeStyle}`}
+                                >
+                                  <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                                  {ch.difficulty}
+                                </span>
+                              </div>
+                              <div className="inline-flex items-center gap-1 bg-primary/12 border border-primary/35 px-2.5 py-1 rounded-md">
+                                <span className="material-symbols-outlined text-[13px] text-primary">bolt</span>
+                                <span className="text-[11px] font-mono font-black text-primary">
+                                  +{ch.xp} XP
+                                </span>
+                              </div>
+                            </div>
+
+                            <h3 className="font-['Orbitron'] text-lg sm:text-xl font-black uppercase tracking-tight text-white mb-3 group-hover:text-primary transition-colors leading-snug">
+                              {ch.title}
+                            </h3>
+                            <p className="text-xs sm:text-sm text-[#c6c8b0]/85 leading-relaxed line-clamp-3 mb-4 font-body">
+                              {ch.description}
+                            </p>
+                            {ch.tags?.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 mb-4">
+                                {ch.tags.slice(0, 3).map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className="px-2 py-0.5 rounded text-[9px] font-mono uppercase tracking-wider bg-white/[0.04] border border-white/10 text-white/70"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="relative space-y-4">
+                            {/* Split Arena Telemetry Bar */}
+                            <div className="grid grid-cols-2 rounded-xl bg-black/45 border border-white/10 divide-x divide-white/10 overflow-hidden">
+                              <div className="px-3.5 py-2.5 flex items-center gap-2.5">
+                                <span className="material-symbols-outlined text-base text-white/55">groups</span>
+                                <div>
+                                  <div className="font-mono text-xs font-bold text-white leading-none">
+                                    {ch.participants}
+                                  </div>
+                                  <div className="font-mono text-[8.5px] uppercase tracking-widest text-white/45 mt-1">
+                                    Builders
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="px-3.5 py-2.5 flex items-center gap-2.5">
+                                <span className="material-symbols-outlined text-base text-amber-400">emoji_events</span>
+                                <div>
+                                  <div className="font-mono text-xs font-black text-amber-300 leading-none">
+                                    ₹{Math.round(ch.pool / 1000)}K
+                                  </div>
+                                  <div className="font-mono text-[8.5px] uppercase tracking-widest text-white/45 mt-1">
+                                    Prize Pool
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Chamfered Kinetic Launch Button */}
+                            <Link
+                              to={sprintUrl}
+                              className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-white/[0.08] to-white/[0.03] border border-white/15 group-hover:from-primary group-hover:to-[#bef264] group-hover:text-[#090b10] group-hover:border-primary flex items-center justify-between text-[11px] font-black uppercase tracking-[0.22em] text-white transition-all duration-300 shadow-lg"
+                            >
+                              <span>Accept Challenge</span>
+                              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white/10 group-hover:bg-black/15 group-hover:translate-x-1 transition-all">
+                                →
+                              </span>
+                            </Link>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )
+                  })}
                 </div>
               )}
 
               <div className="mt-14 flex flex-wrap items-center justify-center gap-4">
                 <Link
                   to="/challenges"
-                  className="bg-zinc-100 text-[#09090b] px-8 py-3.5 rounded-lg text-xs font-semibold uppercase tracking-wider hover:bg-white transition-colors flex items-center gap-2.5"
+                  className="bg-gradient-to-r from-[#dc2626] via-[#ef4444] to-[#b91c1c] text-white border border-red-300/40 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] hover:brightness-115 active:scale-[0.98] transition-all shadow-[0_0_32px_rgba(220,38,38,0.45)] flex items-center gap-3"
                 >
-                  <span>View All Challenges</span>
+                  <span>View All Active Sprints</span>
                   <span>→</span>
                 </Link>
                 <Link
                   to="/events"
-                  className="bg-transparent border border-white/15 px-8 py-3.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-zinc-200 hover:border-white/40 hover:text-white transition-colors flex items-center gap-2"
+                  className="bg-white/[0.04] backdrop-blur-md border border-[#fbbf24]/35 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] text-[#fbbf24] hover:border-[#fbbf24] hover:bg-[#fbbf24]/10 active:scale-[0.98] transition-all flex items-center gap-2.5"
                 >
                   <span>Explore Events</span>
                   <span>→</span>
                 </Link>
                 <Link
                   to="/leaderboard"
-                  className="bg-transparent border border-white/15 px-8 py-3.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-zinc-200 hover:border-white/40 hover:text-white transition-colors"
+                  className="bg-white/[0.04] backdrop-blur-md border border-white/20 px-9 py-4 rounded-xl text-xs font-black uppercase tracking-[0.24em] text-white hover:border-amber-400/70 hover:text-amber-300 active:scale-[0.98] transition-all"
                 >
-                  Leaderboard
+                  View Leaderboard
                 </Link>
               </div>
             </div>

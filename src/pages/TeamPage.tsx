@@ -470,37 +470,27 @@ const TeamPage = () => {
                 </h2>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {availableYears.map((yr) => (
-                  <button
-                    key={yr}
-                    type="button"
-                    onClick={() => setSelectedYear(yr)}
-                    className={`px-3.5 py-1.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition-all ${
-                      effectiveYear === yr
-                        ? 'bg-[#fbbf24] text-[#07090d] shadow-[0_0_18px_rgba(251,191,36,0.35)]'
-                        : 'border border-white/15 bg-white/[0.03] text-white/65 hover:border-[#fbbf24]/60 hover:text-white'
-                    }`}
-                  >
-                    {yr}
-                  </button>
-                ))}
-                {availableYears.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedYear('ALL')}
-                    className={`px-3.5 py-1.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition-all ${
-                      effectiveYear === 'ALL'
-                        ? 'bg-[#fbbf24] text-[#07090d] shadow-[0_0_18px_rgba(251,191,36,0.35)]'
-                        : 'border border-white/15 bg-white/[0.03] text-white/65 hover:border-[#fbbf24]/60 hover:text-white'
-                    }`}
-                  >
-                    All Years
-                  </button>
-                )}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <select
+                  aria-label="Filter team by year"
+                  value={effectiveYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  className="px-3.5 py-2 rounded-full bg-[#0b0f17] border border-[#fbbf24]/55 text-[#fbbf24] font-mono text-[10px] font-bold uppercase tracking-[0.18em] focus:outline-none focus:border-[#ef4444] cursor-pointer"
+                >
+                  {availableYears.map((yr) => (
+                    <option key={yr} value={yr} className="bg-[#0b0f17] text-[#F4F1EA]">
+                      Batch {yr}
+                    </option>
+                  ))}
+                  {availableYears.length > 1 && (
+                    <option value="ALL" className="bg-[#0b0f17] text-[#F4F1EA]">
+                      All Years
+                    </option>
+                  )}
+                </select>
                 <Link
                   to="/developers"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#ef4444]/45 bg-[#ef4444]/10 text-[#F4F1EA] hover:bg-[#ef4444] font-mono text-[10px] font-bold uppercase tracking-[0.16em] transition-all"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#ef4444]/45 bg-[#ef4444]/10 text-[#F4F1EA] hover:bg-[#ef4444] font-mono text-[10px] font-bold uppercase tracking-[0.16em] transition-all"
                 >
                   <Code2 className="w-3.5 h-3.5" />
                   <span>Developers</span>

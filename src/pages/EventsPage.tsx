@@ -6,25 +6,7 @@ import EventEvolutionTimeline from '../components/events/EventEvolutionTimeline'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { sortNewestFirst } from '../lib/sortByDate'
-import { DEMO_CHALLENGES, DEMO_EVENTS, type ArenaChallenge, type ArenaEvent } from '../data/fallbackArena'
-
-interface ProjectSummary {
-  id: string
-  title: string
-  status?: string
-  createdAt?: string
-  date?: string
-  img?: string
-}
-
-export interface CalendarScheduleItem {
-  id: string
-  title: string
-  kind: 'Event' | 'Challenge' | 'Project'
-  dateStr: string
-  to: string
-  image?: string
-}
+import { DEMO_EVENTS, type ArenaEvent } from '../data/fallbackArena'
 
 const fetchEvents = () =>
   api
@@ -44,62 +26,15 @@ const EventsPage = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
-  const { data: rawEvents = [] } = useQuery({
+  const { data: rawEvents = DEMO_EVENTS } = useQuery({
     queryKey: ['events'],
+    initialData: DEMO_EVENTS,
     retry: false,
     refetchInterval: 45_000,
     queryFn: fetchEvents,
   })
 
-  const { data: rawChallenges = DEMO_CHALLENGES } = useQuery<ArenaChallenge[]>({
-    queryKey: ['challenges'],
-    retry: false,
-    queryFn: () =>
-      api
-        .get<ArenaChallenge[]>('/challenges', { timeout: 10000 })
-        .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_CHALLENGES))
-        .catch(() => DEMO_CHALLENGES),
-  })
-
-  const { data: rawProjects = [] } = useQuery<ProjectSummary[]>({
-    queryKey: ['projects'],
-    retry: false,
-    queryFn: () =>
-      api
-        .get<ProjectSummary[]>('/projects', { timeout: 10000 })
-        .then((r) => r.data || [])
-        .catch(() => []),
-  })
-
   const events = useMemo(() => sortNewestFirst(rawEvents, (e) => e.date), [rawEvents])
-
-  const calendarItems = useMemo<CalendarScheduleItem[]>(() => {
-    const evItems: CalendarScheduleItem[] = events.map((ev) => ({
-      id: `ev-${ev.id}`,
-      title: ev.title,
-      kind: 'Event',
-      dateStr: ev.date,
-      to: `/events/${ev.id}`,
-      image: ev.image,
-    }))
-    const chItems: CalendarScheduleItem[] = rawChallenges.map((ch, idx) => ({
-      id: `ch-${ch.id}`,
-      title: ch.title,
-      kind: 'Challenge',
-      dateStr: ch.endsAt || `2026-12-${String(10 + ((idx * 3) % 18)).padStart(2, '0')}`,
-      to: `/challenges/${ch.id}`,
-      image: ch.image ?? undefined,
-    }))
-    const prItems: CalendarScheduleItem[] = rawProjects.map((pr, idx) => ({
-      id: `pr-${pr.id}`,
-      title: pr.title,
-      kind: 'Project',
-      dateStr: pr.date || pr.createdAt || `2026-12-${String(8 + ((idx * 4) % 19)).padStart(2, '0')}`,
-      to: '/projects',
-      image: pr.img,
-    }))
-    return [...evItems, ...chItems, ...prItems]
-  }, [events, rawChallenges, rawProjects])
 
   const rsvpMutation = useMutation({
     mutationFn: (eventId: string) => api.post<{ xpAwarded?: number }>(`/events/${eventId}/rsvp`),
@@ -171,7 +106,6 @@ const EventsPage = () => {
 
       <EventEvolutionTimeline
         events={events}
-        calendarItems={calendarItems}
         onRsvp={handleRsvp}
         isRsvpPending={(eventId) =>
           (rsvpMutation.isPending && rsvpMutation.variables === eventId) ||
