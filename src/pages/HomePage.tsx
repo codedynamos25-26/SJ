@@ -7,6 +7,7 @@ import { sortNewestFirst } from '../lib/sortByDate'
 import PublicLayout from '../components/layouts/PublicLayout'
 import { useAuth } from '../context/AuthContext'
 import ScrollDuelArena from '../components/home/ScrollDuelArena'
+import HolographicChallengeTicket from '../components/challenges/HolographicChallengeTicket'
 import { DEMO_CHALLENGES, type ArenaChallenge } from '../data/fallbackArena'
 import logoImg from '../assets/logo.jpeg'
 
@@ -32,13 +33,6 @@ interface HomeStats {
   totalEvents: number
   totalChallenges: number
   totalProjects: number
-}
-
-const DIFFICULTY_ACCENT: Record<string, string> = {
-  Legendary: 'text-primary border-primary/40 bg-primary/10',
-  Hard: 'text-error border-error/40 bg-error/10',
-  Medium: 'text-secondary border-secondary/40 bg-secondary/10',
-  Easy: 'text-tertiary-fixed border-tertiary-fixed/40 bg-tertiary-fixed/10',
 }
 
 const HomePage = () => {
@@ -275,145 +269,16 @@ const HomePage = () => {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 items-stretch">
-                  {challenges.slice(0, 3).map((ch, idx) => {
-                    const badgeStyle =
-                      DIFFICULTY_ACCENT[ch.difficulty] ||
-                      'text-primary border-primary/40 bg-primary/10'
-                    const borderGradient =
-                      ch.difficulty === 'Legendary'
-                        ? 'from-[#fbbf24]/80 via-primary/70 to-white/15'
-                        : ch.difficulty === 'Hard'
-                          ? 'from-[#ef4444]/85 via-[#fbbf24]/60 to-white/15'
-                          : 'from-secondary/80 via-primary/70 to-white/15'
-                    const glowColor =
-                      ch.difficulty === 'Legendary'
-                        ? 'rgba(251,191,36,0.22)'
-                        : ch.difficulty === 'Hard'
-                          ? 'rgba(239,68,68,0.22)'
-                          : 'rgba(116,250,203,0.18)'
-                    const sprintUrl = `/challenges/${ch.id}`
-
-                    return (
-                      <motion.div
-                        key={ch.id}
-                        initial={{ opacity: 0, y: 24 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.2 }}
-                        transition={{ duration: 0.45, delay: idx * 0.08 }}
-                        whileHover={{ y: -6, transition: { type: 'spring', stiffness: 420, damping: 24, delay: 0 } }}
-                        style={{
-                          clipPath:
-                            'polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px))',
-                        }}
-                        className={`p-[1.5px] bg-gradient-to-br ${borderGradient} group transition-colors duration-300 will-change-transform`}
-                      >
-                        <div
-                          style={{
-                            clipPath:
-                              'polygon(0 0, calc(100% - 19px) 0, 100% 19px, 100% 100%, 19px 100%, 0 calc(100% - 19px))',
-                            boxShadow: `0 24px 60px ${glowColor}`,
-                          }}
-                          className="relative bg-[#0c1018] h-full p-7 flex flex-col justify-between overflow-hidden"
-                        >
-                          {/* Subtle Diagonal Circuit Sheen + Katana Slash Gleam on Hover */}
-                          <div
-                            className="absolute inset-0 opacity-[0.04] group-hover:opacity-[0.08] transition-opacity pointer-events-none"
-                            style={{
-                              backgroundImage:
-                                'radial-gradient(rgba(255,255,255,0.4) 1px, transparent 1px)',
-                              backgroundSize: '18px 18px',
-                            }}
-                          />
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-y-0 left-0 w-24 -skew-x-12 bg-gradient-to-r from-transparent via-[#F4F1EA]/20 to-[#fbbf24]/15 -translate-x-[160%] group-hover:translate-x-[480%] transition-transform duration-700 ease-out z-10"
-                          />
-                          <div className="absolute -right-14 -top-14 w-44 h-44 rounded-full bg-primary/[0.04] group-hover:bg-primary/[0.12] blur-3xl transition-colors pointer-events-none" />
-
-                          <div className="relative">
-                            {/* Top Telemetry Header */}
-                            <div className="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-white/10">
-                              <div className="flex items-center gap-2.5">
-                                <span className="font-mono text-[10px] font-bold tracking-[0.22em] text-white/45">
-                                  SPRINT // 0{idx + 1}
-                                </span>
-                                <span
-                                  className={`inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-full border ${badgeStyle}`}
-                                >
-                                  <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
-                                  {ch.difficulty}
-                                </span>
-                              </div>
-                              <div className="inline-flex items-center gap-1 bg-primary/12 border border-primary/35 px-2.5 py-1 rounded-md">
-                                <span className="material-symbols-outlined text-[13px] text-primary">bolt</span>
-                                <span className="text-[11px] font-mono font-black text-primary">
-                                  +{ch.xp} XP
-                                </span>
-                              </div>
-                            </div>
-
-                            <h3 className="font-['Orbitron'] text-lg sm:text-xl font-black uppercase tracking-tight text-white mb-3 group-hover:text-primary transition-colors leading-snug">
-                              {ch.title}
-                            </h3>
-                            <p className="text-xs sm:text-sm text-[#c6c8b0]/85 leading-relaxed line-clamp-3 mb-4 font-body">
-                              {ch.description}
-                            </p>
-                            {ch.tags?.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5 mb-4">
-                                {ch.tags.slice(0, 3).map((tag) => (
-                                  <span
-                                    key={tag}
-                                    className="px-2 py-0.5 rounded text-[9px] font-mono uppercase tracking-wider bg-white/[0.04] border border-white/10 text-white/70"
-                                  >
-                                    {tag}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="relative space-y-4">
-                            {/* Split Arena Telemetry Bar */}
-                            <div className="grid grid-cols-2 rounded-xl bg-black/45 border border-white/10 divide-x divide-white/10 overflow-hidden">
-                              <div className="px-3.5 py-2.5 flex items-center gap-2.5">
-                                <span className="material-symbols-outlined text-base text-white/55">groups</span>
-                                <div>
-                                  <div className="font-mono text-xs font-bold text-white leading-none">
-                                    {ch.participants}
-                                  </div>
-                                  <div className="font-mono text-[8.5px] uppercase tracking-widest text-white/45 mt-1">
-                                    Builders
-                                  </div>
-                                </div>
-                              </div>
-                              <div className="px-3.5 py-2.5 flex items-center gap-2.5">
-                                <span className="material-symbols-outlined text-base text-amber-400">emoji_events</span>
-                                <div>
-                                  <div className="font-mono text-xs font-black text-amber-300 leading-none">
-                                    ₹{Math.round(ch.pool / 1000)}K
-                                  </div>
-                                  <div className="font-mono text-[8.5px] uppercase tracking-widest text-white/45 mt-1">
-                                    Prize Pool
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Chamfered Kinetic Launch Button */}
-                            <Link
-                              to={sprintUrl}
-                              className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-white/[0.08] to-white/[0.03] border border-white/15 group-hover:from-primary group-hover:to-[#bef264] group-hover:text-[#090b10] group-hover:border-primary flex items-center justify-between text-[11px] font-black uppercase tracking-[0.22em] text-white transition-all duration-300 shadow-lg"
-                            >
-                              <span>Accept Challenge</span>
-                              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white/10 group-hover:bg-black/15 group-hover:translate-x-1 transition-all">
-                                →
-                              </span>
-                            </Link>
-                          </div>
-                        </div>
-                      </motion.div>
-                    )
-                  })}
+                  {challenges.slice(0, 3).map((ch, idx) => (
+                    <HolographicChallengeTicket
+                      key={ch.id}
+                      challenge={ch}
+                      index={idx}
+                      user={user}
+                      variant="home"
+                      primaryLabelOverride="Accept Challenge"
+                    />
+                  ))}
                 </div>
               )}
 

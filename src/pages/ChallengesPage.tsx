@@ -1,16 +1,15 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import PublicLayout from '../components/layouts/PublicLayout'
 import AnimatedDropdown from '../components/ui/AnimatedDropdown'
-import PosterFrame from '../components/ui/PosterFrame'
+import HolographicChallengeTicket from '../components/challenges/HolographicChallengeTicket'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { sortNewestFirst } from '../lib/sortByDate'
 import {
   DEMO_CHALLENGES,
-  formatCountdown,
   type ArenaChallenge,
 } from '../data/fallbackArena'
 
@@ -22,44 +21,6 @@ type StatusFilter = typeof STATUS_FILTERS[number]
 
 const SORT_OPTIONS = ['Newest', 'Highest XP', 'Highest Prize', 'Most Active'] as const
 type SortOption = typeof SORT_OPTIONS[number]
-
-const diffStyle: Record<
-  string,
-  { text: string; border: string; frame: string; bg: string; icon: string }
-> = {
-  Legendary: {
-    text: 'text-[#fbbf24]',
-    border: 'border-[#fbbf24]/50',
-    frame:
-      'from-[#fbbf24]/85 via-[#d97706]/55 to-white/15 group-hover:from-[#fbbf24] group-hover:via-[#ef4444]/80 group-hover:to-white/30',
-    bg: 'bg-[#fbbf24] text-[#07090d]',
-    icon: 'military_tech',
-  },
-  Hard: {
-    text: 'text-[#ef4444]',
-    border: 'border-[#ef4444]/50',
-    frame:
-      'from-[#ef4444]/85 via-[#dc2626]/55 to-white/15 group-hover:from-[#ef4444] group-hover:via-[#fbbf24]/80 group-hover:to-white/30',
-    bg: 'bg-[#dc2626] text-white',
-    icon: 'terminal',
-  },
-  Medium: {
-    text: 'text-amber-300',
-    border: 'border-amber-400/40',
-    frame:
-      'from-amber-400/75 via-[#dc2626]/45 to-white/15 group-hover:from-amber-300 group-hover:via-[#fbbf24]/70 group-hover:to-white/30',
-    bg: 'bg-amber-500 text-[#07090d]',
-    icon: 'memory',
-  },
-  Easy: {
-    text: 'text-emerald-300',
-    border: 'border-emerald-400/40',
-    frame:
-      'from-emerald-400/75 via-[#fbbf24]/40 to-white/15 group-hover:from-emerald-300 group-hover:via-[#fbbf24]/70 group-hover:to-white/30',
-    bg: 'bg-emerald-400 text-[#07090d]',
-    icon: 'code',
-  },
-}
 
 const fetchChallenges = () =>
   api
@@ -401,17 +362,18 @@ const ChallengesPage = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {filtered.map((c, idx) => (
-                <ChallengeCard
+                <HolographicChallengeTicket
                   key={c.id}
-                  idx={idx}
-                  c={c}
+                  challenge={c}
+                  index={idx}
                   user={user}
-                  handleEnroll={handleEnroll}
+                  variant="page"
                   isPending={
                     (enrollMutation.isPending && enrollMutation.variables === c.id) ||
                     (unenrollMutation.isPending && unenrollMutation.variables === c.id)
                   }
-                  onFullscreen={() =>
+                  onPrimaryAction={handleEnroll}
+                  onInspectPoster={() =>
                     c.image &&
                     setLightbox({ img: c.image, label: c.title, tag: 'Challenge', year: c.difficulty })
                   }
@@ -481,219 +443,6 @@ const ChallengesPage = () => {
         )}
       </AnimatePresence>
     </PublicLayout>
-  )
-}
-
-function ChallengeCard({
-  c,
-  idx,
-  user,
-  handleEnroll,
-  isPending,
-  onFullscreen,
-}: {
-  c: ArenaChallenge
-  idx: number
-  user: unknown
-  handleEnroll: (c: ArenaChallenge) => void
-  isPending: boolean
-  onFullscreen: () => void
-}) {
-  const navigate = useNavigate()
-  const style = diffStyle[c.difficulty || 'Medium'] ?? diffStyle['Medium']
-  const statusLabel = (c.status || 'Open').toUpperCase()
-  const xpValue = Number(c.xp ?? 0)
-  const poolValue = Number(c.pool ?? 0)
-  const isClosed = (c.status || 'Open') === 'Closed'
-  const countdown = formatCountdown(c.endsAt)
-  const visibleTags = (c.tags || []).slice(0, 3)
-  const extraTags = Math.max(0, (c.tags || []).length - 3)
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{ duration: 0.38, delay: Math.min(idx * 0.05, 0.2), ease: 'easeOut' }}
-      whileHover={
-        isClosed
-          ? { y: -3, transition: { type: 'spring', stiffness: 420, damping: 24, delay: 0 } }
-          : { y: -6, transition: { type: 'spring', stiffness: 440, damping: 24, delay: 0 } }
-      }
-      style={{
-        clipPath:
-          'polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px))',
-      }}
-      className={`group relative p-[1.5px] bg-gradient-to-br ${
-        isClosed ? 'from-white/15 via-white/10 to-white/5' : style.frame
-      } shadow-[0_24px_65px_rgba(0,0,0,0.7)] hover:shadow-[0_28px_72px_rgba(245,158,11,0.24)] transition-all duration-300 will-change-transform ${
-        isClosed ? 'opacity-80 hover:opacity-100' : ''
-      }`}
-    >
-      {/* Inner Notched Cyber Bounty Frame */}
-      <div
-        style={{
-          clipPath:
-            'polygon(0 0, calc(100% - 19px) 0, 100% 19px, 100% 100%, 19px 100%, 0 calc(100% - 19px))',
-        }}
-        className="relative h-full bg-[#0b0f17] flex flex-col justify-between overflow-hidden min-h-[515px]"
-      >
-        {/* Metallic Katana Light Sweep */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-28 -skew-x-12 bg-gradient-to-r from-transparent via-[#F4F1EA]/20 to-[#fbbf24]/15 -translate-x-[160%] group-hover:translate-x-[480%] transition-transform duration-700 ease-out z-20"
-        />
-
-        <div>
-          {/* 1. Top Cartridge Status Rail */}
-          <div className="px-4 py-2.5 bg-[#07090d]/90 border-b border-white/10 flex items-center justify-between gap-2 font-mono text-[9.5px] uppercase tracking-[0.2em]">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className={`material-symbols-outlined text-sm ${style.text}`}>{style.icon}</span>
-              <span className="text-white/60 truncate">
-                BOUNTY-{String(idx + 1).padStart(2, '0')} // {c.difficulty || 'MEDIUM'}
-              </span>
-            </div>
-
-            <span
-              className={`shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded border font-bold ${
-                isClosed
-                  ? 'border-white/10 text-white/45 bg-white/[0.02]'
-                  : 'border-emerald-400/40 text-emerald-300 bg-emerald-500/10'
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  isClosed ? 'bg-white/40' : 'bg-emerald-400 animate-pulse'
-                }`}
-              />
-              {statusLabel}
-            </span>
-          </div>
-
-          {/* 2. Inset Poster / Brochure Viewport Frame */}
-          <div className="m-3.5 mb-0">
-            <PosterFrame
-              src={c.image}
-              alt={c.title}
-              variant="card"
-              nodeTag={`ARENA_NODE #${(c.id || '').slice(-4).toUpperCase()}`}
-              subtitle={c.difficulty || 'Medium'}
-              icon={style.icon}
-              accentColor="gold"
-              onInspect={onFullscreen}
-              onNavigate={() => navigate(`/challenges/${c.id}`)}
-              badgeLeft={
-                <span className={`px-2.5 py-0.5 rounded text-[9.5px] font-mono font-bold uppercase tracking-wider shadow-md ${style.bg}`}>
-                  {c.difficulty || 'Medium'}
-                </span>
-              }
-              badgeRight={
-                countdown && !isClosed ? (
-                  <span className="px-2 py-0.5 rounded bg-black/85 border border-white/15 font-mono text-[9.5px] text-[#fbbf24]">
-                    {countdown}
-                  </span>
-                ) : undefined
-              }
-            />
-          </div>
-
-          {/* 3. Title, Brief & Stack Tags */}
-          <div className="px-5 pt-4 pb-3">
-            <Link to={`/challenges/${c.id}`} className="block">
-              <h3 className="font-['Orbitron'] text-base sm:text-lg font-black uppercase tracking-tight text-[#F4F1EA] mb-2 leading-snug group-hover:text-[#fbbf24] transition-colors line-clamp-1">
-                {c.title}
-              </h3>
-            </Link>
-            <p className="text-xs text-[#c6c8b0]/85 font-body leading-relaxed line-clamp-2 mb-3.5">
-              {c.description}
-            </p>
-
-            {visibleTags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {visibleTags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-2 py-0.5 rounded-md text-[9px] font-mono uppercase tracking-wider bg-white/[0.04] border border-white/10 text-white/70"
-                  >
-                    {tag}
-                  </span>
-                ))}
-                {extraTags > 0 && (
-                  <span className="px-2 py-0.5 rounded-md text-[9px] font-mono uppercase tracking-wider bg-white/[0.03] border border-white/10 text-[#fbbf24]/80">
-                    +{extraTags}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* 4. Split 3-Col Telemetry Matrix + Dual Action Dock */}
-        <div className="px-5 pb-5 pt-2 space-y-3.5">
-          <div className="grid grid-cols-3 rounded-xl bg-[#07090d] border border-white/10 divide-x divide-white/10 overflow-hidden">
-            <div className="px-2.5 py-2.5">
-              <div className="text-[8.5px] font-mono text-white/45 uppercase tracking-wider">XP Reward</div>
-              <div className={`text-xs sm:text-sm font-black font-mono mt-0.5 ${style.text}`}>
-                +{xpValue.toLocaleString()}
-              </div>
-            </div>
-            <div className="px-2.5 py-2.5">
-              <div className="text-[8.5px] font-mono text-white/45 uppercase tracking-wider">Prize Pool</div>
-              <div className="text-xs sm:text-sm font-black font-mono text-[#F4F1EA] mt-0.5">
-                ₹{poolValue.toLocaleString()}
-              </div>
-            </div>
-            <div className="px-2.5 py-2.5">
-              <div className="text-[8.5px] font-mono text-white/45 uppercase tracking-wider">Builders</div>
-              <div className="text-xs sm:text-sm font-black font-mono text-white/85 mt-0.5">
-                {c.participants}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => handleEnroll(c)}
-              disabled={isClosed || isPending}
-              className={`flex-1 py-3 px-4 rounded-xl text-[10px] font-mono font-black uppercase tracking-[0.18em] flex items-center justify-center gap-2 transition-all duration-200 ${
-                isClosed
-                  ? 'bg-white/[0.04] border border-white/10 text-white/40 cursor-not-allowed'
-                  : c.enrolledByMe
-                  ? 'bg-[#fbbf24]/15 border border-[#fbbf24]/60 text-[#fbbf24] hover:bg-[#ef4444]/15 hover:border-[#ef4444]/60 hover:text-[#ef4444] cursor-pointer'
-                  : 'bg-[#F4F1EA] text-[#07090d] hover:bg-[#fbbf24] shadow-[0_8px_24px_rgba(251,191,36,0.2)] active:scale-[0.98] cursor-pointer'
-              }`}
-            >
-              <span>
-                {isPending
-                  ? 'SYNCING...'
-                  : isClosed
-                  ? 'SPRINT CLOSED'
-                  : c.enrolledByMe
-                  ? 'ENROLLED ✓'
-                  : c.id.startsWith('demo-')
-                  ? 'VIEW SPECS'
-                  : user
-                  ? 'INITIALIZE SPRINT'
-                  : 'LOGIN TO JOIN'}
-              </span>
-              {!isClosed && !c.enrolledByMe && (
-                <span className="transition-transform group-hover:translate-x-1">→</span>
-              )}
-            </button>
-
-            <Link
-              to={`/challenges/${c.id}`}
-              className="shrink-0 py-3 px-3.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 hover:border-[#fbbf24]/60 text-white/80 hover:text-[#fbbf24] font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 transition-all"
-              title="Open Sprint Specs"
-            >
-              <span>Specs</span>
-              <span className="material-symbols-outlined text-sm">north_east</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-    </motion.div>
   )
 }
 

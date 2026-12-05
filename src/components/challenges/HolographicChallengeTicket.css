@@ -1,0 +1,296 @@
+/*
+From Uiverse.io by dexter-st - https://uiverse.io/dexter-st/slippery-bird-76
+MIT License, Copyright (c) dexter-st
+*/
+
+.cd-holo-ticket {
+  --width: 100%;
+  --perforation-size: 13px;
+  --cutouts-adjust: 86px;
+  --hx: 60%;
+  --hy: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
+
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.65rem;
+  grid-template-areas:
+    "header"
+    "body"
+    "footer";
+
+  width: var(--width);
+  max-width: 340px;
+  min-height: 490px;
+  margin-inline: auto;
+  padding: calc(var(--perforation-size) + 4px) 0;
+
+  font-family: "Inter", sans-serif;
+  font-size: 1rem;
+  user-select: none;
+  overflow: hidden;
+
+  filter:
+    drop-shadow(0 2px 1px #00000030)
+    drop-shadow(0 6px 5px #00000035)
+    drop-shadow(0 16px 14px #00000045)
+    drop-shadow(0 28px 28px #00000050);
+  animation: cd-holo-hover 3.6s ease-in-out infinite;
+  transform-style: preserve-3d;
+  transition: transform 0.22s ease-out, filter 0.3s ease;
+  will-change: transform, filter;
+}
+
+.cd-holo-ticket--compact {
+  min-height: 450px;
+}
+
+.cd-holo-ticket--closed {
+  filter:
+    grayscale(0.88)
+    drop-shadow(0 6px 14px #00000055);
+  opacity: 0.86;
+}
+
+.cd-holo-ticket:hover {
+  animation-play-state: paused;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-8px) scale(1.018);
+  filter:
+    drop-shadow(0 6px 5px #00000020)
+    drop-shadow(0 16px 16px #00000035)
+    drop-shadow(0 30px 28px #00000045)
+    drop-shadow(0 52px 54px rgba(0, 249, 248, 0.16));
+}
+
+@keyframes cd-holo-hover {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    filter:
+      drop-shadow(0 4px 3px #00000018)
+      drop-shadow(0 12px 12px #00000025)
+      drop-shadow(0 24px 24px #00000035)
+      drop-shadow(0 48px 48px #00000045);
+    transform: translateY(-7px) scale(1.015);
+  }
+}
+
+.cd-holo-ticket__filter {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.cd-holo-ticket__bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: #fff;
+  mask:
+    radial-gradient(
+      circle at 50% 0,
+      #fff0 calc(var(--perforation-size) - 5px),
+      #000 calc(var(--perforation-size) - 4px)
+    ),
+    radial-gradient(
+      circle at 50% 100%,
+      #fff0 calc(var(--perforation-size) - 5px),
+      #000 calc(var(--perforation-size) - 4px)
+    ),
+    radial-gradient(circle 8px at left center, #000 98%, #0000 100%),
+    radial-gradient(circle 8px at right center, #000 98%, #0000 100%),
+    repeating-linear-gradient(
+      90deg,
+      #000 10px,
+      #000 15px,
+      #0000 16px,
+      #0000 24px
+    );
+
+  mask-repeat: repeat-x, repeat-x, no-repeat, no-repeat, repeat-x;
+
+  mask-size:
+    calc(var(--perforation-size) * 2) 100%,
+    calc(var(--perforation-size) * 2) 100%,
+    16px 16px,
+    16px 16px,
+    10px 2px;
+
+  mask-position:
+    calc(0.5 * var(--perforation-size)) top,
+    calc(0.5 * var(--perforation-size)) bottom,
+    left var(--cutouts-adjust),
+    right var(--cutouts-adjust),
+    0 calc(var(--cutouts-adjust) + 7px);
+
+  mask-composite: intersect, exclude, add, add;
+}
+
+.cd-holo-ticket__holographic {
+  background-image:
+    linear-gradient(to bottom, #fe58, 90%, #0002),
+    conic-gradient(
+      at var(--hx) var(--hy),
+      #ccc,
+      #ff6bfe,
+      #00f9f8,
+      #ddd,
+      #0081fd,
+      #eef0bc,
+      #0081fd,
+      #ff6bfe,
+      #0002,
+      #0081fd,
+      #ddd,
+      #01fefb,
+      #ccc
+    );
+}
+
+.cd-holo-ticket__holographic::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 70% 20%, #f0f, #0000),
+    repeating-radial-gradient(circle at 30% 80%, #fff, #f4a 48px, #eeeeee 150px);
+  mix-blend-mode: color-burn;
+}
+
+.cd-holo-ticket__holographic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, #f205, #f00, #0f0, #f205);
+  mix-blend-mode: difference;
+  animation: cd-holo-bg-pos 3.2s ease-in-out infinite alternate;
+  background-position: 0 0;
+  background-size: 100% 300%;
+  background-repeat: repeat;
+}
+
+@keyframes cd-holo-bg-pos {
+  to {
+    background-position: 0 500px;
+  }
+}
+
+.cd-holo-ticket__notes {
+  position: absolute;
+  inset: 14px 8px;
+  overflow: hidden;
+  font-size: 4.5rem;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  color: #e7e7e7;
+  mix-blend-mode: color-burn;
+  transform: translateY(20%);
+  pointer-events: none;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+.cd-holo-ticket__notes:nth-child(2) {
+  transform: translateY(42%);
+}
+
+.cd-holo-ticket__notes:nth-child(3) {
+  transform: translateY(64%);
+}
+
+.cd-holo-ticket__header {
+  position: relative;
+  grid-area: header;
+  margin: 0 18px;
+  padding-bottom: 10px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cd-holo-ticket__title-stamp {
+  font-family: "Impact", "Orbitron", sans-serif;
+  font-size: 2.25rem;
+  line-height: 1;
+  letter-spacing: 3px;
+  color: #ffffff9f;
+  text-shadow: 0 0 0 #000;
+  -webkit-text-stroke: #fff 0.5px;
+  mix-blend-mode: difference;
+  text-transform: uppercase;
+}
+
+.cd-holo-ticket__symbol {
+  position: absolute;
+  top: 2.85rem;
+  right: -2px;
+  transform: rotate(185deg);
+  font-size: 1.05rem;
+  color: #fff;
+  line-height: 0.5;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.cd-holo-ticket__body {
+  grid-area: body;
+  margin: 0 1rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.cd-holo-ticket__footer {
+  grid-area: footer;
+  z-index: 2;
+  margin: 0 1rem 0.65rem 1rem;
+}
+
+.cd-holo-ticket__seat {
+  margin-bottom: 0.5rem;
+  text-align: center;
+  color: #000;
+  font-weight: 400;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cd-holo-ticket__barcode {
+  margin: 0 auto;
+  position: relative;
+  left: -37px;
+  width: 0;
+  height: 28px;
+  box-shadow:
+    0px 0 0 1px #000,
+    5px 0 0 1px #000,
+    7px 0 0 1px #000,
+    11px 0 0 1px #000,
+    15px 0 0 1px #000,
+    16px 0 0 1px #000,
+    22px 0 0 1px #000,
+    27px 0 0 1px #000,
+    30px 0 0 1px #000,
+    35px 0 0 1px #000,
+    36px 0 0 1px #000,
+    39px 0 0 1px #000,
+    43px 0 0 1px #000,
+    47px 0 0 1px #000,
+    50px 0 0 1px #000,
+    55px 0 0 1px #000,
+    59px 0 0 1px #000,
+    60px 0 0 1px #000,
+    64px 0 0 1px #000,
+    69px 0 0 1px #000,
+    70px 0 0 1px #000,
+    74px 0 0 1px #000;
+}
