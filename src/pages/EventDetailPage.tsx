@@ -1,26 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import PublicLayout from '../components/layouts/PublicLayout'
 import PosterFrame from '../components/ui/PosterFrame'
-import WinnerShowcase from '../components/ui/WinnerShowcase'
-import HackathonModule from '../components/events/HackathonModule'
-import EventRegistrationModal from '../components/events/EventRegistrationModal'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
+import WinnerShowcase from '../components/ui/WinnerShowcase'
 import {
-  buildGoogleCalendarUrl,
-  downloadEventIcs,
-  formatCompactCountdown,
-  formatLocalDateTime,
-  getCategoryTheme,
-  getLifecycleState,
-  getRegistrationState,
-  isHackathonOrComp,
-  parseEventTimestamp,
-  type PlatformEvent,
-} from '../lib/eventsPlatform'
+  formatCountdown,
+  getDemoEventById,
+  getEventPhase,
+  type ArenaEvent,
+} from '../data/fallbackArena'
 
 const ensureAbsoluteUrl = (url?: string | null) => {
   if (!url) return undefined
@@ -28,33 +20,23 @@ const ensureAbsoluteUrl = (url?: string | null) => {
   return `https://${url}`
 }
 
-const TicketMatrixQr = ({ code }: { code: string }) => {
-  const size = 11
-  let hash = 2166136261
-  for (let i = 0; i < code.length; i++) {
-    hash ^= code.charCodeAt(i)
-    hash = Math.imul(hash, 16777619)
-  }
+const typeColor: Record<string, string> = {
+  Workshop: 'bg-primary text-[#090b10]',
+  Hackathon: 'bg-[#dc2626] text-white',
+  Meetup: 'bg-[#74facb] text-[#090b10]',
+  Competition: 'bg-[#dbb8ff] text-[#090b10]',
+}
 
-  const cells: boolean[][] = Array.from({ length: size }, (_, r) =>
-    Array.from({ length: size }, (_, c) => {
-      const inFinder =
-        (r < 3 && c < 3) || (r < 3 && c >= size - 3) || (r >= size - 3 && c < 3)
-      if (inFinder) return r === 0 || c === 0 || r === size - 1 || c === size - 1 || (r === 1 && c === 1) || (r === 1 && c === size - 2) || (r === size - 2 && c === 1)
-      const bit = ((hash >> ((r * size + c) % 31)) ^ (r * 7 + c * 13)) & 1
-      return bit === 1
-    }),
-  )
-
-  return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="w-24 h-24 bg-[#FEFEFE] p-1.5 shrink-0">
-      {cells.flatMap((row, r) =>
-        row.map((on, c) =>
-          on ? <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#070605" /> : null,
-        ),
-      )}
-    </svg>
-  )
+const defaultExtra = {
+  highlights: ['Hands-on architectural sessions', 'Direct Core Team & mentor feedback', 'Official Club XP + Leaderboard rating', 'Certificate of participation'],
+  requirements: ['Laptop with charger required', 'Pre-registration mandatory', 'Basic programming knowledge'],
+  schedule: [
+    { time: '09:30', activity: 'Registration & terminal check-in' },
+    { time: '10:30', activity: 'Opening brief & sprint kickoff' },
+    { time: '13:30', activity: 'Mid-point review & break' },
+    { time: '15:00', activity: 'Build / Knockout rounds' },
+    { time: '17:00', activity: 'Demos, results & XP distribution' },
+  ],
 }
 
 const EventDetailPage = () => {
@@ -62,85 +44,88 @@ const EventDetailPage = () => {
   const { user } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [lightbox, setLightbox] = useState(false)
-  const [regModalOpen, setRegModalOpen] = useState(false)
-  const [shareCopied, setShareCopied] = useState(false)
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0)
+  const [lightbox, setLightbox] = useState<{ img: string; label: string; tag: string; year: string } | null>(null)
+  const [isExtHovered, setIsExtHovered] = useState(false)
   const [actionMsg, setActionMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
-  const [nowMs, setNowMs] = useState(() => Date.now())
 
-  useEffect(() => {
-    const t = window.setInterval(() => setNowMs(Date.now()), 30_000)
-    return () => window.clearInterval(t)
-  }, [])
+  const demoEvent = getDemoEventById(id)
 
-  const { data: event, isLoading, isError } = useQuery<PlatformEvent>({
+  const { data: event, isLoading, isError } = useQuery<ArenaEvent>({
     queryKey: ['event', id],
-    queryFn: () => api.get<PlatformEvent>(`/events/${id}`).then((r) => r.data),
+    queryFn: async () => {
+      if (id?.startsWith('demo-') && demoEvent) return demoEvent
+      try {
+        const res = await api.get<ArenaEvent>(`/events/${id}`)
+        return res.data
+      } catch (err) {
+        if (demoEvent) return demoEvent
+        throw err
+      }
+    },
     enabled: !!id,
   })
 
-  const notify = (type: 'ok' | 'err', text: string) => {
-    setActionMsg({ type, text })
-    window.setTimeout(() => setActionMsg((prev) => (prev?.text === text ? null : prev)), 5000)
-  }
-
   const rsvpMutation = useMutation({
-    mutationFn: (payload: { college: string; department: string; notes: string }) =>
-      api.post<{ message: string; xpAwarded?: number }>(`/events/${id}/rsvp`, payload),
+    mutationFn: () => api.post<{ xpAwarded?: number }>(`/events/${id}/rsvp`),
     onSuccess: (res) => {
-      setRegModalOpen(false)
-      const xpNote = res.data.xpAwarded ? ` (+${res.data.xpAwarded} XP)` : ''
-      notify('ok', `${res.data.message}${xpNote}`)
+      const xp = res.data?.xpAwarded
+      setActionMsg({
+        type: 'ok',
+        text: xp && xp > 0 ? `RSVP confirmed! +${xp} XP credited.` : 'RSVP confirmed!',
+      })
       queryClient.invalidateQueries({ queryKey: ['event', id] })
       queryClient.invalidateQueries({ queryKey: ['events'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] })
     },
-    onError: (err: any) => {
-      notify('err', err?.response?.data?.error || 'Failed to complete registration.')
+    onError: (err: unknown) => {
+      const apiErr = err as { response?: { data?: { error?: string } } }
+      setActionMsg({ type: 'err', text: apiErr?.response?.data?.error || 'Failed to complete registration.' })
     },
   })
 
   const cancelMutation = useMutation({
     mutationFn: () => api.delete(`/events/${id}/rsvp`),
     onSuccess: () => {
-      notify('ok', 'Registration cancelled and seat released.')
+      setActionMsg({ type: 'ok', text: 'Registration cancelled and slot released.' })
       queryClient.invalidateQueries({ queryKey: ['event', id] })
       queryClient.invalidateQueries({ queryKey: ['events'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] })
     },
-    onError: (err: any) => {
-      notify('err', err?.response?.data?.error || 'Failed to cancel registration.')
+    onError: (err: unknown) => {
+      const apiErr = err as { response?: { data?: { error?: string } } }
+      setActionMsg({ type: 'err', text: apiErr?.response?.data?.error || 'Failed to cancel registration.' })
     },
   })
 
-  const handleShare = async () => {
-    const shareUrl = window.location.href
-    if (navigator.share && event) {
-      try {
-        await navigator.share({ title: event.title, text: event.description, url: shareUrl })
-        return
-      } catch {
-        // fallback to clipboard
-      }
+  const handleAction = () => {
+    if (!event) return
+    if (event.id.startsWith('demo-')) {
+      setActionMsg({
+        type: 'ok',
+        text: 'Showcase preview active — live registration unlocks once published from Admin.',
+      })
+      return
     }
-    try {
-      await navigator.clipboard.writeText(shareUrl)
-      setShareCopied(true)
-      setTimeout(() => setShareCopied(false), 2500)
-    } catch {
-      // ignore
+    if (!user) {
+      navigate('/login', { state: { from: { pathname: `/events/${id}` } } })
+      return
+    }
+    setActionMsg(null)
+    if (event.enrolledByMe) {
+      cancelMutation.mutate()
+    } else {
+      rsvpMutation.mutate()
     }
   }
 
   if (isLoading) {
     return (
       <PublicLayout>
-        <div className="flex items-center justify-center h-96 bg-[#070605]">
-          <span className="font-mono text-[#D97736] text-xs tracking-[0.3em] uppercase animate-pulse">
-            LOADING EVENT DETAILS...
+        <div className="flex items-center justify-center h-96 bg-[#07090d]">
+          <span className="font-mono text-primary text-xs tracking-[0.3em] uppercase animate-pulse">
+            LOADING EVENT UNIT...
           </span>
         </div>
       </PublicLayout>
@@ -150,498 +135,337 @@ const EventDetailPage = () => {
   if (isError || !event) {
     return (
       <PublicLayout>
-        <div className="flex flex-col items-center justify-center h-96 gap-4 bg-[#070605]">
-          <span className="font-mono text-[#fca5a5] text-sm">Event not found or unpublished.</span>
-          <Link to="/events" className="text-[#D97736] font-mono text-xs uppercase tracking-widest hover:underline">
-            ← Back to Events
+        <div className="flex flex-col items-center justify-center h-96 gap-4 bg-[#07090d]">
+          <span className="font-mono text-[#ef4444] text-sm">Event unit not found.</span>
+          <Link to="/events" className="text-primary font-mono text-xs uppercase tracking-widest hover:underline">
+            ← Back to Event Queue
           </Link>
         </div>
       </PublicLayout>
     )
   }
 
-  const theme = getCategoryTheme(event.type)
-  const lifecycle = getLifecycleState(event, nowMs)
-  const regState = getRegistrationState(event, nowMs)
-  const countdown = formatCompactCountdown(event, nowMs)
+  const phase = getEventPhase(event)
+  const isFinished = phase === 'Finished'
+  const isFull = event.slots <= 0 && !isFinished
+  const isPending = rsvpMutation.isPending || cancelMutation.isPending
   const filled = Math.max(0, event.total - event.slots)
   const fillPct = event.total > 0 ? Math.min(100, Math.round((filled / event.total) * 100)) : 0
-  const deadlineDt = parseEventTimestamp(event.registrationDeadline)
-  const isCompletedOrCancelled = lifecycle === 'COMPLETED' || lifecycle === 'CANCELLED'
-  const myReg = event.myRegistration
-  const hasActiveReg = Boolean(
-    myReg && myReg.regStatus !== 'cancelled' && myReg.regStatus !== 'rejected',
-  )
+  const countdown = formatCountdown(event.endsAt)
 
-  const schedule = (event.schedule ?? []).map((s) => {
+  const benefits = event.benefits?.length ? event.benefits : defaultExtra.highlights
+  const requirements = event.requirements?.length ? event.requirements : defaultExtra.requirements
+  const schedule = (event.schedule?.length ? event.schedule : defaultExtra.schedule).map((s) => {
     if (typeof s === 'string') {
-      const [time, activity] = s.split('|')
+      const [time, activity] = (s as string).split('|')
       return { time: time?.trim() || '', activity: activity?.trim() || '' }
     }
     return s
   })
 
-  const prizes = (event.prizes ?? []).map((p) => {
-    const [place, reward] = p.split('|')
-    return { place: (place || '').trim(), reward: (reward || '').trim() }
-  })
-
-  const faqs = (event.faqs ?? []).map((f) => {
-    const [q, a] = f.split('|')
-    return { q: (q || '').trim(), a: (a || '').trim() }
-  })
-
   return (
     <PublicLayout>
-      {/* Top Bar */}
-      <div className="px-4 sm:px-8 py-4 bg-[#070605] border-b border-[#707889]/25">
-        <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      {/* Top Command Breadcrumb */}
+      <div className="px-4 sm:px-8 py-4 bg-[#07090d] border-b border-white/10">
+        <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-4">
           <Link
             to="/events"
-            className="text-[10px] font-mono text-[#707889] hover:text-[#FEFEFE] transition-colors uppercase tracking-[0.22em] inline-flex items-center gap-2"
+            className="text-[10px] font-mono text-white/65 hover:text-primary transition-colors uppercase tracking-[0.22em] inline-flex items-center gap-2"
           >
             <span>←</span>
-            <span>All Events</span>
+            <span>Event Queue</span>
           </Link>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <a
-              href={buildGoogleCalendarUrl(event)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3 py-1.5 bg-[#0E0D0C] border border-[#707889]/35 hover:border-[#B4581B] font-mono text-[10px] uppercase tracking-wider text-[#FEFEFE] hover:text-[#D97736] transition-colors"
-            >
-              + Google Calendar
-            </a>
-            <button
-              type="button"
-              onClick={() => downloadEventIcs(event)}
-              className="px-3 py-1.5 bg-[#0E0D0C] border border-[#707889]/35 hover:border-[#B4581B] font-mono text-[10px] uppercase tracking-wider text-[#FEFEFE] hover:text-[#D97736] transition-colors"
-            >
-              Download .ICS
-            </button>
-            <button
-              type="button"
-              onClick={handleShare}
-              className="px-3 py-1.5 bg-[#0E0D0C] border border-[#707889]/35 hover:border-[#B4581B] font-mono text-[10px] uppercase tracking-wider text-[#FEFEFE] hover:text-[#D97736] transition-colors"
-            >
-              {shareCopied ? 'Link Copied ✓' : 'Share ↗'}
-            </button>
-          </div>
+          {event.id.startsWith('demo-') && (
+            <span className="px-2.5 py-0.5 rounded border border-primary/35 bg-primary/10 font-mono text-[9.5px] uppercase tracking-widest text-primary">
+              Showcase Preview
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Poster Showcase */}
-      <div className="bg-[#070605] px-4 sm:px-8 pt-6">
+      {/* Reserved Brochure / Official Poster Bay */}
+      <div className="bg-[#07090d] px-4 sm:px-8 pt-6">
         <div className="max-w-[1440px] mx-auto group">
           <PosterFrame
             src={event.image}
             alt={event.title}
             variant="detail"
-            nodeTag={theme.label}
+            nodeTag={`UNIT #${event.id.slice(-4).toUpperCase()}`}
             subtitle={event.location}
-            icon={theme.icon}
-            onInspect={event.image ? () => setLightbox(true) : undefined}
+            icon={event.platform ? 'terminal' : 'precision_manufacturing'}
+            accentColor="volt"
+            onInspect={
+              event.image
+                ? () =>
+                    setLightbox({
+                      img: event.image!,
+                      label: event.title,
+                      tag: event.type,
+                      year: event.date,
+                    })
+                : undefined
+            }
           />
         </div>
       </div>
 
-      {/* Hero Specs */}
-      <section className="py-10 sm:py-12 px-4 sm:px-8 bg-[#070605] border-b border-[#707889]/25">
+      {/* Lightbox */}
+      <AnimatePresence>
+        {lightbox && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[200] bg-black/95 flex items-center justify-center p-4"
+            onClick={() => setLightbox(null)}
+          >
+            <button
+              className="absolute top-6 right-6 w-10 h-10 rounded-lg border border-white/20 flex items-center justify-center text-white hover:border-primary hover:text-primary transition-colors"
+              onClick={() => setLightbox(null)}
+            >
+              <span className="material-symbols-outlined">close</span>
+            </button>
+            <div className="max-w-6xl w-full" onClick={(e) => e.stopPropagation()}>
+              <img src={lightbox.img} alt={lightbox.label} className="w-full max-h-[85vh] object-contain rounded-lg border border-white/10" />
+              <div className="mt-4 flex items-center gap-4">
+                <span className="text-[10px] font-mono font-black uppercase tracking-widest text-primary">{lightbox.tag} / {lightbox.year}</span>
+                <span className="text-white font-['Orbitron'] font-bold uppercase text-sm">{lightbox.label}</span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Hero Specs Header */}
+      <section className="py-10 sm:py-14 px-4 sm:px-8 bg-[#07090d] border-b border-white/10">
         <div className="max-w-[1440px] mx-auto">
-          <div className="flex flex-wrap items-center gap-2 mb-4">
-            <span className="text-[10px] font-mono font-bold px-3 py-1 bg-[#B4581B] text-[#FEFEFE] uppercase tracking-widest">
+          <div className="flex flex-wrap items-center gap-2.5 mb-5">
+            <span className={`text-[10px] font-mono font-bold px-3 py-1 rounded uppercase tracking-widest ${typeColor[event.type] ?? 'bg-primary text-[#090b10]'}`}>
               {event.type}
             </span>
-            <span className="text-[10px] font-mono px-3 py-1 border border-[#707889]/40 bg-[#0E0D0C] text-[#FEFEFE] font-bold uppercase">
-              {lifecycle}
+            <span
+              className={`text-[10px] font-mono px-3 py-1 rounded border uppercase ${
+                isFinished
+                  ? 'border-white/15 text-white/45'
+                  : phase === 'Upcoming'
+                  ? 'border-primary/45 text-primary bg-primary/10'
+                  : 'border-[#74facb]/45 text-[#74facb] bg-[#74facb]/10'
+              }`}
+            >
+              {phase === 'Active' ? '● ONLINE' : phase.toUpperCase()}
             </span>
-            <span className="text-[10px] font-mono px-3 py-1 border border-[#707889]/35 bg-[#0E0D0C] text-[#D97736] uppercase">
-              {regState}
-            </span>
-            {countdown && (
-              <span className="text-[10px] font-mono px-3 py-1 border border-[#B4581B]/60 bg-[#0E0D0C] text-[#D97736] font-bold">
+            {countdown && !isFinished && (
+              <span className="text-[10px] font-mono px-3 py-1 rounded border border-[#74facb]/35 text-[#74facb]">
                 {countdown}
+              </span>
+            )}
+            {event.enrolledByMe && (
+              <span className="text-[10px] font-mono px-3 py-1 rounded border border-primary/50 bg-primary/15 text-primary uppercase">
+                Registered ✓
               </span>
             )}
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold uppercase tracking-tight mb-4 max-w-4xl font-['Space_Grotesk'] text-[#FEFEFE]">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black italic uppercase tracking-tight mb-4 max-w-3xl break-words font-['Orbitron'] text-white">
             {event.title}
           </h1>
+          <div className="h-[2px] w-28 mb-6 bg-gradient-to-r from-[#dc2626] via-primary to-transparent" />
 
-          <div className="flex flex-wrap gap-5 text-xs sm:text-sm font-mono text-[#9A9593]">
+          <div className="flex flex-wrap gap-6 text-xs sm:text-sm font-mono text-[#c6c8b0]">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-lg text-[#B4581B]">calendar_month</span>
-              <span className="text-[#FEFEFE]">{formatLocalDateTime(event)}</span>
+              <span className="material-symbols-outlined text-lg text-primary">calendar_month</span>
+              {event.date}
             </div>
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-lg text-[#707889]">location_on</span>
-              {event.venueUrl ? (
-                <a href={ensureAbsoluteUrl(event.venueUrl)} target="_blank" rel="noopener noreferrer" className="underline text-[#FEFEFE] hover:text-[#D97736]">
-                  {event.location} ↗
-                </a>
-              ) : (
-                <span className="text-[#FEFEFE]">{event.location}</span>
-              )}
+              <span className="material-symbols-outlined text-lg text-[#74facb]">location_on</span>
+              {event.location}
             </div>
-            {event.organizerName && (
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-lg text-[#707889]">shield_person</span>
-                <span>Organizer: {event.organizerName}</span>
-              </div>
-            )}
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-lg text-white">group</span>
+              {event.platform ? `External (${event.platform})` : `${filled} / ${event.total} registered`}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Main Layout */}
-      <section className="py-10 sm:py-14 px-4 sm:px-8 bg-[#070605]">
-        <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-6">
-            {event.announcements && event.announcements.length > 0 && (
-              <div className="bg-[#0E0D0C] border border-[#B4581B]/60 p-6 space-y-3">
-                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.26em] text-[#D97736]">
-                  ORGANIZER DISPATCHES
-                </div>
-                {event.announcements.map((a) => (
-                  <div key={a.id} className="bg-[#070605] border border-[#707889]/25 p-4">
-                    <div className="font-bold text-sm text-[#FEFEFE]">{a.title}</div>
-                    <p className="text-xs text-[#9A9593] mt-1 font-body">{a.message}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6 sm:p-8">
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-3">
-                Overview
-              </h2>
-              <p className="text-sm sm:text-base font-body text-[#E7E5E4] leading-relaxed whitespace-pre-line">
-                {event.description}
-              </p>
+      {/* Main Content Grid */}
+      <section className="py-10 sm:py-16 px-4 sm:px-8 bg-[#07090d]">
+        <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-10">
+          <div className="lg:col-span-2 space-y-8">
+            <div className="rounded-xl bg-[#0c1018] border border-white/10 p-6 sm:p-8 relative overflow-hidden">
+              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#dc2626] via-primary to-transparent" />
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.35em] text-primary mb-3">Mission Brief</h2>
+              <p className="text-sm sm:text-base font-body text-[#dce3ee] leading-relaxed">{event.description}</p>
             </div>
 
             {event.winners && event.winners.length > 0 && (
               <WinnerShowcase
-                title="Official Event Results"
+                title="Hall of Fame / Event Results"
                 subPrefix="Awarded"
                 icon="military_tech"
                 winners={event.winners}
               />
             )}
 
-            {isHackathonOrComp(event.type) && (
-              <HackathonModule
-                event={event}
-                onRequireLogin={() =>
-                  navigate('/login', { state: { from: { pathname: `/events/${event.id}` } } })
-                }
-                onFeedback={notify}
-              />
-            )}
-
-            {(prizes.length > 0 || (event.benefits?.length ?? 0) > 0) && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {prizes.length > 0 && (
-                  <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6">
-                    <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#D97736] mb-4">
-                      Prizes &amp; Rewards
-                    </h2>
-                    <div className="space-y-3">
-                      {prizes.map((p, i) => (
-                        <div key={i} className="flex items-center justify-between gap-3 py-2 border-b border-[#707889]/20 last:border-0">
-                          <span className="font-mono text-xs font-bold text-[#D97736]">{p.place}</span>
-                          <span className="font-body text-sm text-[#FEFEFE] text-right">{p.reward}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {event.benefits && event.benefits.length > 0 && (
-                  <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6">
-                    <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-4">
-                      Perks &amp; Deliverables
-                    </h2>
-                    <ul className="space-y-2.5">
-                      {event.benefits.map((b) => (
-                        <li key={b} className="flex items-start gap-2.5 text-sm font-body text-[#9A9593]">
-                          <span className="w-1.5 h-1.5 bg-[#B4581B] mt-2 shrink-0" />
-                          <span>{b}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {schedule.length > 0 && (
-              <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6 sm:p-8">
-                <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-6">
-                  {isHackathonOrComp(event.type) ? 'Schedule & Route Milestones' : 'Event Schedule'}
-                </h2>
-                <div className="space-y-0 border-l border-[#707889]/35 pl-6">
-                  {schedule.map((s, i) => (
-                    <div key={i} className="relative pb-6 last:pb-0">
-                      <div className="absolute -left-[29px] top-1 w-2.5 h-2.5 border border-[#B4581B] bg-[#070605]" />
-                      <div className="text-[10px] font-mono uppercase tracking-widest mb-1 text-[#D97736]">{s.time}</div>
-                      <div className="text-sm font-body text-[#FEFEFE]">{s.activity}</div>
-                    </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="rounded-xl bg-[#0c1018] border border-white/10 p-6">
+                <h2 className="text-[10px] font-mono uppercase tracking-[0.35em] text-primary mb-4">Deliverables & Perks</h2>
+                <ul className="space-y-3">
+                  {benefits.map((h) => (
+                    <li key={h} className="flex items-start gap-3">
+                      <span className="w-1.5 h-1.5 rounded-sm mt-2 shrink-0 bg-primary" />
+                      <span className="font-body text-sm text-[#c6c8b0]">{h}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
-            )}
 
-            {((event.requirements?.length ?? 0) > 0 || (event.rules?.length ?? 0) > 0) && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {event.requirements && event.requirements.length > 0 && (
-                  <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6">
-                    <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-4">
-                      Eligibility &amp; Requirements
-                    </h2>
-                    <ul className="space-y-2.5">
-                      {event.requirements.map((r) => (
-                        <li key={r} className="flex items-start gap-2.5 text-sm font-body text-[#9A9593]">
-                          <span className="material-symbols-outlined text-sm text-[#B4581B] mt-0.5">check_circle</span>
-                          <span>{r}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {event.rules && event.rules.length > 0 && (
-                  <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6">
-                    <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-4">
-                      Rules &amp; Guidelines
-                    </h2>
-                    <ul className="space-y-2.5">
-                      {event.rules.map((r) => (
-                        <li key={r} className="flex items-start gap-2.5 text-sm font-body text-[#9A9593]">
-                          <span className="material-symbols-outlined text-sm text-[#707889] mt-0.5">gavel</span>
-                          <span>{r}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {faqs.length > 0 && (
-              <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6 sm:p-8">
-                <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-4">
-                  Frequently Asked Questions
-                </h2>
-                <div className="space-y-2">
-                  {faqs.map((faq, idx) => {
-                    const open = openFaqIdx === idx
-                    return (
-                      <div key={idx} className="bg-[#070605] border border-[#707889]/25 overflow-hidden">
-                        <button
-                          type="button"
-                          onClick={() => setOpenFaqIdx(open ? null : idx)}
-                          className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 text-sm font-bold text-[#FEFEFE]"
-                        >
-                          <span>{faq.q}</span>
-                          <span className="material-symbols-outlined text-base text-[#D97736]">
-                            {open ? 'expand_less' : 'expand_more'}
-                          </span>
-                        </button>
-                        {open && (
-                          <div className="px-4 pb-3.5 text-xs text-[#9A9593] font-body leading-relaxed border-t border-[#707889]/20 pt-2.5">
-                            {faq.a}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            {event.sponsors && event.sponsors.length > 0 && (
-              <div className="bg-[#0E0D0C] border border-[#707889]/25 p-6">
-                <h2 className="text-[10px] font-mono uppercase tracking-[0.32em] text-[#707889] mb-3">
-                  Partners &amp; Sponsors
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {event.sponsors.map((sp) => (
-                    <span key={sp} className="px-3.5 py-2 bg-[#070605] border border-[#707889]/30 font-mono text-xs font-bold text-[#FEFEFE]">
-                      {sp}
-                    </span>
+              <div className="rounded-xl bg-[#0c1018] border border-white/10 p-6">
+                <h2 className="text-[10px] font-mono uppercase tracking-[0.35em] text-[#74facb] mb-4">Requirements</h2>
+                <ul className="space-y-3">
+                  {requirements.map((r) => (
+                    <li key={r} className="flex items-start gap-3">
+                      <span className="material-symbols-outlined text-sm text-primary mt-0.5">check_circle</span>
+                      <span className="font-body text-sm text-[#c6c8b0]">{r}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
-            )}
+            </div>
+
+            <div className="rounded-xl bg-[#0c1018] border border-white/10 p-6 sm:p-8">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.35em] text-white/55 mb-6">Operational Schedule</h2>
+              <div className="space-y-0 border-l-2 border-white/10 pl-6">
+                {schedule.map((s, i) => (
+                  <div key={i} className="relative pb-6 last:pb-0">
+                    <div className="absolute -left-[29px] top-1 w-3 h-3 rounded-sm border-2 border-primary bg-[#07090d]" />
+                    <div className="text-[10px] font-mono uppercase tracking-widest mb-1 text-primary">{s.time}</div>
+                    <div className="text-sm font-body text-[#dce3ee]">{s.activity}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
-          {/* Right Sticky Registration Spec Card */}
-          <div className="lg:sticky lg:top-24 self-start space-y-5">
-            <div className="bg-[#0E0D0C] border border-[#707889]/35 overflow-hidden">
-              <div className="h-[2px] w-full bg-[#B4581B]" />
-              <div className="p-6 sm:p-7">
-                <div className="flex items-end justify-between mb-4">
+          {/* Right Machined RSVP Chassis */}
+          <div className="lg:sticky lg:top-28 self-start space-y-5">
+            <div
+              style={{
+                clipPath:
+                  'polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px))',
+              }}
+              className="p-[1px] bg-primary/45"
+            >
+              <div
+                style={{
+                  clipPath:
+                    'polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 15px 100%, 0 calc(100% - 15px))',
+                }}
+                className="bg-[#0c1018] p-7 relative"
+              >
+                <div className="flex items-end justify-between mb-5">
                   <div>
-                    <div className="text-[10px] font-mono uppercase tracking-widest text-[#707889] mb-1">
-                      Capacity Status
-                    </div>
-                    <div className="font-['Space_Grotesk'] text-3xl font-bold text-[#FEFEFE]">
+                    <div className="text-[10px] font-mono uppercase tracking-widest text-white/50 mb-1">Registered Units</div>
+                    <div className="font-['Orbitron'] text-3xl font-black text-white">
                       {filled}
-                      <span className="text-sm font-mono text-[#707889] ml-2">/ {event.total}</span>
+                      <span className="text-sm font-mono text-white/45 ml-2">/ {event.total}</span>
                     </div>
                   </div>
                   {(event.enrollmentXp ?? 0) > 0 && (
-                    <span className="px-2.5 py-1 bg-[#070605] border border-[#707889]/40 font-mono text-[10px] font-bold text-[#D97736]">
+                    <span className="px-2.5 py-1 rounded bg-primary/12 border border-primary/40 font-mono text-[10px] font-bold text-primary">
                       +{event.enrollmentXp} XP
                     </span>
                   )}
                 </div>
 
-                <div className="w-full bg-[#1C1A18] h-1 overflow-hidden mb-5">
-                  <div className="h-full bg-[#B4581B]" style={{ width: `${fillPct}%` }} />
+                <div className="w-full bg-white/10 h-1 overflow-hidden mb-6">
+                  <div
+                    className="h-full bg-primary transition-all duration-300"
+                    style={{ width: `${fillPct}%` }}
+                  />
                 </div>
 
-                {!hasActiveReg ? (
-                  <button
-                    type="button"
-                    disabled={regState === 'REGISTRATION CLOSED' || regState === 'SOLD OUT' || rsvpMutation.isPending}
-                    onClick={() => {
-                      if (!user) {
-                        navigate('/login', { state: { from: { pathname: `/events/${id}` } } })
-                        return
-                      }
-                      setRegModalOpen(true)
-                    }}
-                    className={`w-full py-3.5 font-mono text-xs font-bold uppercase tracking-[0.2em] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
-                      regState === 'REGISTRATION CLOSED' || regState === 'SOLD OUT'
-                        ? 'bg-[#141311] border border-[#707889]/30 text-[#707889]'
-                        : 'bg-[#B4581B] hover:bg-[#D97736] text-[#FEFEFE]'
-                    }`}
-                  >
-                    {regState === 'WAITLIST OPEN'
-                      ? 'JOIN WAITLIST →'
-                      : regState === 'SOLD OUT'
-                      ? 'SOLD OUT'
-                      : regState === 'REGISTRATION CLOSED'
-                      ? 'REGISTRATION CLOSED'
-                      : !user
-                      ? 'LOGIN TO REGISTER →'
-                      : 'REGISTER NOW →'}
-                  </button>
-                ) : (
-                  <div className="space-y-4">
-                    {myReg?.ticketCode && (
-                      <div className="bg-[#070605] border border-[#B4581B]/60 p-4 flex items-center gap-4">
-                        <TicketMatrixQr code={myReg.ticketCode} />
-                        <div className="min-w-0">
-                          <div className="font-mono text-[9px] uppercase tracking-widest text-[#707889]">
-                            ENTRY PASS
-                          </div>
-                          <div className="font-mono text-sm font-bold text-[#FEFEFE] mt-0.5 select-all">
-                            {myReg.ticketCode}
-                          </div>
-                          <div className="font-mono text-[9.5px] uppercase mt-1 text-[#D97736]">
-                            {myReg.regStatus} {myReg.checkedIn ? '· CHECKED IN ✓' : ''}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {!isCompletedOrCancelled && (
-                      <button
-                        type="button"
-                        onClick={() => cancelMutation.mutate()}
-                        disabled={cancelMutation.isPending}
-                        className="w-full py-3 border border-[#991b1b] text-[#fca5a5] hover:bg-[#991b1b] hover:text-white font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition-colors"
-                      >
-                        {cancelMutation.isPending ? 'Cancelling...' : 'Cancel Registration'}
-                      </button>
-                    )}
-                  </div>
-                )}
+                <button
+                  onClick={handleAction}
+                  disabled={isPending || isFinished || (isFull && !event.enrolledByMe)}
+                  className={`w-full py-3.5 rounded-lg text-[10px] font-mono font-black uppercase tracking-[0.2em] border transition-colors disabled:opacity-40 cursor-pointer ${
+                    isFinished
+                      ? 'bg-white/[0.03] border-white/10 text-white/40 cursor-not-allowed'
+                      : event.enrolledByMe
+                      ? 'border-[#ef4444]/60 text-[#ef4444] hover:bg-[#ef4444] hover:text-white'
+                      : isFull
+                      ? 'border-white/10 text-white/40 cursor-not-allowed'
+                      : 'bg-white text-[#090b10] border-white hover:bg-primary hover:border-primary'
+                  }`}
+                >
+                  {isPending
+                    ? 'PROCESSING...'
+                    : isFinished
+                    ? 'ARCHIVED'
+                    : event.enrolledByMe
+                    ? 'CANCEL REGISTRATION'
+                    : isFull
+                    ? 'QUEUE FULL'
+                    : event.id.startsWith('demo-')
+                    ? 'SHOWCASE PREVIEW'
+                    : !user
+                    ? 'LOGIN TO REGISTER'
+                    : 'REGISTER NOW →'}
+                </button>
 
                 {actionMsg && (
-                  <p className={`text-xs font-mono mt-3 text-center ${actionMsg.type === 'ok' ? 'text-[#D97736]' : 'text-[#fca5a5]'}`}>
+                  <p
+                    className={`text-[11px] font-mono mt-3 text-center ${
+                      actionMsg.type === 'ok' ? 'text-primary' : 'text-[#ef4444]'
+                    }`}
+                  >
                     {actionMsg.text}
                   </p>
                 )}
 
                 {event.externalUrl && (
                   <a
-                    href={isCompletedOrCancelled ? undefined : ensureAbsoluteUrl(event.externalUrl)}
-                    target={isCompletedOrCancelled ? undefined : '_blank'}
+                    href={isFinished ? undefined : ensureAbsoluteUrl(event.externalUrl)}
+                    target={isFinished ? undefined : '_blank'}
                     rel="noopener noreferrer"
-                    className={`w-full mt-3 py-3 border border-[#707889]/40 hover:border-[#B4581B] text-[#FEFEFE] hover:text-[#D97736] font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-center block transition-colors ${
-                      isCompletedOrCancelled ? 'opacity-40 pointer-events-none' : ''
+                    onMouseEnter={() => setIsExtHovered(true)}
+                    onMouseLeave={() => setIsExtHovered(false)}
+                    className={`w-full mt-3 py-3.5 rounded-lg text-[10px] font-mono font-black uppercase tracking-[0.2em] border transition-colors text-center block ${
+                      isFinished ? 'opacity-40 cursor-not-allowed pointer-events-none border-white/10 text-white/40' : 'border-primary text-primary'
                     }`}
+                    style={
+                      isFinished
+                        ? {}
+                        : {
+                            color: isExtHovered ? '#090b10' : '#d3ef57',
+                            backgroundColor: isExtHovered ? '#d3ef57' : 'transparent',
+                          }
+                    }
                   >
-                    JOIN ONLINE / EXTERNAL LINK ↗
+                    {isFinished ? 'EVENT CLOSED' : `JOIN ON ${event.platform?.toUpperCase() || 'EXTERNAL PLATFORM'} ↗`}
                   </a>
                 )}
 
-                <div className="mt-6 pt-5 border-t border-[#707889]/20 space-y-2.5 text-[10.5px] font-mono text-[#707889]">
-                  <div className="flex justify-between gap-2">
-                    <span>Available Seats</span>
-                    <span className="text-[#FEFEFE] font-bold">{event.slots} / {event.total}</span>
+                <div className="mt-7 pt-5 border-t border-white/10 space-y-3 text-[10px] font-mono text-white/55">
+                  <div className="flex justify-between">
+                    <span>Date</span><span className="text-white">{event.date}</span>
                   </div>
-                  {deadlineDt && (
-                    <div className="flex justify-between gap-2">
-                      <span>Reg Deadline</span>
-                      <span className="text-[#D97736] text-right">
-                        {deadlineDt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-                  )}
-                  {(event.waitlistCount ?? 0) > 0 && (
-                    <div className="flex justify-between gap-2">
-                      <span>Waitlist Queue</span>
-                      <span className="text-[#D97736]">{event.waitlistCount} waiting</span>
-                    </div>
-                  )}
-                  {event.organizerContact && (
-                    <div className="flex justify-between gap-2">
-                      <span>Contact</span>
-                      <span className="text-[#FEFEFE] truncate">{event.organizerContact}</span>
-                    </div>
-                  )}
+                  <div className="flex justify-between">
+                    <span>Location</span><span className="text-white text-right">{event.location}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Type</span><span className="text-white">{event.type}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Slots Free</span>
+                    <span className="text-primary font-bold">{isFinished ? 'Closed' : `${event.slots} / ${event.total}`}</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </section>
-
-      <EventRegistrationModal
-        event={regModalOpen ? event : null}
-        user={user}
-        isPending={rsvpMutation.isPending}
-        onClose={() => setRegModalOpen(false)}
-        onSubmit={(payload) => rsvpMutation.mutate(payload)}
-      />
-
-      <AnimatePresence>
-        {lightbox && event.image && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] bg-black/95 flex items-center justify-center p-4"
-            onClick={() => setLightbox(false)}
-          >
-            <button
-              className="absolute top-6 right-6 w-10 h-10 border border-[#707889]/40 flex items-center justify-center text-[#FEFEFE] hover:border-[#B4581B]"
-              onClick={() => setLightbox(false)}
-            >
-              <span className="material-symbols-outlined">close</span>
-            </button>
-            <div className="max-w-6xl w-full" onClick={(e) => e.stopPropagation()}>
-              <img src={event.image} alt={event.title} className="w-full max-h-[85vh] object-contain border border-[#707889]/30" />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </PublicLayout>
   )
 }

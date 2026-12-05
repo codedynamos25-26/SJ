@@ -1,31 +1,12 @@
-import crypto from 'crypto'
 import { Router } from 'express'
-import { eq, sql, and, desc } from 'drizzle-orm'
-import {
-  db,
-  users,
-  events,
-  challenges,
-  projects,
-  gallery,
-  announcements,
-  teamMembers,
-  developers,
-  userActiveChallenges,
-  userEnrolledEvents,
-  eventTeams,
-  eventTeamMembers,
-  eventSubmissions,
-  eventScores,
-  eventAnnouncements,
-} from '../db'
+import { eq, sql, and } from 'drizzle-orm'
+import { db, users, events, challenges, projects, gallery, announcements, teamMembers, developers, userActiveChallenges, userEnrolledEvents } from '../db'
 import { authenticate, adminOnly } from '../middleware/auth'
 import { cacheDel } from '../lib/cache'
 import { createAutoBackup, getLatestSnapshot } from '../lib/autoBackup'
 import { sortNewestFirst } from '../lib/sortByDate'
 import { ensureDevelopersTable } from './developers'
 import { sanitizeHttpUrl, sanitizeImageInput } from '../lib/sanitize'
-import { enrichEventPayload, sendEventNotificationEmail } from '../lib/eventLifecycle'
 import type { Event, Challenge, Project, GalleryPhoto } from '../types'
 
 const invalidateAppCaches = async () => {
@@ -1212,34 +1193,11 @@ router.delete('/developers/:id', async (req, res): Promise<void> => {
   }
 })
 
-// ── Events CRUD & Organizer Command Center ────────────────────────────────
+// ── Events CRUD ────────────────────────────────────────────────────────────
 router.get('/events', async (_req, res) => {
   try {
     const all = await db.select().from(events)
-    const counts = await db
-      .select({
-        eventId: userEnrolledEvents.eventId,
-        regStatus: userEnrolledEvents.regStatus,
-        checkedIn: userEnrolledEvents.checkedIn,
-        cnt: sql<number>`cast(count(*) as integer)`,
-      })
-      .from(userEnrolledEvents)
-      .groupBy(userEnrolledEvents.eventId, userEnrolledEvents.regStatus, userEnrolledEvents.checkedIn)
-
-    const statMap = new Map<string, { confirmedCount: number; waitlistCount: number; pendingCount: number; checkedInCount: number }>()
-    for (const row of counts) {
-      const s = statMap.get(row.eventId) ?? { confirmedCount: 0, waitlistCount: 0, pendingCount: 0, checkedInCount: 0 }
-      if (row.regStatus === 'waitlisted') s.waitlistCount += row.cnt
-      else if (row.regStatus === 'pending') s.pendingCount += row.cnt
-      else if (row.regStatus !== 'rejected' && row.regStatus !== 'cancelled') s.confirmedCount += row.cnt
-      if (row.checkedIn) s.checkedInCount += row.cnt
-      statMap.set(row.eventId, s)
-    }
-
-    const processed = sortNewestFirst(
-      all.map((e) => enrichEventPayload(applyExpirationStatus(e), statMap.get(e.id) ?? { confirmedCount: 0, waitlistCount: 0, pendingCount: 0, checkedInCount: 0 })),
-      (e) => e.date,
-    )
+    const processed = sortNewestFirst(all.map(applyExpirationStatus), (e) => e.date)
     res.json(processed)
   } catch (err) {
     console.error('Admin events fetch error:', err)
@@ -1249,29 +1207,13 @@ router.get('/events', async (_req, res) => {
 
 router.get('/events/:id/participants', async (req, res) => {
   try {
-    const all = await db
-      .select({
-        id: users.id,
-        name: users.name,
-        email: users.email,
-        usn: users.usn,
-        department: users.department,
-        year: users.year,
-        position: userEnrolledEvents.position,
-        awardXp: userEnrolledEvents.awardXp,
-        regStatus: userEnrolledEvents.regStatus,
-        ticketCode: userEnrolledEvents.ticketCode,
-        checkedIn: userEnrolledEvents.checkedIn,
-        checkedInAt: userEnrolledEvents.checkedInAt,
-        college: userEnrolledEvents.college,
-        regDepartment: userEnrolledEvents.department,
-        notes: userEnrolledEvents.notes,
-        enrolledAt: userEnrolledEvents.enrolledAt,
-      })
-      .from(userEnrolledEvents)
+    const all = await db.select({
+      id: users.id, name: users.name, email: users.email, usn: users.usn,
+      position: userEnrolledEvents.position,
+      awardXp: userEnrolledEvents.awardXp,
+    }).from(userEnrolledEvents)
       .innerJoin(users, eq(userEnrolledEvents.userId, users.id))
       .where(eq(userEnrolledEvents.eventId, req.params.id))
-      .orderBy(userEnrolledEvents.enrolledAt)
     res.json(all)
   } catch (err) {
     console.error('Event participants fetch error:', err)
@@ -1279,298 +1221,31 @@ router.get('/events/:id/participants', async (req, res) => {
   }
 })
 
-router.get('/events/:id/participants/csv', async (req, res) => {
-  const all = await db
-    .select({
-      name: users.name,
-      email: users.email,
-      usn: users.usn,
-      department: userEnrolledEvents.department,
-      college: userEnrolledEvents.college,
-      regStatus: userEnrolledEvents.regStatus,
-      ticketCode: userEnrolledEvents.ticketCode,
-      checkedIn: userEnrolledEvents.checkedIn,
-      enrolledAt: userEnrolledEvents.enrolledAt,
-    })
-    .from(userEnrolledEvents)
-    .innerJoin(users, eq(userEnrolledEvents.userId, users.id))
-    .where(eq(userEnrolledEvents.eventId, req.params.id))
-
-  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
-  const header = ['Name', 'Email', 'USN', 'College', 'Department', 'Status', 'Ticket Code', 'Checked In', 'Enrolled At'].join(',')
-  const lines = all.map((r) =>
-    [r.name, r.email, r.usn, r.college, r.department, r.regStatus, r.ticketCode, r.checkedIn ? 'Yes' : 'No', r.enrolledAt?.toISOString() ?? ''].map(esc).join(','),
-  )
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8')
-  res.setHeader('Content-Disposition', `attachment; filename="event-${req.params.id}-participants.csv"`)
-  res.send([header, ...lines].join('\n'))
-})
-
-router.patch('/events/:id/participants/:userId', async (req, res): Promise<void> => {
-  try {
-    const { regStatus, checkedIn } = req.body as { regStatus?: string; checkedIn?: boolean }
-    const [ev] = await db.select().from(events).where(eq(events.id, req.params.id))
-    if (!ev) { res.status(404).json({ error: 'Event not found' }); return }
-
-    const [existing] = await db
-      .select()
-      .from(userEnrolledEvents)
-      .where(and(eq(userEnrolledEvents.eventId, ev.id), eq(userEnrolledEvents.userId, req.params.userId)))
-
-    if (!existing) { res.status(404).json({ error: 'Participant not found' }); return }
-
-    const updates: Record<string, unknown> = {}
-    if (typeof checkedIn === 'boolean') {
-      updates.checkedIn = checkedIn
-      updates.checkedInAt = checkedIn ? new Date() : null
-    }
-
-    if (regStatus && ['confirmed', 'waitlisted', 'pending', 'rejected', 'cancelled'].includes(regStatus)) {
-      updates.regStatus = regStatus
-      if (existing.regStatus !== 'confirmed' && regStatus === 'confirmed') {
-        await db.update(events).set({ slots: sql`GREATEST(${events.slots} - 1, 0)` }).where(eq(events.id, ev.id))
-        if (ev.enrollmentXp > 0) {
-          await db.update(users).set({ xp: sql`${users.xp} + ${ev.enrollmentXp}` }).where(eq(users.id, req.params.userId))
-        }
-      } else if (existing.regStatus === 'confirmed' && regStatus !== 'confirmed') {
-        await db.update(events).set({ slots: sql`LEAST(${events.total}, ${events.slots} + 1)` }).where(eq(events.id, ev.id))
-      }
-    }
-
-    await db
-      .update(userEnrolledEvents)
-      .set(updates)
-      .where(and(eq(userEnrolledEvents.eventId, ev.id), eq(userEnrolledEvents.userId, req.params.userId)))
-
-    await invalidateAppCaches()
-    res.json({ message: 'Participant updated' })
-  } catch (err) {
-    console.error('Participant update error:', err)
-    res.status(500).json({ error: 'Failed to update participant' })
-  }
-})
-
-router.post('/events/:id/checkin', async (req, res): Promise<void> => {
-  try {
-    const ticketCode = String(req.body?.ticketCode || '').trim().toUpperCase()
-    if (!ticketCode) { res.status(400).json({ error: 'Ticket code is required' }); return }
-
-    const [row] = await db
-      .select({
-        userId: userEnrolledEvents.userId,
-        regStatus: userEnrolledEvents.regStatus,
-        checkedIn: userEnrolledEvents.checkedIn,
-        name: users.name,
-        email: users.email,
-      })
-      .from(userEnrolledEvents)
-      .innerJoin(users, eq(userEnrolledEvents.userId, users.id))
-      .where(and(eq(userEnrolledEvents.eventId, req.params.id), eq(userEnrolledEvents.ticketCode, ticketCode)))
-
-    if (!row) { res.status(404).json({ error: 'Invalid ticket code for this event' }); return }
-    if (row.regStatus !== 'confirmed') {
-      res.status(409).json({ error: `Registration status is ${row.regStatus}, cannot check in` })
-      return
-    }
-    if (row.checkedIn) {
-      res.json({ message: `${row.name} is already checked in`, alreadyCheckedIn: true, participant: row })
-      return
-    }
-
-    await db
-      .update(userEnrolledEvents)
-      .set({ checkedIn: true, checkedInAt: new Date() })
-      .where(and(eq(userEnrolledEvents.eventId, req.params.id), eq(userEnrolledEvents.userId, row.userId)))
-
-    res.json({ message: `Checked in ${row.name}`, alreadyCheckedIn: false, participant: row })
-  } catch (err) {
-    console.error('Checkin error:', err)
-    res.status(500).json({ error: 'Check-in failed' })
-  }
-})
-
-router.post('/events/:id/announcements', async (req, res): Promise<void> => {
-  try {
-    const title = String(req.body?.title || '').trim()
-    const message = String(req.body?.message || '').trim()
-    const sendEmail = Boolean(req.body?.sendEmail)
-    if (!title || !message) { res.status(400).json({ error: 'Title and message are required' }); return }
-
-    const [created] = await db
-      .insert(eventAnnouncements)
-      .values({
-        id: `ea_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
-        eventId: req.params.id,
-        title,
-        message,
-      })
-      .returning()
-
-    let emailsQueued = 0
-    if (sendEmail) {
-      const recipients = await db
-        .select({ email: users.email })
-        .from(userEnrolledEvents)
-        .innerJoin(users, eq(userEnrolledEvents.userId, users.id))
-        .where(and(eq(userEnrolledEvents.eventId, req.params.id), eq(userEnrolledEvents.regStatus, 'confirmed')))
-
-      for (const r of recipients) {
-        if (r.email) {
-          emailsQueued += 1
-          sendEventNotificationEmail(r.email, `[Event Update] ${title}`, `<h3>${title}</h3><p>${message}</p>`).catch(() => {})
-        }
-      }
-    }
-
-    res.status(201).json({ ...created, emailsQueued })
-  } catch (err) {
-    console.error('Event announcement error:', err)
-    res.status(500).json({ error: 'Failed to post announcement' })
-  }
-})
-
-router.delete('/events/:id/announcements/:annId', async (req, res): Promise<void> => {
-  await db.delete(eventAnnouncements).where(and(eq(eventAnnouncements.id, req.params.annId), eq(eventAnnouncements.eventId, req.params.id)))
-  res.json({ message: 'Announcement deleted' })
-})
-
-router.get('/events/:id/submissions', async (req, res) => {
-  const subs = await db
-    .select({
-      id: eventSubmissions.id,
-      eventId: eventSubmissions.eventId,
-      teamId: eventSubmissions.teamId,
-      title: eventSubmissions.title,
-      description: eventSubmissions.description,
-      repoUrl: eventSubmissions.repoUrl,
-      demoUrl: eventSubmissions.demoUrl,
-      videoUrl: eventSubmissions.videoUrl,
-      techStack: eventSubmissions.techStack,
-      totalScore: eventSubmissions.totalScore,
-      award: eventSubmissions.award,
-      createdAt: eventSubmissions.createdAt,
-      submitterName: users.name,
-      teamName: eventTeams.name,
-    })
-    .from(eventSubmissions)
-    .innerJoin(users, eq(eventSubmissions.submitterId, users.id))
-    .leftJoin(eventTeams, eq(eventSubmissions.teamId, eventTeams.id))
-    .where(eq(eventSubmissions.eventId, req.params.id))
-    .orderBy(desc(eventSubmissions.totalScore))
-
-  const scores = await db.select().from(eventScores)
-  const scoreMap = new Map<string, typeof scores>()
-  for (const sc of scores) {
-    const arr = scoreMap.get(sc.submissionId) ?? []
-    arr.push(sc)
-    scoreMap.set(sc.submissionId, arr)
-  }
-
-  res.json(subs.map((s) => ({ ...s, scores: scoreMap.get(s.id) ?? [] })))
-})
-
-router.post('/events/:id/submissions/:subId/score', async (req, res): Promise<void> => {
-  try {
-    const totalScore = Math.max(0, Number(req.body?.totalScore ?? 0))
-    const feedback = typeof req.body?.feedback === 'string' ? req.body.feedback.trim() : null
-    const award = typeof req.body?.award === 'string' ? req.body.award.trim() || null : undefined
-    const criteriaJson = req.body?.criteriaScores ? JSON.stringify(req.body.criteriaScores) : '{}'
-
-    const [sub] = await db
-      .select()
-      .from(eventSubmissions)
-      .where(and(eq(eventSubmissions.id, req.params.subId), eq(eventSubmissions.eventId, req.params.id)))
-
-    if (!sub) { res.status(404).json({ error: 'Submission not found' }); return }
-
-    await db.insert(eventScores).values({
-      id: `sc_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
-      submissionId: sub.id,
-      judgeId: req.user!.userId,
-      criteriaJson,
-      totalScore,
-      feedback,
-    })
-
-    const allScores = await db
-      .select({ totalScore: eventScores.totalScore })
-      .from(eventScores)
-      .where(eq(eventScores.submissionId, sub.id))
-
-    const avgScore = Math.round(
-      allScores.reduce((acc, s) => acc + Number(s.totalScore || 0), 0) / Math.max(1, allScores.length),
-    )
-
-    const updateFields: Record<string, unknown> = { totalScore: avgScore, updatedAt: new Date() }
-    if (award !== undefined) updateFields.award = award
-
-    await db.update(eventSubmissions).set(updateFields).where(eq(eventSubmissions.id, sub.id))
-    res.json({ message: 'Score recorded', avgScore })
-  } catch (err) {
-    console.error('Score submission error:', err)
-    res.status(500).json({ error: 'Failed to score submission' })
-  }
-})
-
 router.post('/events', async (req, res): Promise<void> => {
   try {
-    const input = req.body as Record<string, unknown>
-    const type = input.type as string
-    const date = input.date as string
-    const title = input.title as string
-    const description = input.description as string
-    const slots = input.slots
-    const total = input.total
+    const { type, date, title, description, slots, total, status, location, accent, image, enrollmentXp, endsAt, benefits, schedule, requirements, externalUrl } = req.body as Partial<Event>
     if (!type || !date || !title || !description || slots == null || total == null) {
       res.status(400).json({ error: 'type, date, title, description, slots, total are required' }); return
     }
     let safeImage: string | null = null
     let safeExternalUrl: string | null = null
-    let safeVenueUrl: string | null = null
     try {
-      safeImage = sanitizeImageInput(input.image) ?? null
-      safeExternalUrl = sanitizeHttpUrl(input.externalUrl) ?? null
-      safeVenueUrl = sanitizeHttpUrl(input.venueUrl) ?? null
+      safeImage = sanitizeImageInput(image) ?? null
+      safeExternalUrl = sanitizeHttpUrl(externalUrl) ?? null
     } catch (e: any) {
       res.status(400).json({ error: e?.message || 'Invalid event URL or image format' })
       return
     }
     const [ev] = await db.insert(events).values({
-      id: `ev${Date.now()}`,
-      type,
-      date,
-      title,
-      description,
-      slots: Math.max(0, Number(slots || 0)),
-      total: Math.max(0, Number(total || 0)),
-      status: (input.status as string) ?? 'Open',
-      location: (input.location as string) ?? 'TBD',
-      accent: (input.accent as string) ?? '#22d3ee',
-      image: safeImage,
-      enrollmentXp: Math.max(0, Number(input.enrollmentXp ?? 0)),
-      startsAt: toNullableDate(input.startsAt),
-      endsAt: toNullableDate(input.endsAt),
-      registrationDeadline: toNullableDate(input.registrationDeadline),
-      published: input.published !== undefined ? Boolean(input.published) : true,
-      cancelled: Boolean(input.cancelled),
-      waitlistEnabled: input.waitlistEnabled !== undefined ? Boolean(input.waitlistEnabled) : true,
-      approvalRequired: Boolean(input.approvalRequired),
-      venueUrl: safeVenueUrl,
-      organizerName: (input.organizerName as string) || 'Code Dynamos',
-      organizerContact: (input.organizerContact as string) || null,
-      benefits: toCommaArray(input.benefits),
-      schedule: toScheduleArray(input.schedule),
-      requirements: toCommaArray(input.requirements),
-      prizes: toLineArray(input.prizes),
-      faqs: toLineArray(input.faqs),
-      rules: toCommaArray(input.rules),
-      sponsors: toCommaArray(input.sponsors),
-      tags: toCommaArray(input.tags),
-      maxTeamSize: Math.max(1, Number(input.maxTeamSize ?? 4)),
-      minTeamSize: Math.max(1, Number(input.minTeamSize ?? 1)),
-      judgingCriteria: toLineArray(input.judgingCriteria),
-      votingEnabled: Boolean(input.votingEnabled),
-      submissionsLocked: Boolean(input.submissionsLocked),
+      id: `ev${Date.now()}`, type, date, title, description,
+      slots: Math.max(0, Number(slots || 0)), total: Math.max(0, Number(total || 0)),
+      status: status ?? 'Open', location: location ?? 'TBD',
+      accent: accent ?? '#d3ef57', image: safeImage,
+      enrollmentXp: Math.max(0, Number(enrollmentXp ?? 0)),
+      endsAt: toNullableDate(endsAt),
+      benefits: toCommaArray(benefits),
+      schedule: toScheduleArray(schedule),
+      requirements: toCommaArray(requirements),
       externalUrl: safeExternalUrl,
       platform: inferPlatformFromUrl(safeExternalUrl),
     }).returning()
@@ -1596,7 +1271,6 @@ router.patch('/events/:id', async (req, res): Promise<void> => {
     if ('accent' in input) fields.accent = input.accent
     try {
       if ('image' in input) fields.image = sanitizeImageInput(input.image) ?? null
-      if ('venueUrl' in input) fields.venueUrl = sanitizeHttpUrl(input.venueUrl) ?? null
       if ('externalUrl' in input) {
         const safeUrl = sanitizeHttpUrl(input.externalUrl) ?? null
         fields.externalUrl = safeUrl
@@ -1609,28 +1283,10 @@ router.patch('/events/:id', async (req, res): Promise<void> => {
     if ('slots' in input) fields.slots = Math.max(0, Number(input.slots || 0))
     if ('total' in input) fields.total = Math.max(0, Number(input.total || 0))
     if ('enrollmentXp' in input) fields.enrollmentXp = Math.max(0, Number(input.enrollmentXp || 0))
-    if ('startsAt' in input) fields.startsAt = toNullableDate(input.startsAt)
     if ('endsAt' in input) fields.endsAt = toNullableDate(input.endsAt)
-    if ('registrationDeadline' in input) fields.registrationDeadline = toNullableDate(input.registrationDeadline)
-    if ('published' in input) fields.published = Boolean(input.published)
-    if ('cancelled' in input) fields.cancelled = Boolean(input.cancelled)
-    if ('waitlistEnabled' in input) fields.waitlistEnabled = Boolean(input.waitlistEnabled)
-    if ('approvalRequired' in input) fields.approvalRequired = Boolean(input.approvalRequired)
-    if ('organizerName' in input) fields.organizerName = input.organizerName || null
-    if ('organizerContact' in input) fields.organizerContact = input.organizerContact || null
     if ('benefits' in input) fields.benefits = toCommaArray(input.benefits)
     if ('requirements' in input) fields.requirements = toCommaArray(input.requirements)
     if ('schedule' in input) fields.schedule = toScheduleArray(input.schedule)
-    if ('prizes' in input) fields.prizes = toLineArray(input.prizes)
-    if ('faqs' in input) fields.faqs = toLineArray(input.faqs)
-    if ('rules' in input) fields.rules = toCommaArray(input.rules)
-    if ('sponsors' in input) fields.sponsors = toCommaArray(input.sponsors)
-    if ('tags' in input) fields.tags = toCommaArray(input.tags)
-    if ('maxTeamSize' in input) fields.maxTeamSize = Math.max(1, Number(input.maxTeamSize || 4))
-    if ('minTeamSize' in input) fields.minTeamSize = Math.max(1, Number(input.minTeamSize || 1))
-    if ('judgingCriteria' in input) fields.judgingCriteria = toLineArray(input.judgingCriteria)
-    if ('votingEnabled' in input) fields.votingEnabled = Boolean(input.votingEnabled)
-    if ('submissionsLocked' in input) fields.submissionsLocked = Boolean(input.submissionsLocked)
 
     const [updated] = await db.update(events).set(fields).where(eq(events.id, req.params.id)).returning()
     if (!updated) { res.status(404).json({ error: 'Event not found' }); return }

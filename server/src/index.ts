@@ -24,7 +24,6 @@ import userRouter from './routes/user'
 import statsRouter from './routes/stats'
 import { generalApiLimiter } from './middleware/rateLimiter'
 import { db, users, pingDb } from './db'
-import { syncAutomatedEventStatuses } from './lib/eventLifecycle'
 import { eq, isNotNull, sql } from 'drizzle-orm'
 
 const app = express()
@@ -234,103 +233,8 @@ const server = app.listen(PORT, async () => {
         ALTER TABLE "team_members" ADD COLUMN IF NOT EXISTS "year" text NOT NULL DEFAULT '2025-26';
         ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "external_url" text;
         ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "platform" text;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "starts_at" timestamp;
         ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "ends_at" timestamp;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "registration_deadline" timestamp;
         ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "enrollment_xp" integer DEFAULT 0;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "published" boolean NOT NULL DEFAULT true;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "cancelled" boolean NOT NULL DEFAULT false;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "waitlist_enabled" boolean NOT NULL DEFAULT true;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "approval_required" boolean NOT NULL DEFAULT false;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "venue_url" text;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "organizer_name" text;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "organizer_contact" text;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "prizes" text[] NOT NULL DEFAULT ARRAY[]::text[];
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "faqs" text[] NOT NULL DEFAULT ARRAY[]::text[];
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "rules" text[] NOT NULL DEFAULT ARRAY[]::text[];
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "sponsors" text[] NOT NULL DEFAULT ARRAY[]::text[];
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "tags" text[] NOT NULL DEFAULT ARRAY[]::text[];
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "max_team_size" integer NOT NULL DEFAULT 4;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "min_team_size" integer NOT NULL DEFAULT 1;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "judging_criteria" text[] NOT NULL DEFAULT ARRAY[]::text[];
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "voting_enabled" boolean NOT NULL DEFAULT false;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "submissions_locked" boolean NOT NULL DEFAULT false;
-        ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "created_at" timestamp DEFAULT now();
-
-        ALTER TABLE "user_enrolled_events" ADD COLUMN IF NOT EXISTS "reg_status" text NOT NULL DEFAULT 'confirmed';
-        ALTER TABLE "user_enrolled_events" ADD COLUMN IF NOT EXISTS "ticket_code" text;
-        ALTER TABLE "user_enrolled_events" ADD COLUMN IF NOT EXISTS "checked_in" boolean NOT NULL DEFAULT false;
-        ALTER TABLE "user_enrolled_events" ADD COLUMN IF NOT EXISTS "checked_in_at" timestamp;
-        ALTER TABLE "user_enrolled_events" ADD COLUMN IF NOT EXISTS "college" text;
-        ALTER TABLE "user_enrolled_events" ADD COLUMN IF NOT EXISTS "department" text;
-        ALTER TABLE "user_enrolled_events" ADD COLUMN IF NOT EXISTS "notes" text;
-
-        CREATE TABLE IF NOT EXISTS "event_teams" (
-          "id" text PRIMARY KEY NOT NULL,
-          "event_id" text NOT NULL REFERENCES "events"("id") ON DELETE CASCADE,
-          "name" text NOT NULL,
-          "invite_code" text NOT NULL UNIQUE,
-          "leader_id" text NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
-          "looking_for_teammates" boolean NOT NULL DEFAULT false,
-          "skills_needed" text[] NOT NULL DEFAULT ARRAY[]::text[],
-          "created_at" timestamp DEFAULT now()
-        );
-
-        CREATE TABLE IF NOT EXISTS "event_team_members" (
-          "team_id" text NOT NULL REFERENCES "event_teams"("id") ON DELETE CASCADE,
-          "user_id" text NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
-          "role" text NOT NULL DEFAULT 'Member',
-          "joined_at" timestamp DEFAULT now()
-        );
-
-        CREATE TABLE IF NOT EXISTS "event_submissions" (
-          "id" text PRIMARY KEY NOT NULL,
-          "event_id" text NOT NULL REFERENCES "events"("id") ON DELETE CASCADE,
-          "team_id" text REFERENCES "event_teams"("id") ON DELETE SET NULL,
-          "submitter_id" text NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
-          "title" text NOT NULL,
-          "description" text NOT NULL,
-          "repo_url" text,
-          "demo_url" text,
-          "video_url" text,
-          "images" text[] NOT NULL DEFAULT ARRAY[]::text[],
-          "tech_stack" text[] NOT NULL DEFAULT ARRAY[]::text[],
-          "total_score" integer NOT NULL DEFAULT 0,
-          "award" text,
-          "created_at" timestamp DEFAULT now(),
-          "updated_at" timestamp DEFAULT now()
-        );
-
-        CREATE TABLE IF NOT EXISTS "event_scores" (
-          "id" text PRIMARY KEY NOT NULL,
-          "submission_id" text NOT NULL REFERENCES "event_submissions"("id") ON DELETE CASCADE,
-          "judge_id" text NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
-          "criteria_json" text NOT NULL DEFAULT '{}',
-          "total_score" integer NOT NULL DEFAULT 0,
-          "feedback" text,
-          "created_at" timestamp DEFAULT now()
-        );
-
-        CREATE TABLE IF NOT EXISTS "event_votes" (
-          "submission_id" text NOT NULL REFERENCES "event_submissions"("id") ON DELETE CASCADE,
-          "user_id" text NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
-          "created_at" timestamp DEFAULT now()
-        );
-
-        CREATE TABLE IF NOT EXISTS "event_announcements" (
-          "id" text PRIMARY KEY NOT NULL,
-          "event_id" text NOT NULL REFERENCES "events"("id") ON DELETE CASCADE,
-          "title" text NOT NULL,
-          "message" text NOT NULL,
-          "created_at" timestamp DEFAULT now()
-        );
-
-        CREATE TABLE IF NOT EXISTS "newsletter_subscribers" (
-          "id" text PRIMARY KEY NOT NULL,
-          "email" text NOT NULL UNIQUE,
-          "user_id" text REFERENCES "users"("id") ON DELETE SET NULL,
-          "created_at" timestamp DEFAULT now()
-        );
         ALTER TABLE "challenges" ADD COLUMN IF NOT EXISTS "external_url" text;
         ALTER TABLE "challenges" ADD COLUMN IF NOT EXISTS "ends_at" timestamp;
         ALTER TABLE "challenges" ADD COLUMN IF NOT EXISTS "enrollment_xp" integer DEFAULT 0;
@@ -364,15 +268,9 @@ const server = app.listen(PORT, async () => {
       END $$;
     `)
     console.log("✓ Database auto-migration & indexing complete (batched)")
-    await syncAutomatedEventStatuses()
   } catch (err) {
     console.error("Auto-migration skipped or failed:", err)
   }
-
-  // Periodic automated event lifecycle check (every 2 minutes)
-  setInterval(() => {
-    syncAutomatedEventStatuses().catch(() => {})
-  }, 1000 * 60 * 2)
 
   console.log(`\n🚀  Code Dynamos API running on http://localhost:${PORT}`)
   console.log(`   Health: http://localhost:${PORT}/api/health`)
