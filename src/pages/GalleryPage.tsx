@@ -644,10 +644,10 @@ const GalleryPage = () => {
           dragRef.current.active = false
         }}
       >
-        {/* Cosmic Nebula Canvas Background */}
+        {/* Cosmic Nebula Canvas Background (dimmed brightness) */}
         <canvas
           ref={bgCanvasRef}
-          className="absolute inset-0 w-full h-full block pointer-events-none z-0"
+          className="absolute inset-0 w-full h-full block pointer-events-none z-0 opacity-35"
         />
 
         {/* Subtle Perimeter Vignette */}
@@ -655,7 +655,7 @@ const GalleryPage = () => {
           className="absolute inset-0 pointer-events-none z-[1]"
           style={{
             background:
-              'radial-gradient(circle at center, transparent 42%, rgba(4,4,8,0.88) 100%)',
+              'radial-gradient(circle at center, rgba(4,4,8,0.25) 35%, rgba(4,4,8,0.95) 100%)',
           }}
         />
 

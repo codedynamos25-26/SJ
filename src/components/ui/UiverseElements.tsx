@@ -107,7 +107,7 @@ export function UiversePushButton({
   )
 }
 
-/** 5. Join Now Slide Button (barisdogansutcu/big-moose-69, small robo icon & non-overlapping slide) */
+/** 5. Join Now Slide Button (barisdogansutcu/big-moose-69, upgraded cyber-robot icon & left-edge-to-right slide) */
 export function UiverseJoinButton({
   idleLabel = 'JOIN US',
   hoverLabel = 'NOW!',
@@ -119,18 +119,31 @@ export function UiverseJoinButton({
 }) {
   return (
     <span className={`cd-uiverse-join ${className}`}>
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" className="cd-uiverse-join__svg shrink-0" aria-hidden="true">
-        <rect x="3" y="6" width="18" height="14" rx="4" fill="#07090d" />
-        <line x1="12" y1="2" x2="12" y2="6" stroke="#07090d" strokeWidth="2" strokeLinecap="round" />
-        <circle cx="12" cy="2" r="1.5" fill="#dc2626" />
-        <circle cx="8.5" cy="12" r="1.8" fill="#fbbf24" />
-        <circle cx="15.5" cy="12" r="1.8" fill="#fbbf24" />
-        <rect x="8.5" y="16" width="7" height="1.5" rx="0.75" fill="#ef4444" />
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="24" height="24" className="cd-uiverse-join__svg shrink-0" aria-hidden="true">
+        <defs>
+          <linearGradient id="cd-robo-helm" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#1e293b" />
+            <stop offset="100%" stopColor="#07090d" />
+          </linearGradient>
+        </defs>
+        {/* Ear pods */}
+        <rect x="3" y="14" width="4" height="10" rx="2" fill="#dc2626" />
+        <rect x="29" y="14" width="4" height="10" rx="2" fill="#dc2626" />
+        {/* Antenna */}
+        <line x1="18" y1="3" x2="18" y2="8" stroke="#07090d" strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="18" cy="3" r="2.2" fill="#ef4444" />
+        {/* Helmet */}
+        <rect x="6" y="8" width="24" height="21" rx="7" fill="url(#cd-robo-helm)" stroke="#07090d" strokeWidth="1.5" />
+        {/* Visor */}
+        <rect x="9" y="13" width="18" height="8" rx="4" fill="#090d16" stroke="#fbbf24" strokeWidth="1" />
+        {/* Glowing Eyes */}
+        <circle cx="13.5" cy="17" r="2.2" fill="#38bdf8" />
+        <circle cx="22.5" cy="17" r="2.2" fill="#38bdf8" />
+        {/* Mouth */}
+        <rect x="13" y="24" width="10" height="2" rx="1" fill="#fbbf24" />
       </svg>
-      <span className="cd-uiverse-join__text-wrap">
-        <span className="cd-uiverse-join__now">{hoverLabel}</span>
-        <span className="cd-uiverse-join__play">{idleLabel}</span>
-      </span>
+      <span className="cd-uiverse-join__now">{hoverLabel}</span>
+      <span className="cd-uiverse-join__play">{idleLabel}</span>
     </span>
   )
 }

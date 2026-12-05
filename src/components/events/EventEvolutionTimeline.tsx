@@ -154,8 +154,8 @@ const EventEvolutionTimeline = ({
   const currentPhase = getEventPhase(currentEvent)
   const bgYear = extractEventYear(currentEvent.date)
 
-  // Strictly show 6 rolling dates in the right-side semi-circle dialer
-  const MAX_VISIBLE_DOTS = 6
+  // Strictly show 5 rolling dates emerging from behind the right screen edge
+  const MAX_VISIBLE_DOTS = 5
   const windowStart = Math.max(
     0,
     Math.min(items.length - MAX_VISIBLE_DOTS, safeIdx - Math.floor(MAX_VISIBLE_DOTS / 2)),
@@ -384,17 +384,17 @@ const EventEvolutionTimeline = ({
           </AnimatePresence>
         </div>
 
-        {/* RIGHT COLUMN (3 cols): Proper Semi-Circle Rotary Dialer Timeline */}
-        <div className="lg:col-span-3 relative flex items-center justify-center lg:justify-end min-h-[280px] sm:min-h-[360px]">
-          <div className="relative w-[260px] h-[360px] shrink-0">
-            {/* True Semi-Circle Dialer Arc Track (No extra static dot) */}
+        {/* RIGHT COLUMN (3 cols): 5-Item Semi-Circle Dialer Emerging from Right Screen Edge */}
+        <div className="lg:col-span-3 relative flex items-center justify-end min-h-[280px] sm:min-h-[360px] -mr-4 sm:-mr-8 md:-mr-14 overflow-hidden">
+          <div className="relative w-[250px] h-[340px] shrink-0">
+            {/* True Semi-Circle Dialer Arc Track anchored to right screen edge */}
             <svg
-              viewBox="0 0 260 360"
+              viewBox="0 0 250 340"
               className="pointer-events-none absolute inset-0 w-full h-full"
               aria-hidden="true"
             >
               <path
-                d="M 240 28 A 152 152 0 0 0 240 332"
+                d="M 248 20 A 150 150 0 0 0 248 320"
                 fill="none"
                 stroke="rgba(255,255,255,0.18)"
                 strokeWidth="1.5"
@@ -402,61 +402,65 @@ const EventEvolutionTimeline = ({
               />
             </svg>
 
-            {/* Turning Semi-Circle Dialer Date Nodes Aligned Directly on Circumference */}
-            {visibleItems.map((ev, vIdx) => {
-              const idx = windowStart + vIdx
-              const phase = getEventPhase(ev)
-              const isSelected = idx === safeIdx
-              const offset = idx - safeIdx
-              const angleRad = (offset * 22 * Math.PI) / 180
-              const radius = 152
-              const xPos = 240 - Math.cos(angleRad) * radius
-              const yPos = 180 + Math.sin(angleRad) * radius
+            {/* Turning Semi-Circle Dialer Date Nodes (5 visible; new dates roll out from behind right screen edge) */}
+            <AnimatePresence initial={false}>
+              {visibleItems.map((ev, vIdx) => {
+                const idx = windowStart + vIdx
+                const phase = getEventPhase(ev)
+                const isSelected = idx === safeIdx
+                const offset = idx - safeIdx
+                const angleRad = (offset * 26 * Math.PI) / 180
+                const radius = 148
+                const xPos = 248 - Math.cos(angleRad) * radius
+                const yPos = 170 + Math.sin(angleRad) * radius
 
-              return (
-                <motion.button
-                  key={ev.id}
-                  type="button"
-                  onClick={() => goTo(idx)}
-                  animate={{
-                    left: xPos,
-                    top: yPos,
-                    x: '-12%',
-                    y: '-50%',
-                    scale: isSelected ? 1.08 : Math.max(0.84, 1 - Math.abs(offset) * 0.06),
-                    opacity: isSelected ? 1 : Math.max(0.35, 0.82 - Math.abs(offset) * 0.16),
-                  }}
-                  transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-                  style={{ position: 'absolute' }}
-                  className="group flex items-center gap-2.5 focus:outline-none cursor-pointer whitespace-nowrap"
-                  title={`${ev.title} (${ev.date})`}
-                >
-                  <span className="relative flex items-center justify-center w-4 h-4 shrink-0">
-                    {phase === 'Active' && (
-                      <span className="absolute -inset-1 rounded-full border border-[#fbbf24]/80 animate-ping" />
-                    )}
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full transition-colors ${
-                        isSelected
-                          ? 'bg-[#ef4444] shadow-[0_0_12px_#ef4444]'
-                          : phase === 'Finished'
-                            ? 'bg-zinc-500'
-                            : 'bg-white/60 group-hover:bg-[#fbbf24]'
-                      }`}
-                    />
-                  </span>
-                  <span
-                    className={`font-['Montserrat'] font-black uppercase tracking-tight leading-none ${
-                      isSelected
-                        ? 'text-base sm:text-lg text-[#fbbf24]'
-                        : 'text-xs sm:text-sm text-white/60 group-hover:text-white'
-                    }`}
+                return (
+                  <motion.button
+                    key={ev.id}
+                    type="button"
+                    onClick={() => goTo(idx)}
+                    initial={{ left: 280, top: offset >= 0 ? 330 : 10, opacity: 0, scale: 0.75 }}
+                    animate={{
+                      left: xPos,
+                      top: yPos,
+                      x: '-12%',
+                      y: '-50%',
+                      scale: isSelected ? 1.08 : Math.max(0.84, 1 - Math.abs(offset) * 0.06),
+                      opacity: isSelected ? 1 : Math.max(0.38, 0.85 - Math.abs(offset) * 0.16),
+                    }}
+                    exit={{ left: 280, opacity: 0, scale: 0.75 }}
+                    transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+                    style={{ position: 'absolute' }}
+                    className="group flex items-center gap-2.5 focus:outline-none cursor-pointer whitespace-nowrap"
+                    title={`${ev.title} (${ev.date})`}
                   >
-                    {formatShortPill(ev.date)}
-                  </span>
-                </motion.button>
-              )
-            })}
+                    <span className="relative flex items-center justify-center w-4 h-4 shrink-0">
+                      {phase === 'Active' && (
+                        <span className="absolute -inset-1 rounded-full border border-[#fbbf24]/80 animate-ping" />
+                      )}
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full transition-colors ${
+                          isSelected
+                            ? 'bg-[#ef4444] shadow-[0_0_12px_#ef4444]'
+                            : phase === 'Finished'
+                              ? 'bg-zinc-500'
+                              : 'bg-white/60 group-hover:bg-[#fbbf24]'
+                        }`}
+                      />
+                    </span>
+                    <span
+                      className={`font-['Montserrat'] font-black uppercase tracking-tight leading-none ${
+                        isSelected
+                          ? 'text-base sm:text-lg text-[#fbbf24]'
+                          : 'text-xs sm:text-sm text-white/60 group-hover:text-white'
+                      }`}
+                    >
+                      {formatShortPill(ev.date)}
+                    </span>
+                  </motion.button>
+                )
+              })}
+            </AnimatePresence>
           </div>
         </div>
       </div>

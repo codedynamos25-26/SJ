@@ -41,7 +41,7 @@ const AnimatedDropdown = <T extends string>({
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           whileTap={{ scale: 0.98 }}
-          className="w-full flex items-center justify-between gap-4 bg-white/5 border border-white/10 rounded-full px-6 py-2 text-[10px] font-mono font-bold uppercase tracking-widest text-white hover:bg-white/10 transition-all"
+          className="w-full flex items-center justify-between gap-4 bg-[#0b0f17] border border-[#ef4444]/50 rounded-full px-6 py-2 text-[10px] font-mono font-bold uppercase tracking-widest text-[#F4F1EA] hover:border-[#ef4444] hover:bg-[#dc2626]/10 transition-all"
         >
           <span>{value}</span>
           <motion.span
@@ -62,7 +62,7 @@ const AnimatedDropdown = <T extends string>({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
                 transition={{ duration: 0.16 }}
-                className="absolute top-full left-0 mt-2 w-full bg-[#111111] border border-white/10 rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-50 p-2 space-y-1"
+                className="absolute top-full left-0 mt-2 w-full bg-[#0b0f17] border border-[#ef4444]/40 rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.75)] z-50 p-2 space-y-1"
               >
                 {options.map((option) => (
                   <button
@@ -74,8 +74,8 @@ const AnimatedDropdown = <T extends string>({
                     }}
                     className={`w-full text-left px-4 py-2 text-[9px] font-mono font-bold uppercase tracking-widest rounded-xl transition-colors ${
                       option === value
-                        ? 'bg-primary text-black'
-                        : 'text-white/60 hover:bg-white/5 hover:text-white'
+                        ? 'bg-[#dc2626] text-white'
+                        : 'text-white/65 hover:bg-[#dc2626]/15 hover:text-white'
                     }`}
                   >
                     {option}

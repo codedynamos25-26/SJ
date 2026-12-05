@@ -475,7 +475,7 @@ const TeamPage = () => {
                   aria-label="Filter team by year"
                   value={effectiveYear}
                   onChange={(e) => setSelectedYear(e.target.value)}
-                  className="px-3.5 py-2 rounded-full bg-[#0b0f17] border border-[#fbbf24]/55 text-[#fbbf24] font-mono text-[10px] font-bold uppercase tracking-[0.18em] focus:outline-none focus:border-[#ef4444] cursor-pointer"
+                  className="px-3.5 py-2 rounded-full bg-[#0b0f17] border border-[#ef4444]/60 text-[#F4F1EA] font-mono text-[10px] font-bold uppercase tracking-[0.18em] focus:outline-none focus:border-[#ef4444] cursor-pointer"
                 >
                   {availableYears.map((yr) => (
                     <option key={yr} value={yr} className="bg-[#0b0f17] text-[#F4F1EA]">
@@ -490,7 +490,7 @@ const TeamPage = () => {
                 </select>
                 <Link
                   to="/developers"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#ef4444]/45 bg-[#ef4444]/10 text-[#F4F1EA] hover:bg-[#ef4444] font-mono text-[10px] font-bold uppercase tracking-[0.16em] transition-all"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#ef4444]/45 bg-[#ef4444]/10 text-[#F4F1EA] hover:bg-[#fbbf24] hover:text-[#07090d] hover:border-[#fbbf24] font-mono text-[10px] font-bold uppercase tracking-[0.16em] transition-all"
                 >
                   <Code2 className="w-3.5 h-3.5" />
                   <span>Developers</span>

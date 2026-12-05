@@ -564,6 +564,7 @@ button,
   transition: background-color 0.3s, box-shadow 0.3s;
   box-shadow: 0 0 24px rgba(220, 38, 38, 0.45);
 }
+
 .cd-uiverse-explore__icon-wrap {
   flex-shrink: 0;
   width: 24px;
@@ -576,21 +577,26 @@ button,
   place-items: center;
   overflow: hidden;
 }
+
 .cd-uiverse-explore:hover {
   background-color: #0b0f17;
   border-color: #fbbf24;
 }
+
 .cd-uiverse-explore:hover .cd-uiverse-explore__icon-wrap {
   color: #0b0f17;
 }
+
 .cd-uiverse-explore__svg--copy {
   position: absolute;
   transform: translate(-150%, 150%);
 }
+
 .cd-uiverse-explore:hover .cd-uiverse-explore__svg:first-child {
   transition: transform 0.3s ease-in-out;
   transform: translate(150%, -150%);
 }
+
 .cd-uiverse-explore:hover .cd-uiverse-explore__svg--copy {
   transition: transform 0.3s ease-in-out 0.1s;
   transform: translate(0);
@@ -614,16 +620,19 @@ button,
   justify-content: center;
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
+
 .cd-uiverse-turkey:hover {
   border-color: rgba(239, 68, 68, 0.65);
   color: #f4f1ea;
 }
+
 .cd-uiverse-turkey--active {
   background: #dc2626;
   border-color: #dc2626;
   color: #ffffff;
   box-shadow: 0 0 20px rgba(220, 38, 38, 0.4);
 }
+
 .cd-uiverse-turkey:active {
   transform: translateY(1px);
 }
@@ -645,23 +654,28 @@ button,
   overflow: hidden;
   position: relative;
 }
+
 .cd-uiverse-del__icon {
   width: 11px;
   transition-duration: 0.3s;
 }
+
 .cd-uiverse-del__icon path {
   fill: white;
 }
+
 .cd-uiverse-del:hover {
   width: 88px;
   border-radius: 50px;
   background-color: rgb(220, 38, 38);
   border-color: rgb(239, 68, 68);
 }
+
 .cd-uiverse-del:hover .cd-uiverse-del__icon {
   width: 22px;
   transform: translateY(65%);
 }
+
 .cd-uiverse-del::before {
   position: absolute;
   top: -18px;
@@ -671,6 +685,7 @@ button,
   font-size: 2px;
   opacity: 0;
 }
+
 .cd-uiverse-del:hover::before {
   font-size: 11px;
   opacity: 1;
@@ -690,6 +705,7 @@ button,
   touch-action: manipulation;
   display: inline-block;
 }
+
 .cd-uiverse-push__shadow {
   position: absolute;
   top: 0;
@@ -701,6 +717,7 @@ button,
   transform: translateY(2px);
   transition: transform 600ms cubic-bezier(0.3, 0.7, 0.4, 1);
 }
+
 .cd-uiverse-push__edge {
   position: absolute;
   top: 0;
@@ -708,14 +725,13 @@ button,
   width: 100%;
   height: 100%;
   border-radius: 12px;
-  background: linear-gradient(
-    to left,
-    hsl(352deg 80% 18%) 0%,
-    hsl(352deg 80% 34%) 8%,
-    hsl(352deg 80% 34%) 92%,
-    hsl(352deg 80% 18%) 100%
-  );
+  background: linear-gradient(to left,
+      hsl(352deg 80% 18%) 0%,
+      hsl(352deg 80% 34%) 8%,
+      hsl(352deg 80% 34%) 92%,
+      hsl(352deg 80% 18%) 100%);
 }
+
 .cd-uiverse-push__front {
   display: inline-flex;
   align-items: center;
@@ -732,88 +748,90 @@ button,
   transform: translateY(-4px);
   transition: transform 600ms cubic-bezier(0.3, 0.7, 0.4, 1);
 }
+
 .cd-uiverse-push:hover {
   filter: brightness(110%);
 }
+
 .cd-uiverse-push:hover .cd-uiverse-push__front {
   transform: translateY(-6px);
   transition: transform 250ms cubic-bezier(0.3, 0.7, 0.4, 1.5);
 }
+
 .cd-uiverse-push:active .cd-uiverse-push__front {
   transform: translateY(-2px);
   transition: transform 34ms;
 }
+
 .cd-uiverse-push:hover .cd-uiverse-push__shadow {
   transform: translateY(4px);
   transition: transform 250ms cubic-bezier(0.3, 0.7, 0.4, 1.5);
 }
+
 .cd-uiverse-push:active .cd-uiverse-push__shadow {
   transform: translateY(1px);
   transition: transform 34ms;
 }
 
-/* 5. Join Now Button (barisdogansutcu/big-moose-69, small robo icon & non-overlapping text window) */
+/* 5. Join Now Button (barisdogansutcu/big-moose-69: icon scales from left edge to right, NOW! slides in from left) */
 .cd-uiverse-join {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 6px 14px 6px 10px;
+  padding: 4px 14px 4px 10px;
   color: #07090d;
   text-transform: uppercase;
   cursor: pointer;
   border: 2px solid #07090d;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
   font-weight: 900;
-  font-size: 11px;
+  font-size: 12px;
   background-color: #fbbf24;
   border-radius: 50px;
   position: relative;
   overflow: hidden;
-  transition: all 0.35s ease;
+  transition: all 0.5s ease;
   box-shadow: 0 4px 18px rgba(251, 191, 36, 0.35);
 }
+
 .cd-uiverse-join:active {
-  transform: scale(0.92);
+  transform: scale(0.9);
+  transition: all 100ms ease;
 }
+
 .cd-uiverse-join__svg {
-  transition: transform 0.35s ease;
+  transition: all 0.5s ease;
+  z-index: 2;
 }
-.cd-uiverse-join:hover .cd-uiverse-join__svg {
-  transform: scale(1.15) rotate(-8deg);
-}
-.cd-uiverse-join__text-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 58px;
-  height: 16px;
-  overflow: hidden;
-}
+
 .cd-uiverse-join__play {
-  display: block;
-  transition: transform 0.35s ease, opacity 0.25s ease;
+  transition: all 0.5s ease;
+  transition-delay: 240ms;
 }
+
+.cd-uiverse-join:hover .cd-uiverse-join__svg {
+  transform: scale(2.2) translate(60%);
+}
+
 .cd-uiverse-join__now {
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform: translateY(120%);
-  opacity: 0;
-  transition: transform 0.35s ease, opacity 0.25s ease;
+  left: 0;
+  transform: translateX(-120%);
+  transition: all 0.5s ease;
+  z-index: 2;
   font-weight: 900;
   color: #dc2626;
 }
+
 .cd-uiverse-join:hover .cd-uiverse-join__now {
-  transform: translateY(0);
-  opacity: 1;
+  transform: translateX(10px);
+  transition-delay: 240ms;
 }
+
 .cd-uiverse-join:hover .cd-uiverse-join__play {
-  transform: translateY(-120%);
-  opacity: 0;
+  transform: translateX(200%);
+  transition-delay: 240ms;
 }
 
 /* 8. Floral Register Button (MuhammadHasann/lucky-mouse-99) */
@@ -832,14 +850,17 @@ button,
   filter: drop-shadow(2px 2px 6px rgba(0, 0, 0, 0.4));
   transition: all 0.3s ease;
 }
+
 .cd-uiverse-floral:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
 .cd-uiverse-floral:hover:not(:disabled) {
   border-color: #ef4444;
   background: linear-gradient(85deg, #fbbf24, #f59e0b, #fbbf24);
 }
+
 .cd-uiverse-floral__i1,
 .cd-uiverse-floral__i2,
 .cd-uiverse-floral__i3 {
@@ -850,23 +871,74 @@ button,
   transition: all 0.5s ease-in-out;
   filter: drop-shadow(1px 1px 2px rgba(0, 0, 0, 0.35));
 }
-.cd-uiverse-floral__i1 { right: 4px; width: 20px; transform-origin: 0 0; transform: rotate(10deg); }
-.cd-uiverse-floral__i2 { left: 22px; width: 10px; transform-origin: 50% 0; transform: rotate(10deg); }
-.cd-uiverse-floral__i3 { left: 4px; width: 14px; transform-origin: 50% 0; transform: rotate(-5deg); }
-.cd-uiverse-floral:hover .cd-uiverse-floral__i1 { animation: cdFloralSlay1 2.4s ease-in-out infinite; }
-.cd-uiverse-floral:hover .cd-uiverse-floral__i2 { animation: cdFloralSlay2 2.4s ease-in-out 0.3s infinite; }
-.cd-uiverse-floral:hover .cd-uiverse-floral__i3 { animation: cdFloralSlay3 2s ease-in-out 0.2s infinite; }
+
+.cd-uiverse-floral__i1 {
+  right: 4px;
+  width: 20px;
+  transform-origin: 0 0;
+  transform: rotate(10deg);
+}
+
+.cd-uiverse-floral__i2 {
+  left: 22px;
+  width: 10px;
+  transform-origin: 50% 0;
+  transform: rotate(10deg);
+}
+
+.cd-uiverse-floral__i3 {
+  left: 4px;
+  width: 14px;
+  transform-origin: 50% 0;
+  transform: rotate(-5deg);
+}
+
+.cd-uiverse-floral:hover .cd-uiverse-floral__i1 {
+  animation: cdFloralSlay1 2.4s ease-in-out infinite;
+}
+
+.cd-uiverse-floral:hover .cd-uiverse-floral__i2 {
+  animation: cdFloralSlay2 2.4s ease-in-out 0.3s infinite;
+}
+
+.cd-uiverse-floral:hover .cd-uiverse-floral__i3 {
+  animation: cdFloralSlay3 2s ease-in-out 0.2s infinite;
+}
+
 @keyframes cdFloralSlay1 {
-  0%, 100% { transform: rotate(10deg); }
-  50% { transform: rotate(-5deg); }
+
+  0%,
+  100% {
+    transform: rotate(10deg);
+  }
+
+  50% {
+    transform: rotate(-5deg);
+  }
 }
+
 @keyframes cdFloralSlay2 {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(15deg); }
+
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(15deg);
+  }
 }
+
 @keyframes cdFloralSlay3 {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-5deg); }
+
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(-5deg);
+  }
 }
 
 /* 6. Splash Mask Button (barisdogansutcu/average-chipmunk-44) */
@@ -885,6 +957,7 @@ button,
   transform: translateY(4px);
   transition: background-color 0.4s ease;
 }
+
 .cd-uiverse-splash::before {
   content: '';
   position: absolute;
@@ -896,9 +969,11 @@ button,
   transform: translate(-50%, -50%);
   transition: all 0.8s ease;
 }
+
 .cd-uiverse-splash:hover::before {
   width: 100%;
 }
+
 .cd-uiverse-splash span {
   position: absolute;
   width: 100%;
@@ -914,6 +989,7 @@ button,
   transition: all 0.8s ease;
   z-index: 2;
 }
+
 .cd-uiverse-splash:hover span {
   color: #f4f1ea;
 }
@@ -931,11 +1007,13 @@ button,
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
+
 .cd-eva-bot {
   --eva-rot: 4s;
   transform-style: preserve-3d;
   animation: cdEvaRotateRight var(--eva-rot) linear infinite alternate;
 }
+
 .cd-eva-head {
   position: relative;
   width: 4.5rem;
@@ -943,6 +1021,7 @@ button,
   border-radius: 48% 53% 45% 55% / 79% 79% 20% 22%;
   background: linear-gradient(to right, white 45%, gray);
 }
+
 .cd-eva-eyes {
   width: 3.4rem;
   height: 2rem;
@@ -955,12 +1034,14 @@ button,
   transform: translate(-50%, -50%);
   animation: cdEvaMoveRight var(--eva-rot) linear infinite alternate;
 }
+
 .cd-eva-eye {
   width: 0.9rem;
   height: 1.1rem;
   position: absolute;
   border-radius: 50%;
 }
+
 .cd-eva-eye:first-child {
   left: 9px;
   top: 50%;
@@ -968,6 +1049,7 @@ button,
   box-shadow: inset 0 0 5px #04b8d5, 0 0 15px 1px #0bdaeb;
   transform: translate(0, -50%) rotate(-65deg);
 }
+
 .cd-eva-eye:nth-child(2) {
   right: 9px;
   top: 50%;
@@ -975,6 +1057,7 @@ button,
   box-shadow: inset 0 0 5px #04b8d5, 0 0 15px 1px #0bdaeb;
   transform: translate(0, -50%) rotate(65deg);
 }
+
 .cd-eva-body {
   width: 4.5rem;
   height: 6rem;
@@ -983,6 +1066,7 @@ button,
   border-radius: 47% 53% 45% 55% / 12% 9% 90% 88%;
   background: linear-gradient(to right, white 35%, gray);
 }
+
 .cd-eva-hand {
   position: absolute;
   left: -1.1rem;
@@ -994,15 +1078,18 @@ button,
   box-shadow: 5px 0 5px rgba(0, 0, 0, 0.25);
   transform: rotateY(55deg) rotateZ(10deg);
 }
+
 .cd-eva-hand:first-child {
   animation: cdEvaCompensateL var(--eva-rot) linear infinite alternate;
 }
+
 .cd-eva-hand:nth-child(2) {
   left: 92%;
   background: linear-gradient(to right, white 15%, gray);
   transform: rotateY(55deg) rotateZ(-10deg);
   animation: cdEvaCompensateR var(--eva-rot) linear infinite alternate;
 }
+
 .cd-eva-scanner {
   width: 0;
   height: 0;
@@ -1016,6 +1103,7 @@ button,
   mask: linear-gradient(to right, white, transparent 35%);
   animation: cdEvaGlow 2s cubic-bezier(0.86, 0, 0.07, 1) infinite;
 }
+
 .cd-eva-origin {
   position: absolute;
   width: 6px;
@@ -1027,26 +1115,65 @@ button,
   box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.5);
   animation: cdEvaMoveRight var(--eva-rot) linear infinite;
 }
+
 @keyframes cdEvaRotateRight {
-  from { transform: rotateY(0deg); }
-  to { transform: rotateY(25deg); }
+  from {
+    transform: rotateY(0deg);
+  }
+
+  to {
+    transform: rotateY(25deg);
+  }
 }
+
 @keyframes cdEvaMoveRight {
-  from { transform: translate(-50%, -50%); }
-  to { transform: translate(-40%, -50%); }
+  from {
+    transform: translate(-50%, -50%);
+  }
+
+  to {
+    transform: translate(-40%, -50%);
+  }
 }
+
 @keyframes cdEvaCompensateL {
-  from { transform: rotateY(55deg) rotateZ(10deg); }
-  to { transform: rotateY(30deg) rotateZ(10deg); }
+  from {
+    transform: rotateY(55deg) rotateZ(10deg);
+  }
+
+  to {
+    transform: rotateY(30deg) rotateZ(10deg);
+  }
 }
+
 @keyframes cdEvaCompensateR {
-  from { transform: rotateY(55deg) rotateZ(-10deg); }
-  to { transform: rotateY(70deg) rotateZ(-10deg); }
+  from {
+    transform: rotateY(55deg) rotateZ(-10deg);
+  }
+
+  to {
+    transform: rotateY(70deg) rotateZ(-10deg);
+  }
 }
+
 @keyframes cdEvaGlow {
-  0% { opacity: 0; }
-  20% { opacity: 1; }
-  45% { transform: rotate(-25deg); }
-  75% { transform: rotate(5deg); }
-  100% { opacity: 0; }
+  0% {
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  45% {
+    transform: rotate(-25deg);
+  }
+
+  75% {
+    transform: rotate(5deg);
+  }
+
+  100% {
+    opacity: 0;
+  }
 }

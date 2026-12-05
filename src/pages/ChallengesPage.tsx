@@ -146,20 +146,6 @@ const ChallengesPage = () => {
     enrollMutation.mutate(c.id)
   }
 
-  const telemetry = useMemo(() => {
-    let openSprints = 0
-    let totalPool = 0
-    let totalXp = 0
-    let activeBuilders = 0
-    for (const c of challenges) {
-      if ((c.status || 'Open') !== 'Closed') openSprints += 1
-      totalPool += Number(c.pool || 0)
-      totalXp += Number(c.xp || 0)
-      activeBuilders += Number(c.participants || 0)
-    }
-    return { openSprints, totalPool, totalXp, activeBuilders }
-  }, [challenges])
-
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     const list = challenges.filter((c) => {
@@ -222,10 +208,6 @@ const ChallengesPage = () => {
           className="max-w-[1440px] mx-auto relative z-10 flex flex-col items-center text-center gap-7"
         >
           <div className="flex flex-col items-center">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.04] border border-amber-400/25 font-mono text-[10px] font-black tracking-[0.32em] text-[#fbbf24] uppercase mb-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#fbbf24] animate-pulse shadow-[0_0_8px_#fbbf24]" />
-              ACTIVE ALGORITHMIC SPRINTS
-            </div>
             <h1 className="group relative inline-block text-3xl sm:text-5xl md:text-6xl font-black italic uppercase tracking-tighter mb-3 font-['Orbitron'] text-[#F4F1EA] overflow-hidden px-3">
               <span>
                 Arena <span className="text-[#fbbf24]">Challenges</span>
@@ -244,26 +226,6 @@ const ChallengesPage = () => {
             <p className="text-white/65 font-body max-w-xl mx-auto text-xs sm:text-sm md:text-base leading-relaxed">
               Prove your engineering dominance. Tackle distributed systems bounties, high-speed algorithmic tournaments, and procedural engineering sprints.
             </p>
-          </div>
-
-          {/* Live Telemetry Summary Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
-            <div className="rounded-xl bg-[#0b0f17] border border-white/10 px-4 py-3">
-              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-white/45">Open Sprints</div>
-              <div className="font-['Orbitron'] text-xl font-black text-emerald-400 mt-1">{telemetry.openSprints}</div>
-            </div>
-            <div className="rounded-xl bg-[#0b0f17] border border-[#fbbf24]/30 px-4 py-3">
-              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#fbbf24]">XP Pool</div>
-              <div className="font-['Orbitron'] text-xl font-black text-[#fbbf24] mt-1">+{telemetry.totalXp.toLocaleString()}</div>
-            </div>
-            <div className="rounded-xl bg-[#0b0f17] border border-[#ef4444]/30 px-4 py-3">
-              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#ef4444]">Prize Pool</div>
-              <div className="font-['Orbitron'] text-xl font-black text-[#F4F1EA] mt-1">₹{Math.round(telemetry.totalPool / 1000)}K</div>
-            </div>
-            <div className="rounded-xl bg-[#0b0f17] border border-white/10 px-4 py-3">
-              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-white/45">Dynamites</div>
-              <div className="font-['Orbitron'] text-xl font-black text-white mt-1">{telemetry.activeBuilders}</div>
-            </div>
           </div>
         </motion.div>
       </section>

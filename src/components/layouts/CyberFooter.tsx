@@ -297,17 +297,25 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
               <div className="flex flex-wrap gap-3">
                 <Link
                   to="/developers"
-                  className="group relative inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#fbbf24]/40 bg-[#fbbf24]/10 hover:bg-[#fbbf24] hover:text-[#07090d] text-xs font-bold text-[#F4F1EA] transition-all overflow-visible"
+                  className="group relative inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#fbbf24]/50 bg-[#fbbf24]/10 hover:bg-[#fbbf24] hover:text-[#07090d] text-xs font-bold text-[#fbbf24] transition-all overflow-visible"
                 >
-                  {/* Batman Crest UI on Hover */}
-                  <span
+                  {/* Full Batman Bat-Signal UI Card on Hover */}
+                  <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 opacity-0 scale-75 translate-y-2 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 transition-all duration-300 flex items-center justify-center px-2.5 py-1 rounded-full bg-[#07090d] border border-[#fbbf24]/70 shadow-[0_0_24px_rgba(251,191,36,0.55)]"
+                    className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-52 opacity-0 scale-90 translate-y-2 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 transition-all duration-300 z-30 rounded-2xl bg-[#07090d]/95 border border-[#fbbf24]/60 p-3 shadow-[0_0_36px_rgba(251,191,36,0.45)] flex flex-col items-center text-center gap-1.5"
                   >
-                    <svg viewBox="0 0 64 32" className="w-8 h-4 fill-[#fbbf24]" aria-hidden="true">
-                      <path d="M32 28c-3-6-8-10-15-9 3-4 2-9-2-13 5 1 9 4 11 8 1-4 3-7 6-10 3 3 5 6 6 10 2-4 6-7 11-8-4 4-5 9-2 13-7-1-12 3-15 9z" />
-                    </svg>
-                  </span>
+                    <div className="w-12 h-8 rounded-full bg-[#fbbf24]/15 border border-[#fbbf24]/40 flex items-center justify-center shadow-[0_0_16px_rgba(251,191,36,0.4)]">
+                      <svg viewBox="0 0 64 32" className="w-9 h-5 fill-[#fbbf24]" aria-hidden="true">
+                        <path d="M32 28c-3-6-8-10-15-9 3-4 2-9-2-13 5 1 9 4 11 8 1-4 3-7 6-10 3 3 5 6 6 10 2-4 6-7 11-8-4 4-5 9-2 13-7-1-12 3-15 9z" />
+                      </svg>
+                    </div>
+                    <span className="font-['Orbitron'] text-[10px] font-black uppercase tracking-[0.2em] text-[#fbbf24]">
+                      GOTHAM // ARCHITECTS
+                    </span>
+                    <span className="font-mono text-[8.5px] uppercase tracking-widest text-white/60">
+                      Meet The Builders →
+                    </span>
+                  </div>
                   <span>Meet Our Developers</span>
                 </Link>
               </div>
