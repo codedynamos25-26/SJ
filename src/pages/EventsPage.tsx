@@ -90,7 +90,7 @@ const EventsPage = () => {
   }
 
   return (
-    <PublicLayout noTopPadding>
+    <PublicLayout noTopPadding lockViewport>
       {notice && (
         <div
           className={`fixed top-24 right-4 z-[240] px-4 py-2.5 rounded-lg border font-mono text-xs shadow-2xl ${

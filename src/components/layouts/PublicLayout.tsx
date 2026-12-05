@@ -25,10 +25,12 @@ const PublicLayout = ({
   children,
   fullBleed = false,
   noTopPadding = false,
+  lockViewport = false,
 }: {
   children: ReactNode
   fullBleed?: boolean
   noTopPadding?: boolean
+  lockViewport?: boolean
 }) => {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
@@ -98,7 +100,7 @@ const PublicLayout = ({
     : ''
 
   return (
-    <div className="relative bg-[#0A0A0A] text-white min-h-screen font-headline overflow-x-clip">
+    <div className={`relative bg-[#0A0A0A] text-white font-headline overflow-x-clip ${lockViewport ? 'h-[100dvh] overflow-hidden flex flex-col justify-between' : 'min-h-screen'}`}>
       {/* Persistent Top Notification Ticker + Floating Corner Chrome */}
       <header
         className={`fixed top-0 left-0 right-0 z-[80] pointer-events-none transition-transform duration-300 ease-in-out ${
@@ -239,7 +241,7 @@ const PublicLayout = ({
       </header>
 
       {/* Page Content */}
-      <div className={`relative ${fullBleed || noTopPadding ? '' : 'pt-28 md:pt-32 pb-8'}`}>{children}</div>
+      <div className={`relative ${lockViewport ? 'flex-1 min-h-0 flex flex-col' : fullBleed || noTopPadding ? '' : 'pt-28 md:pt-32 pb-8'}`}>{children}</div>
 
       {/* Homepage: Notched Cyber Footer | Other Pages: Full-Width Bottom-Anchored "Code Dynamos" Footer */}
       {fullBleed ? (
@@ -248,13 +250,13 @@ const PublicLayout = ({
           isAdmin={user?.role === 'admin'}
         />
       ) : (
-        <footer className="relative bg-[#07090d] border-t border-white/15 overflow-hidden pt-10 pb-20 sm:pb-14 md:pb-6 select-none">
+        <footer className={`relative bg-[#07090d] border-t border-white/15 overflow-hidden select-none shrink-0 ${lockViewport ? 'pt-2 pb-2' : 'pt-10 pb-20 sm:pb-14 md:pb-6'}`}>
           <Link
             to="/"
             aria-label="Code Dynamos Home"
             className="block w-full text-center group"
           >
-            <div className="w-full font-['Montserrat'] font-black tracking-[-0.045em] leading-[0.76] text-[clamp(2.4rem,12.2vw,12.6rem)] text-[#F4F1EA]/45 group-hover:text-[#F4F1EA]/75 transition-colors duration-500 whitespace-nowrap overflow-hidden px-2 drop-shadow-[0_0_24px_rgba(244,241,234,0.12)]">
+            <div className={`w-full font-['Montserrat'] font-black tracking-[-0.045em] text-[#F4F1EA]/45 group-hover:text-[#F4F1EA]/75 transition-colors duration-500 whitespace-nowrap overflow-hidden px-2 drop-shadow-[0_0_24px_rgba(244,241,234,0.12)] ${lockViewport ? 'leading-[0.88] text-[clamp(1.25rem,3.6vw,3.1rem)]' : 'leading-[0.76] text-[clamp(2.4rem,12.2vw,12.6rem)]'}`}>
               Code Dynamos
             </div>
           </Link>
