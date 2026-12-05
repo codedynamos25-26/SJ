@@ -11,7 +11,13 @@ import { DEMO_EVENTS, type ArenaEvent } from '../data/fallbackArena'
 const fetchEvents = () =>
   api
     .get<ArenaEvent[]>('/events', { timeout: 10000 })
-    .then((r) => (r.data && r.data.length > 0 ? r.data : DEMO_EVENTS))
+    .then((r) => {
+      const live = r.data || []
+      if (live.length >= 10) return live
+      const seen = new Set(live.map((e) => e.title.trim().toLowerCase()))
+      const extras = DEMO_EVENTS.filter((d) => !seen.has(d.title.trim().toLowerCase()))
+      return [...live, ...extras].slice(0, 10)
+    })
     .catch(() => DEMO_EVENTS)
 
 const EventsPage = () => {

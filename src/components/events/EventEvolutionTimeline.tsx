@@ -20,7 +20,7 @@ const COMPUTER_SPECS: HardwareSpec[] = [
     gen: 'GEN-I',
     eraYear: '1946',
     name: 'Early Calculation Frame',
-    info: 'Foundational mechanical computing era—representing manual logic, discrete state transitions, and core algorithmic thinking.',
+    info: 'Foundational mechanical computing era representing discrete state transitions and core algorithmic logic.',
   },
   {
     src: '/components/computer-retro.png',
@@ -58,7 +58,7 @@ const WORKSHOP_SPECS: HardwareSpec[] = [
     gen: 'WK-I',
     eraYear: '1973',
     name: 'Mechanical Input Terminal',
-    info: 'Hands-on keyboard & command-line hardware—representing direct terminal craftsmanship, keybindings, and shell mastery.',
+    info: 'Hands-on keyboard & command-line hardware—representing terminal craftsmanship, keybindings, and shell mastery.',
   },
   {
     src: '/components/printer-3d.png',
@@ -120,20 +120,18 @@ function extractEventYear(rawDate: string | undefined, fallbackYear: string): st
   return match ? match[1] : fallbackYear
 }
 
-function formatDayAndRest(rawDate: string): { day: string; rest: string } {
+function formatShortPill(rawDate: string): string {
   const trimmed = (rawDate || '').trim()
-  const numMatch = trimmed.match(/\b(\d{1,2}(?:-\d{1,2})?)\b/)
-  if (numMatch) {
-    const day = numMatch[1].length === 1 ? `0${numMatch[1]}` : numMatch[1]
-    const rest = trimmed.replace(numMatch[0], '').replace(/^[\s,-]+|[\s,-]+$/g, '').trim() || 'Code Dynamos'
-    return { day, rest }
-  }
+  if (!trimmed) return 'TBA'
   const parts = trimmed.split(/\s+/)
-  return {
-    day: (parts[0] || 'EV').slice(0, 4).toUpperCase(),
-    rest: parts.slice(1).join(' ') || 'CMRU',
+  if (parts.length >= 2) {
+    return `${parts[0].slice(0, 3)} ${parts[1].replace(',', '')}`
   }
+  return trimmed.slice(0, 10)
 }
+
+const CHAMFER_SHAPE =
+  'polygon(16% 0%, 84% 0%, 100% 16%, 100% 84%, 84% 100%, 16% 100%, 0% 84%, 0% 16%)'
 
 const EventEvolutionTimeline = ({
   events,
@@ -145,10 +143,10 @@ const EventEvolutionTimeline = ({
   isRsvpPending?: (eventId: string) => boolean
 }) => {
   const railRef = useRef<HTMLDivElement | null>(null)
-  const nodeRefs = useRef<(HTMLDivElement | null)[]>([])
-  const dragState = useRef({ active: false, startX: 0, scrollStart: 0, moved: false })
+  const nodeRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const wheelLockRef = useRef(0)
 
-  // Chronological oldest -> newest so scrolling left-to-right advances from past -> active -> upcoming
+  // Chronological oldest -> newest across 10 horizontal milestones
   const items = useMemo(() => [...events].reverse(), [events])
 
   const initialActiveIndex = useMemo(() => {
@@ -161,60 +159,26 @@ const EventEvolutionTimeline = ({
   }, [items])
 
   const [activeIdx, setActiveIdx] = useState(initialActiveIndex)
-  const [scrollPct, setScrollPct] = useState(0)
-  const [isDragging, setIsDragging] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState<TimelineEventItem | null>(null)
 
-  const scrollToIndex = useCallback(
+  const selectIndex = useCallback(
     (idx: number) => {
       const clamped = Math.max(0, Math.min(items.length - 1, idx))
       setActiveIdx(clamped)
       const rail = railRef.current
       const node = nodeRefs.current[clamped]
-      if (!rail || !node) return
-      const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth)
-      const targetLeft = Math.min(maxScroll, Math.max(0, node.offsetLeft - rail.clientWidth * 0.32))
-      rail.scrollTo({ left: targetLeft, behavior: 'smooth' })
+      if (rail && node) {
+        const target = Math.max(0, node.offsetLeft - rail.clientWidth * 0.36)
+        rail.scrollTo({ left: target, behavior: 'smooth' })
+      }
     },
     [items.length],
   )
 
-  const syncScrollMetrics = useCallback(() => {
-    const rail = railRef.current
-    if (!rail || items.length === 0) return
-
-    const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth)
-    const ratio = maxScroll > 2 ? Math.min(1, Math.max(0, rail.scrollLeft / maxScroll)) : 0
-    setScrollPct(Math.round(ratio * 100))
-
-    const railRect = rail.getBoundingClientRect()
-    const focusX = railRect.left + railRect.width * 0.38
-    let closestIdx = 0
-    let closestDist = Infinity
-    nodeRefs.current.forEach((el, idx) => {
-      if (!el || idx >= items.length) return
-      const rect = el.getBoundingClientRect()
-      const center = rect.left + rect.width * 0.5
-      const dist = Math.abs(center - focusX)
-      if (dist < closestDist) {
-        closestDist = dist
-        closestIdx = idx
-      }
-    })
-    setActiveIdx(closestIdx)
-  }, [items.length])
-
   useEffect(() => {
-    const rafId = requestAnimationFrame(() => {
-      scrollToIndex(initialActiveIndex)
-    })
+    const rafId = requestAnimationFrame(() => selectIndex(initialActiveIndex))
     return () => cancelAnimationFrame(rafId)
-  }, [initialActiveIndex, scrollToIndex])
-
-  useEffect(() => {
-    window.addEventListener('resize', syncScrollMetrics, { passive: true })
-    return () => window.removeEventListener('resize', syncScrollMetrics)
-  }, [syncScrollMetrics])
+  }, [initialActiveIndex, selectIndex])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -224,29 +188,32 @@ const EventEvolutionTimeline = ({
       }
       if (e.key === 'ArrowRight') {
         e.preventDefault()
-        scrollToIndex(activeIdx + 1)
+        selectIndex(activeIdx + 1)
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
-        scrollToIndex(activeIdx - 1)
+        selectIndex(activeIdx - 1)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [activeIdx, scrollToIndex, selectedEvent])
+  }, [activeIdx, selectIndex, selectedEvent])
 
-  // Vertical mouse wheel over the timeline scrolls horizontally pic-to-pic
-  const handleWheelScroll = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
-    const rail = railRef.current
-    if (!rail) return
-    if (Math.abs(e.deltaY) > 0 || Math.abs(e.deltaX) > 0) {
+  // Horizontal scroll moves pic-to-pic along the colored cable
+  const handleWheel = useCallback(
+    (e: React.WheelEvent<HTMLDivElement>) => {
+      const now = Date.now()
+      if (now - wheelLockRef.current < 180) return
       const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX
-      rail.scrollLeft += delta * 1.15
-    }
-  }, [])
+      if (Math.abs(delta) < 12) return
+      wheelLockRef.current = now
+      selectIndex(activeIdx + (delta > 0 ? 1 : -1))
+    },
+    [activeIdx, selectIndex],
+  )
 
   if (items.length === 0) {
     return (
-      <section className="min-h-[85dvh] bg-[#070709] flex items-center justify-center pt-28 px-6">
+      <section className="min-h-[85dvh] bg-[#07080c] flex items-center justify-center pt-28 px-6">
         <p className="font-mono text-xs uppercase tracking-[0.3em] text-white/45">
           No events published yet.
         </p>
@@ -256,364 +223,372 @@ const EventEvolutionTimeline = ({
 
   const safeIdx = Math.max(0, Math.min(items.length - 1, activeIdx))
   const currentEvent = items[safeIdx]
+  const currentPhase = getEventPhase(currentEvent)
   const currentSpec = resolveHardwareSpec(currentEvent.type, safeIdx, items.length)
   const bgYear = extractEventYear(currentEvent.date, currentSpec.eraYear)
-  const signalPct = items.length <= 1 ? 100 : Math.max(scrollPct, Math.round(((safeIdx + 1) / items.length) * 100))
 
   return (
     <section
-      className="relative min-h-[100dvh] bg-[#070709] text-white flex flex-col justify-between pt-28 md:pt-32 pb-16 sm:pb-6 overflow-hidden select-none"
-      aria-label="Events Hardware Evolution Circuit Timeline"
-      onWheel={handleWheelScroll}
+      onWheel={handleWheel}
+      className="relative min-h-[100dvh] bg-[#07080c] text-white flex flex-col justify-between pt-28 md:pt-32 pb-16 sm:pb-8 px-4 sm:px-8 md:px-14 overflow-hidden select-none"
+      aria-label="Events Evolution Horizontal Timeline"
     >
-      {/* Subtle Circuit Dot Grid */}
+      {/* Subtle Ambient Light */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.045]"
+        className="pointer-events-none absolute inset-0 transition-all duration-700"
         style={{
-          backgroundImage: 'radial-gradient(rgba(249,115,22,0.55) 1px, transparent 1px)',
-          backgroundSize: '24px 24px',
+          background:
+            currentPhase === 'Upcoming'
+              ? 'radial-gradient(circle at 68% 48%, rgba(255,255,255,0.03) 0%, transparent 55%)'
+              : currentPhase === 'Finished'
+                ? 'radial-gradient(circle at 68% 48%, rgba(148,163,184,0.08) 0%, transparent 55%)'
+                : 'radial-gradient(circle at 22% 48%, rgba(34,211,238,0.10) 0%, transparent 40%), radial-gradient(circle at 68% 48%, rgba(250,204,21,0.10) 0%, transparent 52%)',
         }}
       />
 
-      {/* Giant Corresponding Year Watermark in Backdrop */}
+      {/* Giant Background Corresponding Year Watermark */}
       <AnimatePresence mode="wait">
         <motion.div
           key={`${currentEvent.id}-${bgYear}`}
-          initial={{ opacity: 0, scale: 0.97 }}
+          initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 1.02 }}
+          exit={{ opacity: 0, scale: 1.03 }}
           transition={{ duration: 0.3 }}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden z-0"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center lg:justify-end lg:pr-14 overflow-hidden z-0"
         >
-          <span className="font-serif font-black text-[clamp(8rem,26vw,23rem)] leading-none tracking-[-0.04em] text-[#2a394a]/25">
+          <span
+            className={`font-serif font-black text-[clamp(8rem,26vw,23rem)] leading-none tracking-[-0.04em] transition-colors duration-500 ${
+              currentPhase === 'Finished'
+                ? 'text-zinc-500/20'
+                : currentPhase === 'Upcoming'
+                  ? 'text-white/[0.04]'
+                  : 'text-[#334e68]/35'
+            }`}
+          >
             {bgYear}
           </span>
         </motion.div>
       </AnimatePresence>
 
-      {/* Top Centered Header (Clear of Top-Left Logo) */}
-      <div className="relative z-20 max-w-3xl mx-auto px-4 text-center mb-2">
-        <div className="text-[10.5px] font-black tracking-[0.42em] uppercase mb-1 font-['Space_Mono'] text-[#f97316]">
-          SIGNAL BUS // SCROLL HORIZONTALLY PIC TO PIC
+      {/* Top Centered Title (Clear of Top-Left Club Logo) */}
+      <div className="relative z-20 max-w-3xl mx-auto text-center">
+        <div className="text-[10.5px] font-black tracking-[0.42em] uppercase mb-1 font-['Space_Mono'] text-[#22d3ee]">
+          {String(safeIdx + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')} • {currentEvent.type.toUpperCase()}
         </div>
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight font-['Montserrat'] text-[#F4F1EA]">
           Events Timeline
         </h1>
       </div>
 
-      {/* Horizontal Scrollable Cable & Bits Track (Like Image 2) */}
-      <div
-        ref={railRef}
-        onScroll={syncScrollMetrics}
-        onMouseDown={(e) => {
-          const rail = railRef.current
-          if (!rail) return
-          dragState.current = { active: true, startX: e.clientX, scrollStart: rail.scrollLeft, moved: false }
-          setIsDragging(true)
-        }}
-        onMouseMove={(e) => {
-          const rail = railRef.current
-          if (!dragState.current.active || !rail) return
-          const dx = e.clientX - dragState.current.startX
-          if (Math.abs(dx) > 5) dragState.current.moved = true
-          rail.scrollLeft = dragState.current.scrollStart - dx
-        }}
-        onMouseUp={() => {
-          dragState.current.active = false
-          setIsDragging(false)
-        }}
-        onMouseLeave={() => {
-          dragState.current.active = false
-          setIsDragging(false)
-        }}
-        className={`relative z-10 flex-1 flex items-center overflow-x-auto no-scrollbar px-8 sm:px-20 ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
-      >
-        <div className="relative inline-flex items-center min-w-max gap-10 sm:gap-16 py-4">
-          {/* Continuous Horizontal Multi-Lane Colored Cable & Flowing Bits */}
-          <div className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 h-14 flex flex-col justify-center">
-            {/* Upper blue data bus cable */}
-            <div className="w-full h-[1.5px] bg-[#2563eb]/45 -translate-y-2.5" />
-            {/* Main glowing colored signal cable */}
-            <div className="w-full h-[2.5px] bg-white/15 relative overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-[#f97316] via-[#fbbf24] to-[#22d3ee] transition-all duration-300 shadow-[0_0_14px_#f97316]"
-                style={{
-                  width: `${items.length <= 1 ? 100 : Math.max(12, ((safeIdx + 0.5) / items.length) * 100)}%`,
-                }}
-              />
-              {/* Animated Moving Data Bits along the Cable */}
-              <motion.div
-                animate={{ x: ['-10%', '110%'] }}
-                transition={{ repeat: Infinity, duration: 3.2, ease: 'linear' }}
-                className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-transparent via-[#fde047] to-[#22d3ee] shadow-[0_0_12px_#fde047]"
-              />
-              <motion.div
-                animate={{ x: ['-10%', '110%'] }}
-                transition={{ repeat: Infinity, duration: 3.2, delay: 1.6, ease: 'linear' }}
-                className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-transparent via-[#22d3ee] to-[#f97316] shadow-[0_0_10px_#22d3ee]"
-              />
-            </div>
-            {/* Lower copper/cyan bus cable */}
-            <div className="w-full h-[1.5px] bg-[#38bdf8]/30 translate-y-2.5" />
-          </div>
-
-          {items.map((ev, idx) => {
-            const phase = getEventPhase(ev)
-            const isSelected = idx === safeIdx
-            const isActiveEvent = phase === 'Active'
-            const isPastEvent = phase === 'Finished'
-            const isUpcomingEvent = phase === 'Upcoming'
-            const spec = resolveHardwareSpec(ev.type, idx, items.length)
-            const { day, rest } = formatDayAndRest(ev.date)
-            const checkpointNo = String(idx + 1).padStart(2, '0')
-            const isCardTop = idx % 2 === 1
-
-            // Checkpoint Card (Matching Image 2: Active orange header, Past muted, Upcoming dark black date block!)
-            const cardEl = isUpcomingEvent ? (
-              <div
-                onClick={(e) => {
-                  e.stopPropagation()
-                  if (!dragState.current.moved) setSelectedEvent(ev)
-                }}
-                className={`w-[285px] sm:w-[320px] rounded-md overflow-hidden border transition-all duration-300 cursor-pointer bg-[#050608] ${
-                  isSelected ? 'border-white/35 shadow-[0_0_24px_rgba(255,255,255,0.08)]' : 'border-white/10 hover:border-white/30'
-                }`}
-              >
-                <div className="px-3.5 py-1.5 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.18em] bg-[#090a0f] text-white/40 border-b border-white/10">
-                  <span>CHECKPOINT {checkpointNo}</span>
-                  <span>NEXT SIGNAL •••</span>
-                </div>
-                <div className="p-5 flex flex-col items-center justify-center text-center min-h-[138px]">
-                  <div className="text-[10px] font-mono uppercase tracking-[0.28em] text-white/35 mb-1">
-                    UPCOMING DATE
-                  </div>
-                  <div className="text-xl sm:text-2xl font-black font-['Montserrat'] text-white/90">
-                    {ev.date}
-                  </div>
-                  <div className="text-xs font-mono text-white/45 mt-1 truncate max-w-full">
-                    {ev.title}
-                  </div>
-                </div>
+      {/* Main Stage (Exact Reference Layout: Left Timeline + Info | Right Shaped 3D Component over Giant Year) */}
+      <div className="relative z-10 max-w-[1400px] w-full mx-auto my-auto py-4 flex flex-col lg:grid lg:grid-cols-12 items-center gap-8">
+        {/* LEFT COLUMN: Horizontal Colored Cable/Bits Line (10 Checkpoints) + Active Event Info */}
+        <div className="w-full lg:col-span-6 flex flex-col gap-8">
+          {/* Horizontal Scrollable Colored Cable & Bits Track */}
+          <div ref={railRef} className="relative pt-10 pb-5 overflow-x-auto no-scrollbar">
+            <div className="relative inline-flex items-center min-w-max gap-6 sm:gap-8 px-3">
+              {/* Horizontal Colored Cable + Flowing Data Bits */}
+              <div className="pointer-events-none absolute left-0 right-0 bottom-[13px] h-[5px] flex items-center">
+                <div className="w-full h-[2px] rounded-full bg-gradient-to-r from-zinc-600 via-[#22d3ee] via-[#a3e635] to-[#f97316] opacity-85 shadow-[0_0_10px_rgba(34,211,238,0.4)]" />
+                <motion.div
+                  animate={{ x: ['-10%', '110%'] }}
+                  transition={{ repeat: Infinity, duration: 2.8, ease: 'linear' }}
+                  className="absolute left-0 w-16 h-[3px] rounded-full bg-gradient-to-r from-transparent via-[#fde047] to-[#22d3ee] shadow-[0_0_10px_#22d3ee]"
+                />
+                <motion.div
+                  animate={{ x: ['-10%', '110%'] }}
+                  transition={{ repeat: Infinity, duration: 2.8, delay: 1.4, ease: 'linear' }}
+                  className="absolute left-0 w-12 h-[3px] rounded-full bg-gradient-to-r from-transparent via-[#22d3ee] to-[#f97316] shadow-[0_0_8px_#f97316]"
+                />
               </div>
-            ) : (
-              <div
-                onClick={(e) => {
-                  e.stopPropagation()
-                  if (!dragState.current.moved) setSelectedEvent(ev)
-                }}
-                className={`w-[285px] sm:w-[320px] rounded-md overflow-hidden border transition-all duration-300 cursor-pointer bg-[#0d0e12]/95 backdrop-blur-md ${
-                  isActiveEvent && isSelected
-                    ? 'border-[#f97316] shadow-[0_0_30px_rgba(249,115,22,0.25)]'
-                    : isActiveEvent
-                      ? 'border-[#f97316]/60 hover:border-[#f97316]'
-                      : 'border-white/15 hover:border-white/35'
-                } ${isPastEvent ? 'opacity-80' : ''}`}
-              >
-                <div
-                  className={`px-3.5 py-1.5 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.18em] ${
-                    isActiveEvent
-                      ? 'bg-[#f97316] text-[#08080a] font-black'
-                      : 'bg-[#16181f] text-zinc-400'
-                  }`}
-                >
-                  <span>CHECKPOINT {checkpointNo}</span>
-                  <span>{isActiveEvent ? 'SIGNAL ACTIVE •••' : 'PASSED •••'}</span>
-                </div>
 
-                <div className="p-4 space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className={`px-2 py-1 rounded border font-mono text-sm font-black leading-none shrink-0 ${
-                          isActiveEvent
-                            ? 'border-[#f97316]/70 bg-[#f97316]/15 text-[#fbbf24]'
-                            : 'border-white/15 bg-white/[0.03] text-zinc-300'
-                        }`}
-                      >
-                        {day}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-[10px] font-mono text-white/50 truncate">{ev.type}</div>
-                        <div className="text-xs text-white/80 truncate">{rest}</div>
-                      </div>
-                    </div>
+              {items.map((ev, idx) => {
+                const phase = getEventPhase(ev)
+                const isSelected = idx === safeIdx
+                const pillDate = formatShortPill(ev.date)
 
-                    <span
-                      className={`px-2 py-0.5 rounded border font-mono text-[9px] font-bold uppercase tracking-wider shrink-0 ${
-                        isPastEvent
-                          ? 'border-zinc-500/40 text-zinc-300 bg-zinc-700/30'
-                          : 'border-[#f97316]/50 text-[#fbbf24] bg-[#f97316]/10'
+                return (
+                  <button
+                    key={ev.id}
+                    ref={(el) => {
+                      nodeRefs.current[idx] = el
+                    }}
+                    type="button"
+                    onClick={() => selectIndex(idx)}
+                    className="group relative flex flex-col items-center focus:outline-none cursor-pointer"
+                    title={`${ev.title} (${ev.date})`}
+                  >
+                    {/* Pill Above Node */}
+                    <div
+                      className={`mb-3 px-3 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider whitespace-nowrap transition-all duration-300 ${
+                        phase === 'Upcoming'
+                          ? isSelected
+                            ? 'bg-black border border-white/50 text-white shadow-[0_0_14px_rgba(255,255,255,0.16)]'
+                            : 'bg-black border border-white/15 text-white/45'
+                          : phase === 'Finished'
+                            ? isSelected
+                              ? 'bg-zinc-600 border border-zinc-200 text-white grayscale'
+                              : 'bg-zinc-800 border border-zinc-600/40 text-zinc-400 grayscale'
+                            : isSelected
+                              ? 'bg-[#081318] border border-[#22d3ee] text-[#fde047] shadow-[0_0_18px_rgba(34,211,238,0.5)]'
+                              : 'bg-[#0b161d] border border-[#22d3ee]/45 text-[#67e8f9] hover:border-[#facc15]'
                       }`}
                     >
-                      {isPastEvent ? 'PASSED' : 'OPEN'}
+                      {pillDate}
+                    </div>
+
+                    {/* Concentric Blinking Node */}
+                    <span className="relative z-10 flex items-center justify-center w-6 h-6">
+                      {phase === 'Active' && (
+                        <span
+                          className={`absolute rounded-full animate-ping ${
+                            isSelected ? 'w-7 h-7 bg-[#22d3ee]/50' : 'w-5 h-5 bg-[#facc15]/35'
+                          }`}
+                        />
+                      )}
+                      {isSelected && (
+                        <span
+                          className={`absolute w-6 h-6 rounded-full border ${
+                            phase === 'Upcoming'
+                              ? 'border-white/60'
+                              : phase === 'Finished'
+                                ? 'border-zinc-300'
+                                : 'border-[#22d3ee]'
+                          }`}
+                        />
+                      )}
+                      <span
+                        className={`relative rounded-full transition-all duration-300 ${
+                          phase === 'Upcoming'
+                            ? 'w-3 h-3 bg-black border border-white/45'
+                            : phase === 'Finished'
+                              ? 'w-3 h-3 bg-zinc-400 grayscale'
+                              : isSelected
+                                ? 'w-3.5 h-3.5 bg-gradient-to-br from-[#22d3ee] to-[#facc15] shadow-[0_0_14px_#22d3ee]'
+                                : 'w-3 h-3 bg-[#22d3ee] hover:bg-[#facc15]'
+                        }`}
+                      />
                     </span>
-                  </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
 
-                  <h3 className="font-['Montserrat'] font-black text-base text-[#F4F1EA] leading-snug line-clamp-1">
-                    {ev.title}
-                  </h3>
-                  <p className="text-xs text-white/60 font-body line-clamp-2 leading-relaxed">
-                    {ev.description}
-                  </p>
-
-                  <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] font-mono uppercase text-white/45">
-                    <span className="truncate">{ev.location || 'CMR University'}</span>
-                    <span className={isActiveEvent ? 'text-[#f97316] font-bold' : 'text-white/55'}>DETAILS ↗</span>
-                  </div>
-                </div>
-              </div>
-            )
-
-            // Real Transparent 3D Component Pic (NO background! Hover brings color!)
-            const componentEl = (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  if (!dragState.current.moved) {
-                    scrollToIndex(idx)
-                    setSelectedEvent(ev)
-                  }
-                }}
-                className="group relative flex flex-col items-center justify-center focus:outline-none cursor-pointer"
-                title={`${ev.title} — Click to view component & event details`}
-              >
-                {/* Radiating PCB trace connector line to main bus */}
+          {/* Left-Bottom Full Event Details Block (Date, Title, Description, Slots, Location, XP, RSVP) */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentEvent.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.24 }}
+              className="max-w-lg space-y-3.5"
+            >
+              <div className="flex flex-wrap items-center gap-2.5">
                 <span
-                  className={`w-[1.5px] h-6 transition-colors ${
-                    isActiveEvent
-                      ? 'bg-gradient-to-b from-[#f97316] to-[#22d3ee]'
-                      : 'bg-white/20 group-hover:bg-[#22d3ee]'
-                  } ${isCardTop ? 'order-first mb-1' : 'order-last mt-1'}`}
-                />
-
-                <img
-                  src={spec.src}
-                  alt={spec.name}
-                  draggable={false}
-                  className={`w-36 h-36 sm:w-44 sm:h-44 object-contain transition-all duration-500 group-hover:scale-110 logo-color drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)] ${
-                    isPastEvent
-                      ? 'grayscale opacity-65 group-hover:grayscale-0 group-hover:opacity-100'
-                      : isUpcomingEvent
-                        ? 'grayscale brightness-[0.3] group-hover:grayscale-0 group-hover:brightness-100'
-                        : 'grayscale-0 drop-shadow-[0_0_24px_rgba(249,115,22,0.28)]'
+                  className={`text-2xl sm:text-3xl font-black tracking-tight font-['Montserrat'] ${
+                    currentPhase === 'Finished'
+                      ? 'text-zinc-300 grayscale'
+                      : currentPhase === 'Upcoming'
+                        ? 'text-white'
+                        : 'bg-gradient-to-r from-[#22d3ee] via-[#a3e635] to-[#facc15] bg-clip-text text-transparent'
                   }`}
-                />
-
-                <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] text-white/45 group-hover:text-[#fbbf24] transition-colors">
-                  {spec.gen} // {spec.name}
-                </span>
-              </button>
-            )
-
-            return (
-              <div
-                key={ev.id}
-                ref={(el) => {
-                  nodeRefs.current[idx] = el
-                }}
-                className="relative flex flex-col items-center w-[285px] sm:w-[320px] shrink-0"
-              >
-                {/* TOP SLOT */}
-                <div className="h-[220px] flex items-end justify-center pb-4 w-full">
-                  {isCardTop ? cardEl : componentEl}
-                </div>
-
-                {/* CENTRAL NODE ON COLORED CABLE (Blinking beacon when Active!) */}
-                <button
-                  type="button"
-                  onClick={() => scrollToIndex(idx)}
-                  aria-label={`Jump to ${ev.title}`}
-                  className="relative z-20 flex items-center justify-center my-1 focus:outline-none cursor-pointer"
                 >
-                  {isActiveEvent && (
-                    <span className="absolute w-9 h-9 rounded-full bg-[#f97316]/45 animate-ping" />
+                  {currentEvent.date}
+                </span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-widest border inline-flex items-center gap-1.5 ${
+                    currentPhase === 'Finished'
+                      ? 'border-zinc-500/40 bg-zinc-700/30 text-zinc-300'
+                      : currentPhase === 'Upcoming'
+                        ? 'border-white/20 bg-black text-white/65'
+                        : 'border-[#22d3ee]/50 bg-[#22d3ee]/10 text-[#22d3ee]'
+                  }`}
+                >
+                  {currentPhase === 'Active' && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee] animate-ping" />
                   )}
-                  <span
-                    className={`relative w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all duration-300 ${
-                      isActiveEvent
-                        ? 'border-[#f97316] bg-[#070709] shadow-[0_0_20px_#f97316]'
-                        : isUpcomingEvent
-                          ? 'border-white/25 bg-black'
-                          : 'border-zinc-400/50 bg-[#070709]'
+                  {currentPhase === 'Finished' ? 'PAST' : currentPhase === 'Upcoming' ? 'UPCOMING' : 'ACTIVE'}
+                </span>
+              </div>
+
+              <h2 className="text-xl sm:text-2xl font-black text-[#F4F1EA] font-['Montserrat']">
+                {currentEvent.title}
+              </h2>
+
+              <p className="text-xs sm:text-sm text-white/70 font-body leading-relaxed">
+                {currentEvent.description}
+              </p>
+
+              {/* All Key Telemetry Info: Slots Available, Location, XP */}
+              <div className="flex flex-wrap items-center gap-2.5 pt-1 text-[11px] font-mono">
+                <span className="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/10 inline-flex items-center gap-1.5 text-emerald-300">
+                  <Users className="w-3.5 h-3.5" />
+                  {currentEvent.slots} / {currentEvent.total} Slots Available
+                </span>
+                <span className="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/10 inline-flex items-center gap-1.5 text-white/80">
+                  <MapPin className="w-3.5 h-3.5 text-[#facc15]" />
+                  {currentEvent.location || 'CMR University'}
+                </span>
+                <span className="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/10 inline-flex items-center gap-1.5 text-[#f97316]">
+                  <Zap className="w-3.5 h-3.5" />
+                  +{currentEvent.enrollmentXp || 0} XP
+                </span>
+              </div>
+
+              {/* Action Row */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                {onRsvp && currentPhase !== 'Finished' && (
+                  <button
+                    type="button"
+                    disabled={isRsvpPending?.(currentEvent.id) || (currentEvent.slots <= 0 && !currentEvent.enrolledByMe)}
+                    onClick={() => onRsvp(currentEvent)}
+                    className={`px-4 py-2 rounded-lg font-mono text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer disabled:opacity-45 ${
+                      currentEvent.enrolledByMe
+                        ? 'border border-red-400/50 text-red-300 hover:bg-red-500/15'
+                        : 'bg-gradient-to-r from-[#22d3ee] to-[#facc15] text-[#050608] hover:brightness-110'
                     }`}
                   >
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full ${
-                        isActiveEvent
-                          ? 'bg-[#fde047]'
-                          : isUpcomingEvent
-                            ? 'bg-white/25'
-                            : 'bg-zinc-400'
-                      }`}
-                    />
-                  </span>
-                </button>
+                    {isRsvpPending?.(currentEvent.id)
+                      ? 'Processing...'
+                      : currentEvent.enrolledByMe
+                        ? 'Cancel RSVP'
+                        : currentEvent.slots <= 0
+                          ? 'Seats Full'
+                          : 'Register Now'}
+                  </button>
+                )}
 
-                {/* BOTTOM SLOT */}
-                <div className="h-[220px] flex items-start justify-center pt-4 w-full">
-                  {isCardTop ? componentEl : cardEl}
+                <button
+                  type="button"
+                  onClick={() => setSelectedEvent(currentEvent)}
+                  className="px-4 py-2 rounded-lg border border-white/15 text-white/80 hover:border-[#22d3ee] hover:text-[#22d3ee] font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  Open Event Card →
+                </button>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* RIGHT COLUMN: Chamfered Octagonal Shaped Frame with Real 3D Component (Hover Color!) */}
+        <div className="w-full lg:col-span-6 flex flex-col items-center justify-center">
+          <AnimatePresence mode="wait">
+            <motion.button
+              key={`${currentEvent.id}-shape`}
+              type="button"
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              onClick={() => setSelectedEvent(currentEvent)}
+              className="group relative flex flex-col items-center justify-center focus:outline-none cursor-pointer"
+              title="Click to inspect 3D component & event photo/details"
+            >
+              {/* Chamfered Cyber-Octagon Border Wrapper */}
+              <div
+                className={`p-[2px] transition-all duration-500 group-hover:scale-[1.04] ${
+                  currentPhase === 'Upcoming'
+                    ? 'bg-gradient-to-br from-white/25 via-white/10 to-white/25'
+                    : currentPhase === 'Finished'
+                      ? 'bg-gradient-to-br from-zinc-400/50 via-zinc-600/30 to-zinc-400/50 group-hover:from-[#22d3ee] group-hover:to-[#facc15]'
+                      : 'bg-gradient-to-br from-[#22d3ee] via-[#a3e635] to-[#f97316] shadow-[0_0_45px_rgba(34,211,238,0.28)]'
+                }`}
+                style={{ clipPath: CHAMFER_SHAPE }}
+              >
+                <div
+                  className={`relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center overflow-hidden transition-colors duration-500 ${
+                    currentPhase === 'Upcoming'
+                      ? 'bg-[#050608]'
+                      : 'bg-gradient-to-br from-[#0e131b] via-[#090c12] to-[#050608]'
+                  }`}
+                  style={{ clipPath: CHAMFER_SHAPE }}
+                >
+                  <img
+                    src={currentSpec.src}
+                    alt={currentSpec.name}
+                    draggable={false}
+                    className={`w-48 h-48 sm:w-60 sm:h-60 object-contain transition-all duration-500 group-hover:scale-110 logo-color drop-shadow-[0_20px_30px_rgba(0,0,0,0.85)] ${
+                      currentPhase === 'Finished'
+                        ? 'grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100'
+                        : currentPhase === 'Upcoming'
+                          ? 'grayscale brightness-[0.22] group-hover:grayscale-0 group-hover:brightness-100'
+                          : 'grayscale-0'
+                    }`}
+                  />
+
+                  {/* Upcoming Black Date Block Overlay inside Shape */}
+                  {currentPhase === 'Upcoming' && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/55 group-hover:bg-black/20 transition-colors p-4 text-center">
+                      <span className="text-[10px] font-mono uppercase tracking-[0.28em] text-white/50 mb-1">
+                        UPCOMING DATE
+                      </span>
+                      <span className="text-xl sm:text-2xl font-black font-['Montserrat'] text-white">
+                        {currentEvent.date}
+                      </span>
+                      <span className="text-[10px] font-mono text-white/60 mt-1">
+                        {currentEvent.slots} / {currentEvent.total} seats
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
-            )
-          })}
+
+              <span className="mt-3 px-3.5 py-1 rounded-full bg-black/75 border border-white/10 font-mono text-[10px] uppercase tracking-[0.2em] text-white/65 group-hover:text-[#22d3ee] group-hover:border-[#22d3ee]/40 transition-colors">
+                {currentSpec.gen} · {currentSpec.name}
+              </span>
+            </motion.button>
+          </AnimatePresence>
         </div>
       </div>
 
-      {/* Bottom Signal HUD Bar (Matches Image 2!) */}
-      <div className="relative z-20 max-w-[1440px] w-full mx-auto px-4 sm:px-8 pt-2 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-widest">
-          <span className="w-2 h-2 rounded-full bg-[#f97316] animate-pulse shadow-[0_0_8px_#f97316]" />
-          <span className="text-white/45 hidden sm:inline">SIGNAL {String(safeIdx + 1).padStart(3, '0')}</span>
-          <span className="text-white font-bold">{signalPct}%</span>
-        </div>
+      {/* Bottom Arrow + 10 Segmented Bars (Exact Reference Footer) */}
+      <div className="relative z-20 max-w-lg w-full mx-auto flex items-center justify-center gap-5 pt-2">
+        <button
+          type="button"
+          onClick={() => selectIndex(safeIdx - 1)}
+          disabled={safeIdx <= 0}
+          aria-label="Previous event"
+          className="p-2 text-white/55 hover:text-white disabled:opacity-20 transition-colors cursor-pointer"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
 
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => scrollToIndex(safeIdx - 1)}
-            disabled={safeIdx <= 0}
-            aria-label="Previous checkpoint"
-            className="w-8 h-8 rounded-full border border-white/15 bg-white/[0.03] flex items-center justify-center text-white/75 hover:border-[#f97316] hover:text-[#f97316] disabled:opacity-25 transition-all cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-
-          <div className="flex items-center gap-1.5 px-2">
-            {items.map((ev, idx) => (
+        <div className="flex items-center gap-1.5">
+          {items.map((ev, idx) => {
+            const phase = getEventPhase(ev)
+            const active = idx === safeIdx
+            return (
               <button
                 key={ev.id}
                 type="button"
-                onClick={() => scrollToIndex(idx)}
-                aria-label={`Jump to ${ev.title}`}
-                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                  idx === safeIdx
-                    ? 'w-7 bg-[#f97316] shadow-[0_0_10px_#f97316]'
-                    : 'w-2 bg-white/25 hover:bg-white/50'
+                onClick={() => selectIndex(idx)}
+                aria-label={`Select ${ev.title}`}
+                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                  active
+                    ? phase === 'Finished'
+                      ? 'w-7 bg-zinc-300'
+                      : phase === 'Upcoming'
+                        ? 'w-7 bg-white/80'
+                        : 'w-7 bg-[#22d3ee] shadow-[0_0_12px_#22d3ee]'
+                    : 'w-4 bg-white/20 hover:bg-white/45'
                 }`}
               />
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => scrollToIndex(safeIdx + 1)}
-            disabled={safeIdx >= items.length - 1}
-            aria-label="Next checkpoint"
-            className="w-8 h-8 rounded-full border border-white/15 bg-white/[0.03] flex items-center justify-center text-white/75 hover:border-[#f97316] hover:text-[#f97316] disabled:opacity-25 transition-all cursor-pointer"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+            )
+          })}
         </div>
 
-        <div className="font-mono text-[11px] uppercase tracking-widest text-white/60">
-          <span className="text-white font-black text-sm">{String(safeIdx + 1).padStart(2, '0')}</span>
-          <span className="mx-1 text-white/30">/</span>
-          <span>{String(items.length).padStart(2, '0')} CHECKPOINTS</span>
-        </div>
+        <button
+          type="button"
+          onClick={() => selectIndex(safeIdx + 1)}
+          disabled={safeIdx >= items.length - 1}
+          aria-label="Next event"
+          className="p-2 text-white/55 hover:text-white disabled:opacity-20 transition-colors cursor-pointer"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
       </div>
 
       {/* Split 2-Column Popup Card: LEFT = 3D Component Pic & Info | RIGHT = Event Photo & Details */}
@@ -643,23 +618,23 @@ const EventEvolutionTimeline = ({
                     type="button"
                     onClick={() => setSelectedEvent(null)}
                     aria-label="Close event details"
-                    className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-black/80 border border-white/20 flex items-center justify-center text-white/75 hover:text-white hover:border-[#f97316] transition-colors"
+                    className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-black/80 border border-white/20 flex items-center justify-center text-white/75 hover:text-white hover:border-[#22d3ee] transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
 
-                  {/* LEFT SIDE: Real 3D Component Pic & Hardware Info */}
+                  {/* LEFT SIDE: Real 3D Component Pic & Info */}
                   <div className="md:col-span-5 bg-[#05070b] p-6 flex flex-col items-center justify-between border-b md:border-b-0 md:border-r border-white/10 relative overflow-hidden">
                     <div
                       className="pointer-events-none absolute inset-0 opacity-[0.06]"
                       style={{
-                        backgroundImage: 'radial-gradient(rgba(249,115,22,0.6) 1px, transparent 1px)',
+                        backgroundImage: 'radial-gradient(rgba(34,211,238,0.6) 1px, transparent 1px)',
                         backgroundSize: '18px 18px',
                       }}
                     />
 
                     <div className="w-full flex items-center justify-between relative z-10">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.22em] text-[#f97316]">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.22em] text-[#22d3ee]">
                         <Cpu className="w-3.5 h-3.5" />
                         {modalSpec.gen} · {modalSpec.eraYear}
                       </span>
@@ -696,7 +671,7 @@ const EventEvolutionTimeline = ({
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#090c12] via-transparent to-black/35" />
                         <div className="absolute bottom-3 left-4 flex items-center gap-2">
-                          <span className="px-2.5 py-1 rounded bg-[#f97316] text-[#050608] font-mono text-[10px] font-black uppercase tracking-wider">
+                          <span className="px-2.5 py-1 rounded bg-[#22d3ee] text-[#050608] font-mono text-[10px] font-black uppercase tracking-wider">
                             {selectedEvent.type}
                           </span>
                           <span className="px-2.5 py-1 rounded bg-black/80 border border-white/15 font-mono text-[10px] uppercase text-white/85">
@@ -746,7 +721,7 @@ const EventEvolutionTimeline = ({
                             className={`flex-1 py-2.5 px-4 rounded-lg font-mono text-xs font-black uppercase tracking-wider transition-all cursor-pointer disabled:opacity-45 ${
                               selectedEvent.enrolledByMe
                                 ? 'border border-red-400/50 text-red-300 hover:bg-red-500/15'
-                                : 'bg-gradient-to-r from-[#f97316] to-[#facc15] text-[#050608] hover:brightness-110'
+                                : 'bg-gradient-to-r from-[#22d3ee] to-[#facc15] text-[#050608] hover:brightness-110'
                             }`}
                           >
                             {isRsvpPending?.(selectedEvent.id)
@@ -761,7 +736,7 @@ const EventEvolutionTimeline = ({
 
                         <Link
                           to={`/events/${selectedEvent.id}`}
-                          className="py-2.5 px-4 rounded-lg border border-white/20 text-white/85 hover:border-[#f97316] hover:text-[#f97316] font-mono text-xs uppercase tracking-wider transition-colors"
+                          className="py-2.5 px-4 rounded-lg border border-white/20 text-white/85 hover:border-[#22d3ee] hover:text-[#22d3ee] font-mono text-xs uppercase tracking-wider transition-colors"
                         >
                           Full Details →
                         </Link>
