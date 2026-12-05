@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react'
 import PublicLayout from '../components/layouts/PublicLayout'
+import AnimatedDropdown from '../components/ui/AnimatedDropdown'
 import { UiverseExploreButton } from '../components/ui/UiverseElements'
 import { api } from '../lib/api'
 import { safeExternalUrl } from '../lib/imageUtils'
@@ -187,7 +188,9 @@ function OctagonalGalleryCard({
 }
 
 const GalleryPage = () => {
-  const [tab, setTab] = useState<string>('All')
+  const [yearFilter, setYearFilter] = useState<string>('All Years')
+  const [tagFilter, setTagFilter] = useState<string>('All Categories')
+  const [driveOnly, setDriveOnly] = useState(false)
   const [lightbox, setLightbox] = useState<GalleryPhoto | null>(null)
 
   const spatialSectionRef = useRef<HTMLElement | null>(null)
@@ -238,15 +241,19 @@ const GalleryPage = () => {
     [livePhotos],
   )
 
-  const tabs = useMemo(() => {
+  const yearOptions = useMemo(() => {
     const years = Array.from(new Set(photos.map((p) => p.year).filter(Boolean))).sort((a, b) =>
       b.localeCompare(a),
     )
+    return ['All Years', ...years]
+  }, [photos])
+
+  const tagOptions = useMemo(() => {
     const coreTags = ['Hackathons', 'Workshops', 'Meetups', 'Competitions']
     const extraTags = Array.from(
       new Set(photos.map((p) => p.tag).filter((t) => t && !coreTags.includes(t))),
     )
-    return ['All', ...years, ...coreTags, ...extraTags, 'Drive Links']
+    return ['All Categories', ...coreTags, ...extraTags]
   }, [photos])
 
   const spatialNodes = useMemo(() => {
@@ -591,10 +598,13 @@ const GalleryPage = () => {
   }, [])
 
   const filtered = useMemo(() => {
-    if (tab === 'All') return photos
-    if (tab === 'Drive Links') return photos.filter((p) => !!p.driveUrl)
-    return photos.filter((p) => p.year === tab || p.tag === tab)
-  }, [photos, tab])
+    return photos.filter((p) => {
+      if (driveOnly && !p.driveUrl) return false
+      if (yearFilter !== 'All Years' && p.year !== yearFilter) return false
+      if (tagFilter !== 'All Categories' && p.tag !== tagFilter) return false
+      return true
+    })
+  }, [photos, driveOnly, yearFilter, tagFilter])
 
   return (
     <PublicLayout noTopPadding>
@@ -704,23 +714,6 @@ const GalleryPage = () => {
           })}
         </div>
 
-        {/* GALLERY Display Font: mathematically centered via flex container so scale animation NEVER shifts X off center */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-[82] flex justify-center">
-          <motion.div
-            initial={{ y: '42vh', scale: 1.45, opacity: 1 }}
-            animate={{ y: '2.95rem', scale: 0.9, opacity: 1 }}
-            transition={{ duration: 1.15, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-            className="text-center origin-top"
-          >
-            <span
-              className="uppercase tracking-[0.16em] sm:tracking-[0.26em] text-lg sm:text-3xl md:text-5xl text-white drop-shadow-[0_4px_30px_rgba(251,191,36,0.55)] whitespace-nowrap"
-              style={{ fontFamily: "'Cinzel', 'Outfit', sans-serif", fontWeight: 900 }}
-            >
-              GALLERY
-            </span>
-          </motion.div>
-        </div>
-
         {/* Bottom-Center Controls + Enter / Exit Button */}
         <div
           onPointerDown={(e) => e.stopPropagation()}
@@ -802,21 +795,29 @@ const GalleryPage = () => {
               </h2>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
-              {tabs.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTab(t)}
-                  className={`px-4 py-2 rounded-full text-[10px] font-mono font-bold uppercase tracking-[0.18em] whitespace-nowrap transition-all ${
-                    tab === t
-                      ? 'bg-[#dc2626] text-white shadow-[0_0_20px_rgba(220,38,38,0.4)]'
-                      : 'border border-white/15 text-white/65 hover:border-[#fbbf24]/60 hover:text-white'
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <AnimatedDropdown
+                value={yearFilter}
+                options={yearOptions}
+                onChange={setYearFilter}
+              />
+              <AnimatedDropdown
+                value={tagFilter}
+                options={tagOptions}
+                onChange={setTagFilter}
+              />
+              <button
+                type="button"
+                onClick={() => setDriveOnly((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[10px] font-mono font-bold uppercase tracking-[0.18em] whitespace-nowrap transition-all cursor-pointer ${
+                  driveOnly
+                    ? 'bg-[#dc2626] text-white border border-[#ef4444] shadow-[0_0_20px_rgba(220,38,38,0.4)]'
+                    : 'bg-[#0b0f17] border border-[#ef4444]/50 text-[#F4F1EA] hover:border-[#fbbf24] hover:text-[#fbbf24]'
+                }`}
+              >
+                <ExternalLink className="w-3 h-3" />
+                <span>Drive Links</span>
+              </button>
             </div>
           </div>
 
@@ -893,8 +894,8 @@ const GalleryPage = () => {
                 {lightbox.eventTitle || lightbox.label}
               </div>
 
-              <div className="absolute bottom-4 right-4 flex items-center gap-2">
-                {safeExternalUrl(lightbox.driveUrl) ? (
+              {safeExternalUrl(lightbox.driveUrl) && (
+                <div className="absolute bottom-4 right-4 flex items-center gap-2">
                   <a
                     href={safeExternalUrl(lightbox.driveUrl)}
                     target="_blank"
@@ -904,17 +905,8 @@ const GalleryPage = () => {
                     <span>OPEN DRIVE</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setLightbox(null)}
-                    className="inline-flex items-center gap-1.5 bg-[#facc15] hover:bg-[#eab308] text-[#111318] font-['Outfit'] font-black text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg shadow-lg transition-all"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    <span>CLOSE STAMP</span>
-                  </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             {/* Bottom Caption + Date / Year Stamp */}

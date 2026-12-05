@@ -542,6 +542,7 @@ function ChallengeCard({
               subtitle={c.difficulty || 'Medium'}
               icon={style.icon}
               accentColor="gold"
+              blurred={isClosed}
               onInspect={onFullscreen}
               onNavigate={() => navigate(`/challenges/${c.id}`)}
               badgeLeft={

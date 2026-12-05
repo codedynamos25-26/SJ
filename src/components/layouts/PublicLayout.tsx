@@ -182,7 +182,10 @@ const PublicLayout = ({
               />
             </Link>
             <div className="hidden md:flex items-center gap-2 pl-3 border-l border-white/15">
-              <span className="text-base font-black uppercase tracking-[0.16em] leading-tight font-['Orbitron'] text-primary whitespace-nowrap drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+              <span
+                className="text-base sm:text-lg uppercase tracking-[0.18em] leading-tight text-primary whitespace-nowrap drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
+                style={{ fontFamily: "'Cinzel', 'Outfit', serif", fontWeight: 900 }}
+              >
                 Code Dynamos
               </span>
             </div>

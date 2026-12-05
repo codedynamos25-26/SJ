@@ -811,7 +811,7 @@ button,
 }
 
 .cd-uiverse-join:hover .cd-uiverse-join__svg {
-  transform: scale(2.2) translate(60%);
+  transform: translateX(62px) scale(1.65);
 }
 
 .cd-uiverse-join__now {
@@ -825,13 +825,13 @@ button,
 }
 
 .cd-uiverse-join:hover .cd-uiverse-join__now {
-  transform: translateX(10px);
-  transition-delay: 240ms;
+  transform: translateX(12px);
+  transition-delay: 200ms;
 }
 
 .cd-uiverse-join:hover .cd-uiverse-join__play {
-  transform: translateX(200%);
-  transition-delay: 240ms;
+  transform: translateX(220%);
+  transition-delay: 200ms;
 }
 
 /* 8. Floral Register Button (MuhammadHasann/lucky-mouse-99) */

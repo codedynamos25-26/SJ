@@ -12,6 +12,7 @@ interface PosterFrameProps {
   onInspect?: () => void
   onNavigate?: () => void
   accentColor?: 'volt' | 'crimson' | 'gold'
+  blurred?: boolean
 }
 
 const variantClasses: Record<NonNullable<PosterFrameProps['variant']>, string> = {
@@ -37,6 +38,7 @@ const PosterFrame = ({
   onInspect,
   onNavigate,
   accentColor = 'volt',
+  blurred = false,
 }: PosterFrameProps) => {
   const heightCls = variantClasses[variant]
   const isDetail = variant === 'detail'
@@ -66,8 +68,10 @@ const PosterFrame = ({
         src={src}
         alt={alt}
         loading="lazy"
-        className={`relative z-10 w-full h-full object-contain transition-transform duration-500 ${
+        className={`relative z-10 w-full h-full object-contain transition-all duration-500 ${
           isDetail ? 'max-h-[500px] p-2 sm:p-4' : 'p-1.5 group-hover:scale-[1.03]'
+        } ${
+          blurred ? 'grayscale blur-[2.5px] opacity-75 group-hover:grayscale-0 group-hover:blur-0 group-hover:opacity-100' : ''
         }`}
       />
       <div className="absolute inset-0 bg-gradient-to-t from-[#080f16]/85 via-transparent to-black/25 pointer-events-none z-10" />

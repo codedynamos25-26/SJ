@@ -107,7 +107,7 @@ export function UiversePushButton({
   )
 }
 
-/** 5. Join Now Slide Button (barisdogansutcu/big-moose-69, upgraded cyber-robot icon & left-edge-to-right slide) */
+/** 5. Join Now Slide Button (barisdogansutcu/big-moose-69, 3D-style white/cyan robo icon sliding to far right) */
 export function UiverseJoinButton({
   idleLabel = 'JOIN US',
   hoverLabel = 'NOW!',
@@ -121,26 +121,26 @@ export function UiverseJoinButton({
     <span className={`cd-uiverse-join ${className}`}>
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="24" height="24" className="cd-uiverse-join__svg shrink-0" aria-hidden="true">
         <defs>
-          <linearGradient id="cd-robo-helm" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#1e293b" />
-            <stop offset="100%" stopColor="#07090d" />
-          </linearGradient>
+          <radialGradient id="cd-cute-bot-head" cx="40%" cy="30%" r="70%">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="70%" stopColor="#e2e8f0" />
+            <stop offset="100%" stopColor="#94a3b8" />
+          </radialGradient>
         </defs>
-        {/* Ear pods */}
-        <rect x="3" y="14" width="4" height="10" rx="2" fill="#dc2626" />
-        <rect x="29" y="14" width="4" height="10" rx="2" fill="#dc2626" />
-        {/* Antenna */}
-        <line x1="18" y1="3" x2="18" y2="8" stroke="#07090d" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="18" cy="3" r="2.2" fill="#ef4444" />
-        {/* Helmet */}
-        <rect x="6" y="8" width="24" height="21" rx="7" fill="url(#cd-robo-helm)" stroke="#07090d" strokeWidth="1.5" />
-        {/* Visor */}
-        <rect x="9" y="13" width="18" height="8" rx="4" fill="#090d16" stroke="#fbbf24" strokeWidth="1" />
-        {/* Glowing Eyes */}
-        <circle cx="13.5" cy="17" r="2.2" fill="#38bdf8" />
-        <circle cx="22.5" cy="17" r="2.2" fill="#38bdf8" />
-        {/* Mouth */}
-        <rect x="13" y="24" width="10" height="2" rx="1" fill="#fbbf24" />
+        {/* Blue ear pods */}
+        <rect x="3" y="11" width="4.5" height="9" rx="2.2" fill="#60a5fa" />
+        <rect x="28.5" y="11" width="4.5" height="9" rx="2.2" fill="#60a5fa" />
+        {/* Rounded white head */}
+        <rect x="6" y="5" width="24" height="19" rx="9.5" fill="url(#cd-cute-bot-head)" />
+        {/* Dark glossy visor screen */}
+        <rect x="9.5" y="9" width="17" height="11" rx="5" fill="#09131f" />
+        {/* Glowing cyan eyes + smile */}
+        <circle cx="14.2" cy="14" r="1.8" fill="#22d3ee" />
+        <circle cx="21.8" cy="14" r="1.8" fill="#22d3ee" />
+        <path d="M15.8 16.8 Q18 18.6 20.2 16.8" fill="none" stroke="#22d3ee" strokeWidth="1.5" strokeLinecap="round" />
+        {/* Neck collar & cute white body */}
+        <rect x="13" y="24" width="10" height="2.4" rx="1.2" fill="#60a5fa" />
+        <rect x="10.5" y="26" width="15" height="8" rx="4" fill="url(#cd-cute-bot-head)" />
       </svg>
       <span className="cd-uiverse-join__now">{hoverLabel}</span>
       <span className="cd-uiverse-join__play">{idleLabel}</span>

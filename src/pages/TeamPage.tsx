@@ -302,18 +302,20 @@ const TeamPage = () => {
     return allTeam.filter((m) => m.year === effectiveYear)
   }, [allTeam, effectiveYear])
 
-  // Preserve full ordered team categories (All, Faculty, Student Coordinators, Core, Technical, Marketing, Creative, Operator)
+  // Ordered team categories (All, Faculty, Coordinators, Core, Technical, Marketing — Creative & Operator removed)
   const BASE_CATEGORIES = [
     'Faculty',
     'Student Coordinators',
     'Core',
     'Technical',
     'Marketing',
-    'Creative',
-    'Operator',
   ]
   const extraCategories = Array.from(
-    new Set(team.map((m) => m.normalizedTier).filter((t) => !BASE_CATEGORIES.includes(t))),
+    new Set(
+      team
+        .map((m) => m.normalizedTier)
+        .filter((t) => !BASE_CATEGORIES.includes(t) && t !== 'Creative' && t !== 'Operator'),
+    ),
   )
   const ALL_CATEGORIES = [...BASE_CATEGORIES, ...extraCategories]
   const FILTER_BUTTONS = ['All', ...ALL_CATEGORIES]
@@ -505,7 +507,7 @@ const TeamPage = () => {
                   active={activeCategory === cat}
                   onClick={() => setActiveCategory(cat)}
                 >
-                  {cat === 'Student Coordinators' ? 'Mentors' : cat}
+                  {cat === 'Student Coordinators' ? 'Coordinators' : cat}
                 </UiverseFilterPillButton>
               ))}
             </div>
