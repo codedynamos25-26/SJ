@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { UiversePushButton } from '../ui/UiverseElements'
 import {
   motion,
   useMotionValue,
@@ -735,12 +736,11 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
               — uniting live coding duels, system sprints, and peer reviews.
             </p>
             <div className="flex items-center justify-between pt-3 border-t border-white/10">
-              <Link
-                to="/challenges"
-                className="inline-flex items-center gap-2.5 bg-white text-[#090b10] px-4 py-2.5 rounded-lg font-black text-[11px] uppercase tracking-[0.16em] hover:bg-primary transition-all shadow-lg"
-              >
-                <span>Accept Challenge</span>
-                <span>→</span>
+              <Link to="/challenges">
+                <UiversePushButton>
+                  <span>Accept Challenge</span>
+                  <span>→</span>
+                </UiversePushButton>
               </Link>
               <span className="font-mono text-[10px] uppercase tracking-widest text-white/55">
                 Scroll to Duel ↓
@@ -832,12 +832,11 @@ const ScrollDuelArena = ({ stats, isAuthenticated, onExploreSprints }: ScrollDue
               &ldquo;Great engineers aren&apos;t forged in comfort — they&apos;re forged in the clash. Step up and accept the challenge.&rdquo;
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link
-                to="/challenges"
-                className="bg-gradient-to-r from-[#fbbf24] to-[#d97706] text-[#090b10] border border-amber-200/50 px-8 py-3.5 rounded-lg font-black text-xs md:text-sm uppercase tracking-[0.2em] hover:brightness-110 active:scale-95 transition-all shadow-[0_0_32px_rgba(245,158,11,0.45)] flex items-center gap-3"
-              >
-                <span>Accept The Challenge</span>
-                <span>→</span>
+              <Link to="/challenges">
+                <UiversePushButton>
+                  <span>Accept The Challenge</span>
+                  <span>→</span>
+                </UiversePushButton>
               </Link>
               <Link
                 to={isAuthenticated ? '/dashboard' : '/signup'}

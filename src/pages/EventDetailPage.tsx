@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import PublicLayout from '../components/layouts/PublicLayout'
+import { EvaErrorLoader } from '../components/ui/UiverseElements'
 import PosterFrame from '../components/ui/PosterFrame'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
@@ -135,8 +136,8 @@ const EventDetailPage = () => {
   if (isError || !event) {
     return (
       <PublicLayout>
-        <div className="flex flex-col items-center justify-center h-96 gap-4 bg-[#07090d]">
-          <span className="font-mono text-[#ef4444] text-sm">Event unit not found.</span>
+        <div className="flex flex-col items-center justify-center min-h-[28rem] gap-4 bg-[#07090d] px-4">
+          <EvaErrorLoader message="Event unit not found or failed to load." />
           <Link to="/events" className="text-primary font-mono text-xs uppercase tracking-widest hover:underline">
             ← Back to Event Queue
           </Link>

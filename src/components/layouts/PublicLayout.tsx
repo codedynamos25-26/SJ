@@ -6,6 +6,7 @@ import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import AnimatedProfileBadge from '../ui/AnimatedProfileBadge'
 import RadialNavMenu from '../ui/RadialNavMenu'
+import { UiverseJoinButton } from '../ui/UiverseElements'
 import CyberFooter from './CyberFooter'
 import logoImg from '../../assets/logo.jpeg'
 
@@ -214,26 +215,9 @@ const PublicLayout = ({
             ) : (
               <Link
                 to="/signup"
-                className="group relative inline-flex p-[1.5px] transition-transform duration-200 hover:scale-[1.03] active:scale-95 shadow-[0_8px_28px_rgba(220,38,38,0.45)]"
-                style={{
-                  clipPath:
-                    'polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%)',
-                  background:
-                    'linear-gradient(120deg, rgba(248,113,113,0.75) 0%, rgba(239,68,68,0.95) 60%, rgba(254,202,202,0.9) 100%)',
-                }}
+                aria-label="Join Code Dynamos"
               >
-                <span
-                  className="relative flex items-center gap-2 px-3.5 sm:px-6 py-2 sm:py-2.5 text-[10px] sm:text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-white transition-all group-hover:brightness-115"
-                  style={{
-                    clipPath:
-                      'polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%)',
-                    background:
-                      'linear-gradient(95deg, rgba(44,10,14,0.95) 0%, rgba(132,20,28,0.95) 55%, rgba(196,34,42,0.98) 100%)',
-                  }}
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#f87171] shadow-[0_0_8px_#f87171] group-hover:bg-white transition-colors" />
-                  <span>JOIN US</span>
-                </span>
+                <UiverseJoinButton idleLabel="JOIN US" hoverLabel="NOW!" />
               </Link>
             )}
           </div>

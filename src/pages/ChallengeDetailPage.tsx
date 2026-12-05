@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import PublicLayout from '../components/layouts/PublicLayout'
+import { EvaErrorLoader } from '../components/ui/UiverseElements'
 import PosterFrame from '../components/ui/PosterFrame'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
@@ -93,8 +94,9 @@ const ChallengeDetailPage = () => {
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] })
     },
-    onError: (err: any) => {
-      setActionMsg({ type: 'err', text: err?.response?.data?.error || 'Could not initialize sprint.' })
+    onError: (err: unknown) => {
+      const apiErr = err as { response?: { data?: { error?: string } } }
+      setActionMsg({ type: 'err', text: apiErr?.response?.data?.error || 'Could not initialize sprint.' })
     },
   })
 
@@ -107,8 +109,9 @@ const ChallengeDetailPage = () => {
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] })
     },
-    onError: (err: any) => {
-      setActionMsg({ type: 'err', text: err?.response?.data?.error || 'Could not cancel enrollment.' })
+    onError: (err: unknown) => {
+      const apiErr = err as { response?: { data?: { error?: string } } }
+      setActionMsg({ type: 'err', text: apiErr?.response?.data?.error || 'Could not cancel enrollment.' })
     },
   })
 
@@ -148,8 +151,8 @@ const ChallengeDetailPage = () => {
   if (isError || !challenge) {
     return (
       <PublicLayout>
-        <div className="flex flex-col items-center justify-center h-96 gap-4 bg-[#07090d]">
-          <span className="font-mono text-[#ef4444] text-sm">Sprint node not found.</span>
+        <div className="flex flex-col items-center justify-center min-h-[28rem] gap-4 bg-[#07090d] px-4">
+          <EvaErrorLoader message="Sprint node not found or failed to load." />
           <Link to="/challenges" className="text-[#fbbf24] font-mono text-xs uppercase tracking-widest hover:underline">
             ← Back to Arena Challenges
           </Link>

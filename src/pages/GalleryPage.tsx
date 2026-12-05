@@ -4,11 +4,11 @@ import { motion } from 'framer-motion'
 import {
   Compass,
   ExternalLink,
-  Maximize2,
   RotateCcw,
   X,
 } from 'lucide-react'
 import PublicLayout from '../components/layouts/PublicLayout'
+import { UiverseExploreButton } from '../components/ui/UiverseElements'
 import { api } from '../lib/api'
 import { safeExternalUrl } from '../lib/imageUtils'
 import { getCategoryColor, sortNewestFirst } from '../lib/sortByDate'
@@ -770,14 +770,9 @@ const GalleryPage = () => {
           </div>
 
           {!enteredSpace ? (
-            <button
-              type="button"
-              onClick={() => setEnteredSpace(true)}
-              className="inline-flex items-center gap-2 bg-gradient-to-r from-[#dc2626] to-[#991b1b] text-white border border-red-300/45 px-6 py-2.5 rounded-full font-['Montserrat'] font-black text-xs uppercase tracking-[0.2em] shadow-[0_0_28px_rgba(220,38,38,0.5)] hover:brightness-115 active:scale-95 transition-all"
-            >
-              <Maximize2 className="w-3.5 h-3.5" />
-              <span>Enter Infinity</span>
-            </button>
+            <UiverseExploreButton onClick={() => setEnteredSpace(true)}>
+              Enter Infinity
+            </UiverseExploreButton>
           ) : (
             <button
               type="button"

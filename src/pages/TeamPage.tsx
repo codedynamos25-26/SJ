@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowDown, ArrowUpRight, Code2, ExternalLink, X } from 'lucide-react'
 import { api } from '../lib/api'
 import PublicLayout from '../components/layouts/PublicLayout'
+import { UiverseFilterPillButton } from '../components/ui/UiverseElements'
 import teamBanner from '../assets/team-leadership.jpg'
 
 interface TeamMember {
@@ -509,18 +510,13 @@ const TeamPage = () => {
 
             <div className="flex flex-wrap gap-2">
               {FILTER_BUTTONS.map((cat) => (
-                <button
+                <UiverseFilterPillButton
                   key={cat}
-                  type="button"
+                  active={activeCategory === cat}
                   onClick={() => setActiveCategory(cat)}
-                  className={`px-4 py-2 rounded-full font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition-all ${
-                    activeCategory === cat
-                      ? 'bg-[#dc2626] text-white shadow-[0_0_20px_rgba(220,38,38,0.4)]'
-                      : 'border border-white/15 bg-white/[0.03] text-white/65 hover:border-[#ef4444]/60 hover:text-white'
-                  }`}
                 >
                   {cat === 'Student Coordinators' ? 'Mentors' : cat}
-                </button>
+                </UiverseFilterPillButton>
               ))}
             </div>
           </div>

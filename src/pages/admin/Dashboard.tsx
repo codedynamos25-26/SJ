@@ -5,6 +5,7 @@ import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import { getCategoryColor } from '../../lib/sortByDate'
 import { compressImage, formatDriveImageUrl } from '../../lib/imageUtils'
+import { UiverseDeleteButton } from '../../components/ui/UiverseElements'
 
 type Tab = 'members' | 'events' | 'challenges' | 'gallery' | 'projects' | 'announcements' | 'team' | 'developers'
 
@@ -671,13 +672,11 @@ const AdminDashboard = () => {
                             >
                               {m.role === 'admin' ? 'Demote' : 'Promote'}
                             </button>
-                            <button
+                            <UiverseDeleteButton
                               onClick={() => setDeleteConfirm({ type: 'member', id: m.id })}
-                              className="p-1 text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors ml-2"
                               title="Delete Member"
-                            >
-                              <span className="material-symbols-outlined text-sm">delete</span>
-                            </button>
+                              className="ml-2"
+                            />
                           </div>
                         </td>
                       </tr>
@@ -750,12 +749,10 @@ const AdminDashboard = () => {
                       <span className="material-symbols-outlined text-sm">{ev.status === 'Open' ? 'block' : 'play_arrow'}</span>
                       {ev.status === 'Open' ? 'Close' : (ev.closedByTime ? 'Resume (Time)' : 'Resume')}
                     </button>
-                    <button
+                    <UiverseDeleteButton
                       onClick={() => setDeleteConfirm({ type: 'event', id: ev.id })}
-                      className="p-2 text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-lg">delete</span>
-                    </button>
+                      title="Delete Event"
+                    />
                   </div>
                 </div>
               ))}
@@ -824,12 +821,10 @@ const AdminDashboard = () => {
                       <span className="material-symbols-outlined text-sm">{ch.status === 'Open' ? 'block' : 'play_arrow'}</span>
                       {ch.status === 'Open' ? 'Close' : (ch.closedByTime ? 'Resume (Time)' : 'Resume')}
                     </button>
-                    <button
+                    <UiverseDeleteButton
                       onClick={() => setDeleteConfirm({ type: 'challenge', id: ch.id })}
-                      className="p-2 text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-lg">delete</span>
-                    </button>
+                      title="Delete Challenge"
+                    />
                   </div>
                 </div>
               ))}
@@ -889,13 +884,10 @@ const AdminDashboard = () => {
                       >
                         <span className="material-symbols-outlined text-sm">edit</span>
                       </button>
-                      <button
+                      <UiverseDeleteButton
                         onClick={() => setDeleteConfirm({ type: 'photo', id: ph.id })}
-                        className="p-1.5 bg-black/75 text-on-surface-variant hover:text-error hover:bg-error/20 transition-colors"
                         title="Delete Photo"
-                      >
-                        <span className="material-symbols-outlined text-sm">delete</span>
-                      </button>
+                      />
                     </div>
                   </div>
                 )
@@ -941,12 +933,10 @@ const AdminDashboard = () => {
                     >
                       <span className="material-symbols-outlined text-lg">edit</span>
                     </button>
-                    <button
+                    <UiverseDeleteButton
                       onClick={() => setDeleteConfirm({ type: 'project', id: pr.id })}
-                      className="p-2 text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-lg">delete</span>
-                    </button>
+                      title="Delete Project"
+                    />
                   </div>
                 </div>
               ))}

@@ -121,6 +121,7 @@ const RadialNavMenu = ({ isAuthenticated, isAdmin }: RadialNavMenuProps) => {
               {/* Curved Dotted Spokes ending at EXACT center of each Icon Box */}
               <svg
                 viewBox={`0 0 ${DOME_W} ${DOME_H}`}
+                preserveAspectRatio="none"
                 className="absolute inset-0 w-full h-full pointer-events-none z-0"
                 aria-hidden="true"
               >

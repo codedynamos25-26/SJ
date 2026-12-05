@@ -5,6 +5,7 @@ import { Mail, MapPin, RotateCcw } from 'lucide-react'
 import footerCyberImg from '../../assets/footer-cyber.png'
 import cmruLogo from '../../assets/cmru-official.png'
 import logoImg from '../../assets/logo.jpeg'
+import { UiverseSplashButton } from '../ui/UiverseElements'
 
 interface CyberFooterProps {
   isAuthenticated: boolean
@@ -295,11 +296,8 @@ const CyberFooter = ({ isAuthenticated, isAdmin }: CyberFooterProps) => {
               </div>
 
               <div className="flex flex-wrap gap-3">
-                <Link
-                  to="/developers"
-                  className="px-5 py-2.5 rounded-full border border-[#fbbf24]/40 bg-[#fbbf24]/10 hover:bg-[#fbbf24] hover:text-[#07090d] text-xs font-bold text-[#F4F1EA] transition-all"
-                >
-                  Meet Our Developers
+                <Link to="/developers">
+                  <UiverseSplashButton>Meet Our Developers</UiverseSplashButton>
                 </Link>
               </div>
             </div>
