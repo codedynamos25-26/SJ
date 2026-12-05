@@ -118,6 +118,7 @@ const RadialNavMenu = ({ isAuthenticated, isAdmin }: RadialNavMenuProps) => {
               }}
               className="hidden md:block relative w-[min(90vw,720px)] aspect-[2/1] rounded-t-full rounded-b-[28px] bg-[#F4F1EA] text-[#111318] shadow-[0_30px_110px_rgba(0,0,0,0.92)] border-[3px] border-[#171a22] overflow-hidden"
             >
+              <div className="relative w-full h-full">
               {/* Curved Dotted Spokes ending at EXACT center of each Icon Box */}
               <svg
                 viewBox={`0 0 ${DOME_W} ${DOME_H}`}
@@ -126,15 +127,15 @@ const RadialNavMenu = ({ isAuthenticated, isAdmin }: RadialNavMenuProps) => {
                 aria-hidden="true"
               >
                 {items.map((it) => {
-                  const mx = (HUB_X + it.x) / 2
-                  const my = (HUB_Y + it.y) / 2 + 24
                   const active = isRouteActive(it.to)
                   return (
-                    <path
+                    <line
                       key={it.to}
-                      d={`M ${HUB_X} ${HUB_Y} Q ${mx} ${my} ${it.x} ${it.y}`}
-                      fill="none"
-                      stroke={active ? 'rgba(220,38,38,0.65)' : 'rgba(17,19,24,0.28)'}
+                      x1={HUB_X}
+                      y1={HUB_Y}
+                      x2={it.x}
+                      y2={it.y}
+                      stroke={active ? 'rgba(220,38,38,0.7)' : 'rgba(17,19,24,0.32)'}
                       strokeWidth={active ? '2' : '1.5'}
                       strokeDasharray="3 5"
                     />
@@ -239,6 +240,7 @@ const RadialNavMenu = ({ isAuthenticated, isAdmin }: RadialNavMenuProps) => {
                     </div>
                   </div>
                 </Link>
+              </div>
               </div>
             </motion.div>
 

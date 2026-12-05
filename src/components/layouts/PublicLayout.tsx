@@ -182,15 +182,14 @@ const PublicLayout = ({
               />
             </Link>
             <div className="hidden md:flex items-center gap-2 pl-3 border-l border-white/15">
-              <span className="text-base font-black uppercase tracking-wider leading-tight font-['Space_Grotesk'] text-primary whitespace-nowrap drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+              <span className="text-base font-black uppercase tracking-[0.16em] leading-tight font-['Orbitron'] text-primary whitespace-nowrap drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
                 Code Dynamos
               </span>
             </div>
           </div>
 
-          {/* Top-Right Schedule Calendar + Profile / Join Controls */}
+          {/* Top-Right Profile / Join Controls + Far-Right Schedule Calendar */}
           <div className="flex items-center gap-3 shrink-0 pointer-events-auto">
-            <HeaderScheduleCalendar />
             {user ? (
               <>
                 {user.role === 'admin' && (
@@ -222,6 +221,7 @@ const PublicLayout = ({
                 <UiverseJoinButton idleLabel="JOIN US" hoverLabel="NOW!" />
               </Link>
             )}
+            <HeaderScheduleCalendar />
           </div>
         </div>
       </header>

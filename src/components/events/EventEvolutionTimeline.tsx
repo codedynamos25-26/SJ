@@ -29,7 +29,7 @@ function GoldOrnateFrame({ uid, muted = false }: { uid: string; muted?: boolean 
   return (
     <svg
       viewBox="0 0 320 320"
-      className={`pointer-events-none absolute -inset-3.5 w-[calc(100%+28px)] h-[calc(100%+28px)] z-20 ${
+      className={`pointer-events-none absolute -inset-[5px] w-[calc(100%+10px)] h-[calc(100%+10px)] z-20 ${
         muted ? 'opacity-55 grayscale' : 'opacity-100 drop-shadow-[0_0_18px_rgba(251,191,36,0.38)]'
       }`}
       fill="none"
@@ -45,8 +45,8 @@ function GoldOrnateFrame({ uid, muted = false }: { uid: string; muted?: boolean 
         </linearGradient>
       </defs>
 
-      <rect x="24" y="24" width="272" height="272" rx="4" stroke={`url(#gold-rim-${uid})`} strokeWidth="2.8" />
-      <rect x="30" y="30" width="260" height="260" rx="2" stroke={`url(#gold-rim-${uid})`} strokeWidth="1.1" strokeOpacity="0.65" />
+      <rect x="8" y="8" width="304" height="304" rx="4" stroke={`url(#gold-rim-${uid})`} strokeWidth="2.8" />
+      <rect x="13" y="13" width="294" height="294" rx="2" stroke={`url(#gold-rim-${uid})`} strokeWidth="1.1" strokeOpacity="0.65" />
 
       {[
         '',
@@ -55,11 +55,9 @@ function GoldOrnateFrame({ uid, muted = false }: { uid: string; muted?: boolean 
         'translate(320, 320) scale(-1, -1)',
       ].map((transform, i) => (
         <g key={i} transform={transform} stroke={`url(#gold-rim-${uid})`} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M24 58 C12 58, 10 42, 24 38 C16 24, 16 12, 24 14 C34 16, 34 26, 24 24" strokeWidth="2.4" />
-          <path d="M58 24 C58 12, 42 10, 38 24 C24 16, 12 16, 14 24 C16 34, 26 34, 24 24" strokeWidth="2.4" />
-          <path d="M24 72 C38 66, 44 46, 32 34" strokeWidth="1.6" />
-          <path d="M72 24 C66 38, 46 44, 34 32" strokeWidth="1.6" />
-          <circle cx="24" cy="24" r="3" fill="#fef08a" />
+          <path d="M8 42 C2 42, 1 28, 10 24 C4 14, 4 4, 10 6 C18 8, 18 16, 10 14" strokeWidth="2.2" />
+          <path d="M42 8 C42 2, 28 1, 24 10 C14 4, 4 4, 6 10 C8 18, 16 18, 14 10" strokeWidth="2.2" />
+          <circle cx="8" cy="8" r="2.6" fill="#fef08a" />
         </g>
       ))}
     </svg>
@@ -265,7 +263,7 @@ const EventEvolutionTimeline = ({
                 </span>
               </div>
 
-              {onRsvp && currentPhase !== 'Finished' && (
+              {onRsvp && currentPhase === 'Active' && (
                 <div className="pt-2">
                   <UiverseFloralRegisterButton
                     disabled={isRsvpPending?.(currentEvent.id) || (currentEvent.slots <= 0 && !currentEvent.enrolledByMe)}
@@ -386,35 +384,34 @@ const EventEvolutionTimeline = ({
           </AnimatePresence>
         </div>
 
-        {/* RIGHT COLUMN (3 cols): Semi-Circle Rotary Dialer Timeline */}
-        <div className="lg:col-span-3 relative flex items-center justify-center lg:justify-end min-h-[260px] sm:min-h-[340px]">
-          <div className="relative w-[240px] sm:w-[270px] h-[300px] sm:h-[340px] flex items-center justify-end">
-            {/* Semi-Circle Dialer Arc Track */}
+        {/* RIGHT COLUMN (3 cols): Proper Semi-Circle Rotary Dialer Timeline */}
+        <div className="lg:col-span-3 relative flex items-center justify-center lg:justify-end min-h-[280px] sm:min-h-[360px]">
+          <div className="relative w-[260px] h-[360px] shrink-0">
+            {/* True Semi-Circle Dialer Arc Track (No extra static dot) */}
             <svg
-              viewBox="0 0 220 340"
-              className="pointer-events-none absolute right-0 inset-y-0 h-full w-[220px]"
+              viewBox="0 0 260 360"
+              className="pointer-events-none absolute inset-0 w-full h-full"
               aria-hidden="true"
             >
               <path
-                d="M 190 25 A 150 150 0 0 0 190 315"
+                d="M 240 28 A 152 152 0 0 0 240 332"
                 fill="none"
-                stroke="rgba(255,255,255,0.14)"
+                stroke="rgba(255,255,255,0.18)"
                 strokeWidth="1.5"
                 strokeDasharray="4 6"
               />
-              <circle cx="40" cy="170" r="4" fill="#ef4444" />
             </svg>
 
-            {/* Turning Semi-Circle Dialer Date Nodes */}
+            {/* Turning Semi-Circle Dialer Date Nodes Aligned Directly on Circumference */}
             {visibleItems.map((ev, vIdx) => {
               const idx = windowStart + vIdx
               const phase = getEventPhase(ev)
               const isSelected = idx === safeIdx
               const offset = idx - safeIdx
-              const angleRad = (offset * 24 * Math.PI) / 180
-              const radius = 135
-              const xPos = 190 - Math.cos(angleRad) * radius
-              const yPos = 170 + Math.sin(angleRad) * radius
+              const angleRad = (offset * 22 * Math.PI) / 180
+              const radius = 152
+              const xPos = 240 - Math.cos(angleRad) * radius
+              const yPos = 180 + Math.sin(angleRad) * radius
 
               return (
                 <motion.button
@@ -424,16 +421,17 @@ const EventEvolutionTimeline = ({
                   animate={{
                     left: xPos,
                     top: yPos,
-                    scale: isSelected ? 1.08 : Math.max(0.82, 1 - Math.abs(offset) * 0.06),
-                    opacity: isSelected ? 1 : Math.max(0.32, 0.8 - Math.abs(offset) * 0.16),
-                    rotate: offset * 12,
+                    x: '-12%',
+                    y: '-50%',
+                    scale: isSelected ? 1.08 : Math.max(0.84, 1 - Math.abs(offset) * 0.06),
+                    opacity: isSelected ? 1 : Math.max(0.35, 0.82 - Math.abs(offset) * 0.16),
                   }}
                   transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-                  style={{ position: 'absolute', transform: 'translate(-50%, -50%)' }}
-                  className="group -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 focus:outline-none cursor-pointer whitespace-nowrap"
+                  style={{ position: 'absolute' }}
+                  className="group flex items-center gap-2.5 focus:outline-none cursor-pointer whitespace-nowrap"
                   title={`${ev.title} (${ev.date})`}
                 >
-                  <span className="relative flex items-center justify-center w-3.5 h-3.5 shrink-0">
+                  <span className="relative flex items-center justify-center w-4 h-4 shrink-0">
                     {phase === 'Active' && (
                       <span className="absolute -inset-1 rounded-full border border-[#fbbf24]/80 animate-ping" />
                     )}
@@ -443,7 +441,7 @@ const EventEvolutionTimeline = ({
                           ? 'bg-[#ef4444] shadow-[0_0_12px_#ef4444]'
                           : phase === 'Finished'
                             ? 'bg-zinc-500'
-                            : 'bg-white/55 group-hover:bg-[#fbbf24]'
+                            : 'bg-white/60 group-hover:bg-[#fbbf24]'
                       }`}
                     />
                   </span>
@@ -451,7 +449,7 @@ const EventEvolutionTimeline = ({
                     className={`font-['Montserrat'] font-black uppercase tracking-tight leading-none ${
                       isSelected
                         ? 'text-base sm:text-lg text-[#fbbf24]'
-                        : 'text-xs sm:text-sm text-white/55 group-hover:text-white'
+                        : 'text-xs sm:text-sm text-white/60 group-hover:text-white'
                     }`}
                   >
                     {formatShortPill(ev.date)}
@@ -600,7 +598,7 @@ const EventEvolutionTimeline = ({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3">
-                        {onRsvp && !isFinished && (
+                        {onRsvp && modalPhase === 'Active' && (
                           <UiverseFloralRegisterButton
                             disabled={isRsvpPending?.(selectedEvent.id) || (isFull && !selectedEvent.enrolledByMe)}
                             onClick={() => onRsvp(selectedEvent)}

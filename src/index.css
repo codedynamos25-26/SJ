@@ -752,17 +752,18 @@ button,
   transition: transform 34ms;
 }
 
-/* 5. Join Now Button (barisdogansutcu/big-moose-69, icon removed) */
+/* 5. Join Now Button (barisdogansutcu/big-moose-69, small robo icon & non-overlapping text window) */
 .cd-uiverse-join {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 7px 18px;
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
   color: #07090d;
   text-transform: uppercase;
   cursor: pointer;
   border: 2px solid #07090d;
-  letter-spacing: 1.5px;
+  letter-spacing: 1.2px;
   font-weight: 900;
   font-size: 11px;
   background-color: #fbbf24;
@@ -775,20 +776,44 @@ button,
 .cd-uiverse-join:active {
   transform: scale(0.92);
 }
+.cd-uiverse-join__svg {
+  transition: transform 0.35s ease;
+}
+.cd-uiverse-join:hover .cd-uiverse-join__svg {
+  transform: scale(1.15) rotate(-8deg);
+}
+.cd-uiverse-join__text-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  height: 16px;
+  overflow: hidden;
+}
 .cd-uiverse-join__play {
-  transition: all 0.4s ease;
+  display: block;
+  transition: transform 0.35s ease, opacity 0.25s ease;
 }
 .cd-uiverse-join__now {
   position: absolute;
-  transform: translateX(-140%);
-  transition: all 0.4s ease;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(120%);
+  opacity: 0;
+  transition: transform 0.35s ease, opacity 0.25s ease;
   font-weight: 900;
+  color: #dc2626;
 }
 .cd-uiverse-join:hover .cd-uiverse-join__now {
-  transform: translateX(0);
+  transform: translateY(0);
+  opacity: 1;
 }
 .cd-uiverse-join:hover .cd-uiverse-join__play {
-  transform: translateX(160%);
+  transform: translateY(-120%);
+  opacity: 0;
 }
 
 /* 8. Floral Register Button (MuhammadHasann/lucky-mouse-99) */

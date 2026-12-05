@@ -175,9 +175,6 @@ export default function HeaderScheduleCalendar() {
                 <div className="text-xs font-['Montserrat'] font-black uppercase text-[#F4F1EA]">
                   Schedule
                 </div>
-                <div className="text-[9px] font-mono text-white/50">
-                  Events · Challenges · Projects
-                </div>
               </div>
               <div className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] border border-white/10 px-2 py-1 text-[10px] font-mono">
                 <button

@@ -107,7 +107,7 @@ export function UiversePushButton({
   )
 }
 
-/** 5. Join Now Slide Button (barisdogansutcu/big-moose-69, icon removed) */
+/** 5. Join Now Slide Button (barisdogansutcu/big-moose-69, small robo icon & non-overlapping slide) */
 export function UiverseJoinButton({
   idleLabel = 'JOIN US',
   hoverLabel = 'NOW!',
@@ -119,8 +119,18 @@ export function UiverseJoinButton({
 }) {
   return (
     <span className={`cd-uiverse-join ${className}`}>
-      <span className="cd-uiverse-join__now">{hoverLabel}</span>
-      <span className="cd-uiverse-join__play">{idleLabel}</span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" className="cd-uiverse-join__svg shrink-0" aria-hidden="true">
+        <rect x="3" y="6" width="18" height="14" rx="4" fill="#07090d" />
+        <line x1="12" y1="2" x2="12" y2="6" stroke="#07090d" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="12" cy="2" r="1.5" fill="#dc2626" />
+        <circle cx="8.5" cy="12" r="1.8" fill="#fbbf24" />
+        <circle cx="15.5" cy="12" r="1.8" fill="#fbbf24" />
+        <rect x="8.5" y="16" width="7" height="1.5" rx="0.75" fill="#ef4444" />
+      </svg>
+      <span className="cd-uiverse-join__text-wrap">
+        <span className="cd-uiverse-join__now">{hoverLabel}</span>
+        <span className="cd-uiverse-join__play">{idleLabel}</span>
+      </span>
     </span>
   )
 }
