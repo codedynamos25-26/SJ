@@ -176,7 +176,7 @@ const HolographicChallengeTicket = ({
             {/* Title & Description */}
             <div>
               <Link to={`/challenges/${c.id}`} className="block">
-                <h3 className="font-['Orbitron'] text-base sm:text-[17px] font-black uppercase tracking-tight text-[#09090b] hover:text-[#9a3412] transition-colors leading-snug line-clamp-2">
+                <h3 className="font-['Orbitron'] text-base sm:text-[17px] font-black uppercase tracking-tight text-[#09090b] hover:text-[#0055cc] transition-colors leading-snug line-clamp-2">
                   {c.title}
                 </h3>
               </Link>
@@ -245,7 +245,7 @@ const HolographicChallengeTicket = ({
                       ? 'bg-black/20 text-black/50 cursor-not-allowed'
                       : c.enrolledByMe
                       ? 'bg-[#065f46] text-white hover:bg-[#991b1b] cursor-pointer'
-                      : 'bg-[#09090b] text-[#F4F1EA] hover:bg-[#b45309] hover:text-white active:scale-[0.98] cursor-pointer shadow-md'
+                      : 'bg-[#09090b] text-[#F4F1EA] hover:bg-[#0081fd] hover:text-white active:scale-[0.98] cursor-pointer shadow-md'
                   }`}
                 >
                   <span>{primaryButtonText}</span>
